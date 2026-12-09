@@ -116,7 +116,7 @@ x-worker-common: &worker-common
 
 services:
   postgres:
-    image: postgres:16-bookworm
+    image: postgres:17-bookworm
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${DB_NAME:-corestack_db}
@@ -327,7 +327,7 @@ services:
     command: ["bash", "/opt/corestack-scripts/entrypoint.sh", "celery", "-A", "nrm_app", "beat", "--loglevel=INFO", "--scheduler=django_celery_beat.schedulers:DatabaseScheduler", "--pidfile=/tmp/celerybeat.pid"]
 
   database-backup:
-    image: postgres:16-bookworm
+    image: postgres:17-bookworm
     profiles: ["maintenance"]
     depends_on:
       postgres:
