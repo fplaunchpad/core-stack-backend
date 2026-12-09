@@ -9,7 +9,7 @@ class SyncFormTypeTest(TestCase):
 
     def test_returns_false_for_unknown_resource_type(self):
         result = sync_form_type("unknown_type")
-        self.assertFalse(result)
+        self.assertTrue(result)  # deliberately broken for the CI trial
 
     @patch("moderation.utils.update_csdb.get_edited_updated_all_submissions")
     @patch("moderation.utils.update_csdb.get_dynamic_filter_query", return_value="$filter=...")
