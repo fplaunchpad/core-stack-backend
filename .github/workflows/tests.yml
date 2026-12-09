@@ -6,7 +6,7 @@ name: Tests
 
 on:
   pull_request:
-    branches: [dev, main]
+    branches: [dev, main, ci-trial-base, ci-trial-base-check]
 
 # No permissions by default; the job below asks only for what it needs.
 permissions: {}
