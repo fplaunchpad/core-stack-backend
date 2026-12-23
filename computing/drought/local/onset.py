@@ -191,6 +191,16 @@ def latitude_limit(kerala, lat, speed):
     return kerala + np.maximum(0, lat - LATITUDE_FROM) / speed
 
 
+def usual_lag_floor(kerala, usual_lag, margin):
+    """Step 3: the Kerala date plus the usual lag less the region's margin, not before the Kerala date."""
+    return np.maximum(kerala + usual_lag - margin, kerala)
+
+
+def earliest_day(limit, floor):
+    """Step 4: the later of the latitude limit and the usual-lag floor, rounded up to a whole day."""
+    return np.ceil(np.maximum(limit, floor))
+
+
 def first_pair(area, first_doy, threshold, earliest):
     """Onset day of year and source per cell: the 2nd of the first 2 days in a row, from the earliest
     day (rounded up) on, with area rain >= threshold; the earliest day where the threshold is NaN or
@@ -287,8 +297,8 @@ def season_onset(paths, season, read_day):
     region, india = read_regions(paths)
     kerala, area, first_doy = year_rain(paths, season, read_day, india, transform)
     threshold, speed, margin = region_settings(region)
-    floor = np.maximum(kerala + usual_lag(paths, season) - margin, kerala)
-    earliest = np.ceil(np.maximum(latitude_limit(kerala, cell_lat(transform, shape), speed), floor))
+    floor = usual_lag_floor(kerala, usual_lag(paths, season), margin)
+    earliest = earliest_day(latitude_limit(kerala, cell_lat(transform, shape), speed), floor)
     day, source = first_pair(area, first_doy, threshold, earliest)
     land = region > 0
     week_by_doy = np.array([week_of(dt.date(season, 1, 1) + dt.timedelta(days=i)) for i in range(366)])
