@@ -1,0 +1,104 @@
+Property-based tests for the local drought pipeline (computing/drought/local)
+==============================================================================
+
+What this is
+------------
+A property-based test states a rule that must hold for every input of some kind, and lets Hypothesis generate many inputs
+(including awkward ones: values exactly on a threshold, NaN, leap years, empty groups) to try to break it. These tests sit
+beside, and do not replace, the maintainers' unit tests (computing/drought/local/test_*.py, run with `python -m unittest`).
+
+How the code is checked
+-----------------------
+reference.py is a second, deliberately plain restatement of the method (the Manual for Drought Management, updated to
+December 2020, and the CoRE writeup, section 3.2.2.1): it walks the calendar day by day, classifies one pixel at a time,
+and fits the gamma distribution with the standard library and scipy.stats. The tests compare the real, vectorised code
+against it, and then check properties the method promises whatever the numbers are, for example:
+
+  * the 52 weeks tile each year once; a composite's weights account for every day of a window once (test_calendar.py)
+  * more drought evidence never gives a milder class; the order of the three indicators does not matter; no rain trigger
+    means no drought (test_decision_rules.py)
+  * the SPI grows with the rain, does not depend on the unit rain is measured in, and gives back the normal quantile of the
+    fitted gamma (test_rainfall_evidence.py)
+  * the onset is never earlier than the Kerala date plus the travel time north (test_onset.py)
+  * the cloud mask agrees with the StateQA bit rules on all 65,536 values; VCI is 0-100 and unchanged by rescaling the
+    index (test_vegetation_moisture.py)
+  * on cropland the class counts add up to the season length from the onset week; nothing outside cropland or the season is
+    called drought (test_cropland_classify.py)
+  * averaging over micro-watersheds matches plain loops; the causality text encodes each combination once and does not depend
+    on the order of the windows (test_aggregation_causality.py)
+  * lon/lat and sinusoidal positions are inverses; blocks tile the grid; a written GeoTIFF reads back unchanged
+    (test_grid_store_pipeline.py)
+  * behaviours that are easy to misread, pinned with an example (test_observations.py)
+
+Files
+-----
+  reference.py                      the independent restatement of the method
+  conftest.py                       Hypothesis profile (no per-example deadline)
+  pytest.ini                        makes this folder self-contained (see "Running")
+  test_calendar.py                  weeks.py
+  test_decision_rules.py            rules.py
+  test_rainfall_evidence.py         rainfall.py (window totals, deviation, gamma fit, SPI, dry spells)
+  test_onset.py                     onset.py
+  test_vegetation_moisture.py       vegetation.py, moisture.py
+  test_cropland_classify.py         cropland.py, classify.py
+  test_aggregation_causality.py     mws.py
+  test_grid_store_pipeline.py       grid.py, store.py, pipeline.stage_list
+  test_observations.py              pinned behaviours
+
+Running
+-------
+From the repository root, with pytest and hypothesis installed (neither is in installation/requirements.txt; hydrology's
+installation/requirements-dev.txt on the hydrology-types-pbt branch has them):
+
+    python -m pytest computing/drought/local/properties
+
+No Django settings, GPU, Earth Engine or data files are needed: only NumPy, SciPy, rasterio, shapely and Hypothesis.
+The pytest.ini in this folder is only picked up when pytest is pointed at this folder; if a repository-root pytest.ini is
+added later (as on the hydrology-types-pbt branch), this one can be deleted.
+
+To run every test with more examples (Hypothesis's default is 100):
+
+    python -m pytest computing/drought/local/properties --hypothesis-profile=<profile with max_examples=...>
+
+The existing unit tests are unaffected:  python -m unittest computing.drought.local.test_rules
+
+Known findings (strict xfail)
+-----------------------------
+A "finding" is a test that states the behaviour one would expect and fails today. It is marked strict xfail, so the suite
+stays green, and the moment the code is changed so that it passes, the suite goes red until the mark is removed.
+
+  test_rainfall_evidence.py::test_a_history_of_identical_rainy_totals_has_no_fit
+      rainfall.gamma_fit decides "no fit" with `~(a > 0)`. When every rainy total in the history is the same number, `a` is
+      exactly zero for some values (3.3, 17.0: no fit, as intended) but a tiny positive rounding error for others (0.1,
+      7.77, 250.0), which gives alpha ~ 1e15 and beta ~ 1e-16. The SPI is then a step at the mean. Needs 3 or more rainy
+      years with one identical total, so it is rare in real data. (A tolerance on `a`, or on max/min of the totals, would
+      fix it.)
+
+  test_aggregation_causality.py::test_fractional_weights_do_not_change_which_value_is_the_median
+      mws.weighted_median subtracts a running total taken over all groups, so with fractional weights a group split exactly
+      in half can come out a rounding error under half and the upper value is chosen instead of the lower. The stage passes
+      pixel counts (whole numbers), which are exact, so its output is not affected.
+
+Observations (not failures)
+---------------------------
+  * rules.dry_weeks: `rain < normal * 50 / 100`. For arbitrary float64 numbers `normal * 50 / 100` can sit one rounding step
+    above `normal / 2`, so rain that is exactly half the normal, to the last bit, is then counted dry. In float32 this was
+    not seen in 200,000 random values, and the weekly rasters are float32. The boundary is tested on whole numbers, where
+    half is exact.
+  * Onset in week 41, 42 or 43 leaves no 4-week window (the last starts in week 40), so those cells are labelled but every
+    week is "none" whatever the evidence (test_observations.py). Onset that late should not occur; if it can, this needs an
+    answer from the maintainers.
+  * Weeks before a cell's onset are 255 (no data) in the weekly labels and are not counted as "none" in the summary.
+  * A missing indicator counts as normal (decided rule A), so two severe indicators plus one missing is moderate, not severe.
+  * mws_classes passes no cloud-fallback information, so the micro-watershed layer's windows_cloud_fallback is always 0.
+  * The Kerala date tests only the second day of the qualifying pair against 22 May; a wet 21 May and 22 May count.
+
+What is not covered
+-------------------
+  * The Earth Engine drought code (drought.py, drought_causality.py, generate_layers.py and similar), which this pipeline
+    replaces for the local layers: not read for this work.
+  * Reading and writing of real data files (MODIS, LULC, CHIRPS downloads), geopandas/fiona layer output, and the stage
+    runners (run_*), which need data on disk. The pure functions they call are covered; the plumbing is covered only by a
+    GeoTIFF write/read round trip.
+  * Whether the method itself is right: the tests check the code against the method as the code and writeup state it, not
+    the method against the field. The primer (hardening/drought/primer/primer.pdf) lists the questions for the maintainers.
