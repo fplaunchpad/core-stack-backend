@@ -37,6 +37,7 @@ GeoServer carry the season columns and the rainfall deviations (geoserver_column
 drought causality layers carry the causality columns (causality_column).
 """
 
+from scipy.sparse._csr import csr_matrix
 import datetime as dt
 import json
 import logging
@@ -141,13 +142,13 @@ GEOSERVER_COLUMN = re.compile("|".join([
 CAUSALITY_COLUMN = re.compile(rf"(?:severe_moderate|mild)_drought_causality_{_SEASON}")
 
 
-def geoserver_column(name):
+def geoserver_column(name) -> bool:
     """True for the columns the tehsil drought layers on GeoServer carry: the season columns and
     each window's rainfall deviation."""
     return bool(GEOSERVER_COLUMN.fullmatch(name))
 
 
-def causality_column(name):
+def causality_column(name) -> bool:
     """True for the columns the tehsil drought causality layers carry."""
     return bool(CAUSALITY_COLUMN.fullmatch(name))
 
@@ -174,7 +175,7 @@ def manifest_file(paths):
 # ---------------------------------------------------------------- aggregation
 
 
-def group_mean(groups, values, n):
+def group_mean(groups, values, n: int):
     """Mean of values per group 0..n-1, NaN skipped; NaN for a group without values."""
     ok = ~np.isnan(values)
     total = np.bincount(groups[ok], values[ok], minlength=n)
@@ -183,7 +184,7 @@ def group_mean(groups, values, n):
         return np.where(count > 0, total / count, np.nan)
 
 
-def group_ratio(groups, num, den, n):
+def group_ratio(groups, num, den, n: int):
     """Sum of num / sum of den per group, over the members that have both; NaN where the sum of den is 0."""
     ok = ~np.isnan(num) & ~np.isnan(den)
     a = np.bincount(groups[ok], num[ok], minlength=n)
@@ -192,7 +193,7 @@ def group_ratio(groups, num, den, n):
         return np.where(b > 0, a / b, np.nan)
 
 
-def weighted_median(groups, values, weights, n):
+def weighted_median(groups, values, weights, n: int):
     """Per group, the lowest value with at least half the group's weight at or below it (NaN skipped)."""
     ok = ~np.isnan(values)
     groups, values, weights = groups[ok], values[ok], np.asarray(weights, dtype=np.float64)[ok]
@@ -212,7 +213,7 @@ def weighted_median(groups, values, weights, n):
     return out
 
 
-def cell_mean(weights, values):
+def cell_mean(weights: csr_matrix, values):
     """values: (bands, rows, cols) on the CHIRPS grid; weights: sparse (MWS, cells), pixels per cell.
     The mean over each MWS's pixels, NaN skipped: (bands, MWS)."""
     flat = values.reshape(values.shape[0], -1).T
@@ -248,7 +249,7 @@ def mws_pixels(geoms, transform, shape):
     return np.concatenate(extra_mws).astype(np.int32), np.concatenate(extra_pixel).astype(np.int64)
 
 
-def _bounds_window(geom, transform, shape):
+def _bounds_window(geom, transform, shape) -> Window | None:
     """The grid window around geom, or None when geom is empty or outside the grid."""
     if geom.is_empty:
         return None
@@ -262,7 +263,7 @@ def _bounds_window(geom, transform, shape):
     return Window(c0, r0, c1 - c0, r1 - r0)
 
 
-def watersheds_current(paths, grid):
+def watersheds_current(paths, grid) -> bool:
     """watersheds.gpkg and pixels.npz exist, are newer than the hydrology manifest and fit the grid."""
     out, pix = watersheds_file(paths), pixels_file(paths)
     if not (out.is_file() and pix.is_file()) or out.stat().st_mtime < manifest_file(paths).stat().st_mtime:
@@ -271,7 +272,7 @@ def watersheds_current(paths, grid):
         return tuple(data["grid_shape"]) == (grid.height, grid.width)
 
 
-def build_watersheds(paths):
+def build_watersheds(paths) -> None:
     """Copy the hydrology MWS into one file, in manifest order, keeping the first copy of each uid.
     As in the hydrology layers, invalid geometries are repaired with buffer(0) and empty ones dropped."""
     from computing.hydrology_gpu.watershed_boundary import find_pan_india_watersheds  # needs geopandas
@@ -308,7 +309,7 @@ def build_watersheds(paths):
     log.info("MWS: %d watersheds copied from %s", len(seen), paths.tehsil_watersheds)
 
 
-def build_pixels(paths, grid):
+def build_pixels(paths, grid) -> None:
     """pixels.npz: each MWS's pixels, the MWS's area (km2, on the equal-area grid) and its uid."""
     uids, geoms = [], []
     with fiona.open(watersheds_file(paths), layer=WATERSHED_LAYER) as src:
@@ -334,7 +335,7 @@ def build_pixels(paths, grid):
 class Watersheds:
     """The MWS of a run's region and their pixels. Index i is row rows[i] of watersheds.gpkg."""
 
-    def __init__(self, paths, grid, region):
+    def __init__(self, paths, grid, region) -> None:
         with np.load(pixels_file(paths)) as data:
             uid, area, mws, pixel = data["uid"], data["area_km2"], data["mws"], data["pixel"]
             self.built_at = str(data["built_at"])
@@ -356,7 +357,7 @@ class Watersheds:
         self.row, self.col = row[keep] - region.row_off, col[keep] - region.col_off  # in the region's rasters
         self.grid_row, self.grid_col = row[keep], col[keep]
 
-    def cell_weights(self, grid, chirps_transform, chirps_shape):
+    def cell_weights(self, grid, chirps_transform, chirps_shape: tuple[int, int]) -> csr_matrix:
         """Sparse (MWS, CHIRPS cells): how many of each MWS's pixels lie in each cell."""
         lon, lat = lonlat_at(grid, self.grid_row, self.grid_col)
         r, c = lookup_index(lon, lat, chirps_transform, chirps_shape)
@@ -365,7 +366,7 @@ class Watersheds:
         return sparse.csr_matrix((np.ones(ok.sum()), (self.mws[ok], r[ok] * chirps_shape[1] + c[ok])),
                                  shape=(self.n, cells))
 
-    def values(self, path, name, select=None):
+    def values(self, path, name: str, select=None):
         """A band of a region raster at the MWS pixels (or at the selected ones)."""
         band = read_bands(path, [name])[0]
         if select is None:
@@ -440,7 +441,7 @@ def _ints(values, present):
     return [v if p else None for v, p in zip(values, present.tolist())]
 
 
-def _floats(values, digits=None):
+def _floats(values, digits: int | None=None):
     """Floats, None where missing; rounded to digits decimals, or as computed when digits is None."""
     values = np.asarray(values, dtype=np.float64)
     if digits is not None:
@@ -508,7 +509,7 @@ def counted_windows(onset_week):
     return np.array(WINDOW_STARTS)[:, None] >= onset[None, :]
 
 
-def window_date(season, week):
+def window_date(season, week: int) -> str:
     start = week_start(season, week)
     return f"{start.year}-{start.month}-{start.day}"
 
@@ -563,11 +564,11 @@ _PER_CLASS = 8 * _IMPACT_BASE ** 3  # codes per window class
 _CODES = 4 * _PER_CLASS
 
 
-def combination_class(code):
+def combination_class(code) -> int:
     return int(code) // _PER_CLASS
 
 
-def combination_text(code):
+def combination_text(code) -> str:
     """'moderate: scanty rain + SPI; VCI moderate, MAI severe, area sown normal' for a code."""
     code, sown = divmod(int(code), _IMPACT_BASE)
     code, mai = divmod(code, _IMPACT_BASE)
@@ -578,7 +579,7 @@ def combination_text(code):
             f"MAI {IMPACT_CLASS_NAMES[mai]}, area sown {IMPACT_CLASS_NAMES[sown]}")
 
 
-def _top(entries):
+def _top(entries) -> dict[str, int]:
     """entries: [(code, windows)] -> {text: windows} of the CAUSALITY_TOP most frequent; ties go
     to the worse class, then by text, so the result never depends on input order."""
     ranked = sorted(((combination_text(c), n, combination_class(c)) for c, n in entries),
@@ -586,7 +587,7 @@ def _top(entries):
     return {text: int(n) for text, n, _ in ranked[:CAUSALITY_TOP]}
 
 
-def causality_columns(season, rain, vci, mai, sown, summary):
+def causality_columns(season, rain, vci, mai, sown, summary) -> list[tuple[str, str, list[None]]]:
     """[(name, fiona type, values)] of drought causality (CAUSALITY_COLUMNS). The windows are classed
     exactly as the drought layer classes them (classify.window_classes, the 2020 rule); vci, mai:
     (windows, n); sown: area sown, % of normal (n); summary: mws_classes' summary."""
@@ -632,12 +633,12 @@ def inputs_ready(paths, season):
     return all(p.is_file() for p in input_files(paths, season) + past) and moisture.is_current(paths, season)
 
 
-def inputs_stamp(paths, season, watersheds):
+def inputs_stamp(paths, season, watersheds: Watersheds) -> str:
     """When each input was written. A season is made again when any input is rewritten."""
     return ";".join([read_tags(p).get("written_at", "") for p in input_files(paths, season)] + [watersheds.built_at])
 
 
-def is_current(paths, season, watersheds):
+def is_current(paths, season, watersheds: Watersheds):
     path = layer_file(paths, season)
     if not path.is_file():
         return False
@@ -646,7 +647,7 @@ def is_current(paths, season, watersheds):
     return tags.get("inputs_written_at") == inputs_stamp(paths, season, watersheds) and tags.get("layout") == LAYOUT
 
 
-def season_layer(paths, season, ws, weights, normals):
+def season_layer(paths, season, ws: Watersheds, weights: csr_matrix, normals) -> None:
     """Compute and write one season's MWS layer. normals: weekly normals on the CHIRPS grid (52, r, c)."""
     rain_path = rainfall.season_file(paths, season)
     links = weights.tocoo()
@@ -691,7 +692,7 @@ def season_layer(paths, season, ws, weights, normals):
     write_layer(paths, season, ws, columns, tags)
 
 
-def write_layer(paths, season, ws, columns, tags):
+def write_layer(paths, season, ws: Watersheds, columns, tags) -> None:
     """The MWS of watersheds.gpkg (geometry and attributes) with the season's columns."""
     out = layer_file(paths, season)
     out.parent.mkdir(parents=True, exist_ok=True)
