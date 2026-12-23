@@ -48,7 +48,7 @@ Files
 Running
 -------
 From the repository root, with pytest and hypothesis installed (neither is in installation/requirements.txt; hydrology's
-installation/requirements-dev.txt on the hydrology-types-pbt branch has them):
+installation/requirements-dev.txt on the hydrology-types-pbt branch has them, and `typeguard` too):
 
     python -m pytest computing/drought/local/properties
 
@@ -59,6 +59,15 @@ added later (as on the hydrology-types-pbt branch), this one can be deleted.
 To run every test with more examples (Hypothesis's default is 100):
 
     python -m pytest computing/drought/local/properties --hypothesis-profile=<profile with max_examples=...>
+
+Type annotations: the pytest.ini here turns on typeguard for computing.drought.local, so every annotated function is checked
+against the values the tests really pass (needs `typeguard`). To check the maintainers' own tests the same way, from the root:
+
+    python -m pytest computing/drought/local --typeguard-packages=computing.drought.local
+
+Known result: test_download.py::ChirpsListingTests::test_refused_listing_leaves_the_rest_for_the_next_run passes http=None to
+run_chirps, annotated `Session`; the listing function is mocked there, so it is never used. Pyrefly: see
+hardening/drought/typing-study.md for how to count its errors and coverage.
 
 The existing unit tests are unaffected:  python -m unittest computing.drought.local.test_rules
 
