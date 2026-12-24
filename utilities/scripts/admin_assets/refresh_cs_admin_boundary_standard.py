@@ -3,7 +3,8 @@
 
 The first run treats input files newer than the existing GeoPackage as changed.
 Successful runs persist an input manifest inside the GeoPackage, so later runs
-also detect new, removed, or replaced files. Use ``--force-rebuild`` when a
+also detect new, removed, or replaced files. A changed district that shares
+villages with another file triggers a full rebuild. Use ``--force-rebuild`` when a
 global standardisation rule or the multipart review file has changed.
 """
 
@@ -167,21 +168,46 @@ def wait_for_file(path: Path, *, timeout_seconds: float = 30.0) -> None:
     raise FileNotFoundError(f"Replaced file did not become visible within {timeout_seconds}s: {path}")
 
 
-def layer_labels_for_scope(
-    connection: sqlite3.Connection,
+def scope_shares_villages(
+    target: Path,
+    replacement: Path | None,
+    *,
     state_slug: str,
     district_slug: str,
-) -> set[tuple[str, str]]:
-    return {
-        (state_name, district_name)
-        for state_name, district_name in connection.execute(
-            f'''SELECT DISTINCT state_name, district_name
-                FROM "{TRACE_TABLE}"
-                WHERE source_state_slug = ? AND source_district_slug = ?
-                  AND state_name IS NOT NULL AND district_name IS NOT NULL''',
+) -> bool:
+    """True if a village id or shape of this district also comes from another file.
+
+    Duplicates and split villages are resolved across all files that hold them,
+    so such a district cannot be built alone.
+    """
+
+    with sqlite3.connect(target) as connection:
+        connection.execute(
+            f'''CREATE TEMP TABLE scope_rows AS
+                SELECT pc11_village_id, geometry_hash FROM main."{TRACE_TABLE}"
+                WHERE source_state_slug = ? AND source_district_slug = ?''',
             (state_slug, district_slug),
         )
-    }
+        if replacement is not None:
+            connection.commit()
+            connection.execute("ATTACH DATABASE ? AS replacement", (str(replacement),))
+            connection.execute(
+                f'''INSERT INTO scope_rows
+                    SELECT pc11_village_id, geometry_hash FROM replacement."{TRACE_TABLE}"'''
+            )
+        return (
+            connection.execute(
+                f'''SELECT 1 FROM main."{TRACE_TABLE}"
+                    WHERE NOT (source_state_slug = ? AND source_district_slug = ?)
+                      AND (pc11_village_id IN (
+                               SELECT pc11_village_id FROM scope_rows WHERE pc11_village_id IS NOT NULL)
+                           OR geometry_hash IN (
+                               SELECT geometry_hash FROM scope_rows WHERE geometry_hash IS NOT NULL))
+                    LIMIT 1''',
+                (state_slug, district_slug),
+            ).fetchone()
+            is not None
+        )
 
 
 def replace_scope(
@@ -192,32 +218,22 @@ def replace_scope(
     state_slug: str,
     district_slug: str,
 ) -> tuple[int, int]:
-    with sqlite3.connect(target) as connection:
-        labels = layer_labels_for_scope(connection, state_slug, district_slug)
-
     replacement_frame = None
     replacement_trace_rows: list[tuple[Any, ...]] = []
     trace_columns: list[str] = []
     if replacement is not None:
         replacement_frame = pyogrio.read_dataframe(replacement, layer=layer)
-        labels.update(
-            (str(state_name), str(district_name))
-            for state_name, district_name in replacement_frame[["state_name", "district_name"]]
-            .drop_duplicates()
-            .itertuples(index=False, name=None)
-        )
         with sqlite3.connect(replacement) as source:
             trace_columns = [row[1] for row in source.execute(f'PRAGMA table_info("{TRACE_TABLE}")')]
             replacement_trace_rows = source.execute(f'SELECT * FROM "{TRACE_TABLE}"').fetchall()
 
     with sqlite3.connect(target) as connection:
-        deleted_rows = 0
-        for state_name, district_name in labels:
-            cursor = connection.execute(
-                f'DELETE FROM "{layer}" WHERE state_name = ? AND district_name = ?',
-                (state_name, district_name),
-            )
-            deleted_rows += cursor.rowcount
+        deleted_rows = connection.execute(
+            f'''DELETE FROM "{layer}" WHERE cs_feature_id IN (
+                    SELECT cs_feature_id FROM "{TRACE_TABLE}"
+                    WHERE source_state_slug = ? AND source_district_slug = ?)''',
+            (state_slug, district_slug),
+        ).rowcount
         connection.execute(
             f'DELETE FROM "{TRACE_TABLE}" WHERE source_state_slug = ? AND source_district_slug = ?',
             (state_slug, district_slug),
@@ -345,6 +361,15 @@ def refresh(args: argparse.Namespace) -> dict[str, Any]:
                     if scope_exists
                     else None
                 )
+                if scope_shares_villages(
+                    staging, replacement, state_slug=state_slug, district_slug=district_slug
+                ):
+                    print(
+                        f"[refresh] {state_slug}/{district_slug} shares villages with another file; "
+                        "rebuilding all districts",
+                        flush=True,
+                    )
+                    return force_rebuild(args, current)
                 deleted, inserted = replace_scope(
                     staging,
                     replacement,
