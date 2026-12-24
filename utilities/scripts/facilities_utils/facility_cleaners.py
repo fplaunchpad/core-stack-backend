@@ -209,7 +209,7 @@ def process_apmc_source(
     path = source_paths(repo_root, config, source_cfg)[0]
     raw = read_csv_selected(
         path,
-        usecols=["gid", "mandi_code", "fatehabad", "market_cat", "district_n", "lat", "long"],
+        usecols=["gid", "mandi_code", "fatehabad", "market_cat", "lat", "long"],
         nrows=sample_rows,
     )
     apmc_mapping = (config.get("mappings") or {}).get("apmc") or {}
@@ -217,7 +217,7 @@ def process_apmc_source(
     category_labels = apmc_mapping.get("category_labels") or {}
     raw["apmc_category"] = raw["market_cat"].fillna("Other").replace(category_normalise).map(category_labels).fillna("Other")
     raw["apmc_name"] = clean_text_series(raw["fatehabad"]).fillna("") + " APMC"
-    raw = raw.rename(columns={"gid": "id", "lat": "latitude", "long": "longitude", "mandi_code": "facility_code", "district_n": "village_name"})
+    raw = raw.rename(columns={"gid": "id", "lat": "latitude", "long": "longitude", "mandi_code": "facility_code"})
     local_cfg = {
         **source_cfg,
         "id_col": "id",
@@ -225,7 +225,6 @@ def process_apmc_source(
         "lat_col": "latitude",
         "lon_col": "longitude",
         "facility_code_col": "facility_code",
-        "village_name_col": "village_name",
     }
     lookup = taxonomy_lookup(config)
     facilities, memberships = standard_facility_frame(raw, local_cfg, "apmc", lookup["apmc"], subtype=raw["apmc_category"])

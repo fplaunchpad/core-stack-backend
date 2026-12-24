@@ -102,7 +102,8 @@ def clean_text_value(value: Any) -> Any:
     if pd.isna(value):
         return pd.NA
     text = re.sub(r"\s+", " ", str(value).strip())
-    text = re.sub(r"^\d+[\.\)\-\s]+", "", text).strip()
+    # List numbers ("2. ") and codes ("130021-"), but not names like "24 Parganas".
+    text = re.sub(r"^(?:\d+[.)](?!\d)|\d{5,}[-\s])[.)\-\s]*", "", text).strip()
     if not text:
         return pd.NA
     words = []

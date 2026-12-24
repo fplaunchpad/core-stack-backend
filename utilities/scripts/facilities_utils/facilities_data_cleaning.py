@@ -473,9 +473,9 @@ def _strip_leading_ids(text: str) -> str:
           '2. Shree Vashista' -> 'Shree Vashista'
     """
     # 1. Strip '1. ', '2. ' etc.
-    text = re.sub(r'^\d+[\.\)]\s*', '', text)
+    text = re.sub(r'^\d+[\.\)](?!\d)\s*', '', text)
     # 2. Strip '123456-' or '123456 ' at the start
-    text = re.sub(r'^\d+[-\s]+', '', text)
+    text = re.sub(r'^\d{5,}[-\s]+', '', text)
     return text.strip()
 
 
