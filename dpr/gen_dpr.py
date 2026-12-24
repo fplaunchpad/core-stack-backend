@@ -166,6 +166,9 @@ def get_settlement_coordinates_for_plan(planid):
 
 
 def get_mws_uid_for_settlement_gdf(mws_gdf, lat, lon):
+    if lat is None or lon is None:
+        return None
+
     settlement_point = Point(lon, lat)
     intersecting_mws = mws_gdf[mws_gdf.intersects(settlement_point)]
 
