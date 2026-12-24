@@ -3157,8 +3157,16 @@ def create_excel_crop_inten(data, output_file, writer, start_year, end_year):
                 triply_c_key, 0
             )
 
-        croppable_area_key = f"total_cropable_area_ever_hydroyear_2017_{end_year}"
-        croppable_area = properties.get(croppable_area_key)
+        # The name ends in the last year of the layer. A layer that was extended
+        # by a year can have several.
+        croppable_area_prefix = "total_cropable_area_ever_hydroyear_2017_"
+        croppable_area = properties.get(f"{croppable_area_prefix}{end_year}")
+        if croppable_area is None:
+            croppable_area_keys = [
+                name for name in properties if name.startswith(croppable_area_prefix)
+            ]
+            if croppable_area_keys:
+                croppable_area = properties[max(croppable_area_keys)]
         if croppable_area is None:
             croppable_area = properties.get("sum", 0) / 10000
         row["sum_area_in_ha"] = croppable_area
