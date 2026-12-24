@@ -277,6 +277,8 @@ def high_wind_sensitivity(aez, start_year=2004, end_year=None, gee_account_id=No
         diffNextAbs = diffNext.abs().max(1e-6)
         ratio = kndviYe.divide(Yn_bar)
         ratioNext = kndviNext.divide(Yn_bar)
+        # The ratio is masked where this year or the baseline has no kNDVI.
+        scored = scored.updateMask(ratio.mask())
         deepDrop = ratio.lt(0.95)
 
         resistance = (
