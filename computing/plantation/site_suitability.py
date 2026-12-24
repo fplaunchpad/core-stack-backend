@@ -156,13 +156,13 @@ def merge_new_kmls(asset_id, description, project_name, kml_files_obj, have_new_
 
     # If new entries exist, update the asset
     if gdf.shape[0] > 0:
-        ee.data.deleteAsset(asset_id)
         have_new_sites = True
         roi = gdf_to_ee_fc(roi)
         fc = gdf_to_ee_fc(gdf)
         asset = ee.FeatureCollection([roi, fc]).flatten()
 
         # Export updated feature collection to Earth Engine
+        ee.data.deleteAsset(asset_id)
         task = export_vector_asset_to_gee(asset, description, asset_id)
         check_task_status([task])
         logger.info("ROI for project: %s exported to GEE", project_name)
