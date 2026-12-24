@@ -95,6 +95,6 @@ class Command(BaseCommand):
             f"Done: {pushed} pushed, {skipped} already on GeoServer, "
             f"{failed} failed."
         )
-        self.stdout.write(
-            self.style.ERROR(summary) if failed else self.style.SUCCESS(summary)
-        )
+        if failed:
+            raise CommandError(summary)
+        self.stdout.write(self.style.SUCCESS(summary))

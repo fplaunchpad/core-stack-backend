@@ -99,8 +99,7 @@ class Command(BaseCommand):
         except ValueError as exc:
             raise CommandError(str(exc))
         except Exception as exc:
-            self.stderr.write(f"Could not fetch unsynced layers: {exc}")
-            return
+            raise CommandError(f"Could not fetch unsynced layers: {exc}") from exc
         verb = "would queue" if options["dry_run"] else "queued"
         scope = "layer(s) in active tehsils" if options["force"] else "unsynced layer(s) in active tehsils"
         self._report("local", summary, verb, scope)

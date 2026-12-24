@@ -145,3 +145,11 @@ class Command(BaseCommand):
                 f"({skipped['state']}/{skipped['district']}/{skipped['block']}) "
                 f"- {skipped['reason']}"
             )
+
+        if not options["dry_run"] and (
+            summary["targets_failed"] or summary["s3_sync_failures"]
+        ):
+            raise CommandError(
+                f"{summary['targets_failed']} STAC target(s) and "
+                f"{summary['s3_sync_failures']} S3 upload(s) failed."
+            )

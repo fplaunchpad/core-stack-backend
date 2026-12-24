@@ -1,4 +1,4 @@
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 
 from computing.STAC_specs.stac_collection import STACCollectionGenerator
 
@@ -42,4 +42,4 @@ class Command(BaseCommand):
                 f"STAC collection written to {generator.config.stac_files_dir}"
             ))
         else:
-            self.stderr.write(self.style.ERROR("STAC generation failed"))
+            raise CommandError("STAC generation failed")
