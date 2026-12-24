@@ -33,7 +33,7 @@ def lulc_on_plain_cluster(
         valid_gee_text(district.lower())
         + "_"
         + valid_gee_text(block.lower())
-        + "_lulcXplains_clusters"
+        + f"_lulcXplains_clusters_{start_year}_{end_year}"
     )
     asset_id = get_gee_asset_path(state, district, block) + asset_description
 

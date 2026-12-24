@@ -28,7 +28,7 @@ def lulc_on_slope_cluster(
         valid_gee_text(district.lower())
         + "_"
         + valid_gee_text(block.lower())
-        + "_lulcXslopes_clusters"
+        + f"_lulcXslopes_clusters_{start_year}_{end_year}"
     )
     asset_id = get_gee_asset_path(state, district, block) + asset_description
 
