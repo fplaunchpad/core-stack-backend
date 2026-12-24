@@ -223,6 +223,25 @@ def create_geojson_for_all_mws(existing_geojson_path, df, new_geojson_path):
         json.dump(new_feature_collection, f)
 
 
+# Sheets with yearly or area values for each watershed. A row without values
+# means that the watershed has no data.
+VALUE_SHEETS = {
+    "change_detection_cropintensity",
+    "change_detection_degradation",
+    "croppingDrought_kharif",
+    "croppingIntensity_annual",
+    "hydrological_seasonal",
+    "nrega_annual",
+}
+
+
+def drop_rows_without_values(df):
+    """Drop rows that have only an ID. Returns -1, as for a missing sheet, if none is left."""
+    value_columns = [c for c in df.columns if c not in ("UID", "mws_id")]
+    df = df.dropna(subset=value_columns, how="all")
+    return -1 if df.empty else df
+
+
 def generate_mws_data_for_kyl_filters(
     state, district, block, file_type, regenerate=None
 ):
@@ -292,6 +311,10 @@ def generate_mws_data_for_kyl_filters(
                         if sheet_name in available_sheets:
                             try:
                                 sheets[sheet_name] = xl.parse(sheet_name)
+                                if sheet_name in VALUE_SHEETS:
+                                    sheets[sheet_name] = drop_rows_without_values(
+                                        sheets[sheet_name]
+                                    )
                             except Exception as e:
                                 print(f"Error parsing sheet {sheet_name}: {e}")
                                 sheets[sheet_name] = -1
@@ -471,7 +494,7 @@ def generate_mws_data_for_kyl_filters(
 
                     sum_kharif_precipitation = kharif_precipitation_columns.sum(
                         axis=1
-                    ).sum()
+                    ).iloc[0]
 
                     avg_kharif_rainfall = round(
                         sum_kharif_precipitation / total_kharif_precipitation_columns, 4
@@ -813,7 +836,7 @@ def generate_mws_data_for_kyl_filters(
                             like="drysp_unit_4_weeks"
                         )  # avg_dry_spell_in_weeks
                         total_dryspell_column = dryspell_columns.shape[1]
-                        sum_dryspell = dryspell_columns.sum(axis=1).sum()
+                        sum_dryspell = dryspell_columns.sum(axis=1).iloc[0]
                         avg_dry_spell_in_weeks = round(
                             (
                                 sum_dryspell / total_dryspell_column
@@ -1323,9 +1346,9 @@ def generate_mws_data_for_kyl_filters(
                                 relative_mean_elevation = 0
 
                         else:
-                            relief = 0
-                            mean_elevation = 0
-                            relative_mean_elevation = 0
+                            relief = -9999
+                            mean_elevation = -9999
+                            relative_mean_elevation = -9999
 
                     else:
                         relief = -9999
@@ -1469,7 +1492,7 @@ def generate_mws_data_for_kyl_filters(
                                 row["drainage_density_std_in_km_per_km2"], 2
                             )
                         else:
-                            drainage_density = 0
+                            drainage_density = -9999
 
                     else:
                         drainage_density = -9999
