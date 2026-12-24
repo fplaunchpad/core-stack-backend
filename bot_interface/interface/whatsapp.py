@@ -258,7 +258,7 @@ class WhatsAppInterface(bot_interface.interface.generic.GenericInterface):
             # Check if user exists in our system
             try:
                 bot_user = bot_interface.models.BotUsers.objects.get(
-                    user__contact_number=user_number
+                    user__contact_number=user_number, bot=bot_instance
                 )
                 user_session = bot_interface.models.UserSessions.objects.get(
                     user_id=bot_user.id, bot=bot_instance
@@ -603,13 +603,13 @@ class WhatsAppInterface(bot_interface.interface.generic.GenericInterface):
                 return "success"
             else:
                 logger.info(
-                    f"Whatsapp Text Message {text} send to {user_session.phone} under {user_session.id} session Failed {response.text}"
+                    f"Whatsapp Text Message {text} send to {user_session.phone} under {user_session.id} session Failed {response}"
                 )
                 return "failure"
 
         except Exception as e:
             logger.error(
-                f"Whatsapp Text Message {text} send to {user_session.phone} under {user_session.id} session Failed {error}"
+                f"Whatsapp Text Message {text} send to {user_session.phone} under {user_session.id} session Failed {e}"
             )
             return "failure"
 
@@ -703,7 +703,7 @@ class WhatsAppInterface(bot_interface.interface.generic.GenericInterface):
             logger.info(f"Location message sent for session {user_session.id}")
             return "success"
         else:
-            logger.error(f"Failed: Location message failed {response.text}")
+            logger.error(f"Failed: Location message failed {response}")
             return "failure"
 
     def sendCommunityByLocation(self, bot_instance_id, data_dict):
@@ -1521,7 +1521,8 @@ class WhatsAppInterface(bot_interface.interface.generic.GenericInterface):
             if not user:
                 return "failure"
 
-            _archive_user_session(user, reason="work_demand_completion")
+            smj = _get_smj(data_dict.get("smj_id"))
+            _archive_user_session(user, reason=smj.name if smj else "session_end")
             _reset_user_session(user)
 
             return "success"
