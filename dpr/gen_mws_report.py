@@ -3408,7 +3408,6 @@ def get_hydro_tabular_data(state, district, block, uid):
                 import requests
                 from shapely.geometry import shape
                 import pyproj
-                from shapely.ops import transform
                 import urllib3
 
                 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
@@ -3426,11 +3425,9 @@ def get_hydro_tabular_data(state, district, block, uid):
                             data = res.json()
                             if len(data.get("features", [])) > 0:
                                 geom = shape(data["features"][0]["geometry"])
-                                project = pyproj.Transformer.from_crs(
-                                    "EPSG:4326", "EPSG:3857", always_xy=True
-                                ).transform
-                                geom_proj = transform(project, geom)
-                                perimeter_mws = geom_proj.length / 1000
+                                # Length on the ellipsoid, in km
+                                geod = pyproj.Geod(ellps="WGS84")
+                                perimeter_mws = geod.geometry_length(geom.boundary) / 1000
                                 perimeter = round(perimeter_mws, 2)
                                 compactness = round(perimeter_mws / perimeter_circle, 2)
                             else:
