@@ -86,7 +86,8 @@ def generate_forest_fringe_degradation(
 
     For each micro-watershed the task:
       1. Expands the MWS boundary by OUTER_BUFFER metres.
-      2. Identifies forest patches (tree-mode ≥ 3 years) in the expanded area.
+      2. Identifies forest patches (trees in at least two of the
+         years 2017-18, 2018-19 and 2019-20) in the expanded area.
       3. Filters to large tree patches (LTPs ≥ 1 ha).
       4. Builds a 50 m inward fringe ring around each LTP and clips it
          back to the original MWS.
