@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.db.models import Q
 from .models import *
 
 
@@ -16,7 +17,12 @@ class IsGeneratedLocallyFilter(admin.SimpleListFilter):
         if self.value() == "true":
             return queryset.filter(misc__is_generated_locally=True)
         if self.value() == "false":
-            return queryset.exclude(misc__is_generated_locally=True)
+            # exclude() also leaves out the rows whose misc lacks the key, because
+            # the comparison is NULL for them.
+            return queryset.filter(
+                ~Q(misc__is_generated_locally=True)
+                | Q(misc__is_generated_locally__isnull=True)
+            )
         return queryset
 
 
