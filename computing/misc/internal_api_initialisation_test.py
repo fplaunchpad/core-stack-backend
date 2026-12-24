@@ -667,7 +667,12 @@ def run_first_computing_api_check(
     from django.conf import settings
     from django.test import Client
     from nrm_app.celery import app
-    from utilities.gee_utils import valid_gee_text
+    from utilities.gee_utils import (
+        ee_initialize,
+        get_gee_asset_path,
+        is_gee_asset_exists,
+        valid_gee_text,
+    )
 
     if sample is None:
         level = "FAIL" if require_gee else "WARN"
@@ -736,10 +741,17 @@ def run_first_computing_api_check(
         output_shape_dir / f"{output_prefix}.dbf",
     ]
 
-    if output_json.exists():
-        output_json.unlink()
-    if output_shape_dir.is_dir():
-        shutil.rmtree(output_shape_dir)
+    # The task writes the local files only while the sample has no Earth Engine asset.
+    ee_initialize(account_id)
+    asset_exists = is_gee_asset_exists(
+        get_gee_asset_path(sample.state, sample.district, sample.block)
+        + f"admin_boundary_{output_prefix}"
+    )
+    if not asset_exists:
+        if output_json.exists():
+            output_json.unlink()
+        if output_shape_dir.is_dir():
+            shutil.rmtree(output_shape_dir)
 
     payload = {
         "state": sample.state,
@@ -773,6 +785,15 @@ def run_first_computing_api_check(
     output_json_ready = output_json.exists()
     output_shape_dir_ready = output_shape_dir.is_dir()
     shape_parts_ready = all(path.exists() for path in expected_shape_parts)
+
+    if asset_exists and response.status_code in {200, 201, 202}:
+        return CheckResult(
+            "PASS",
+            "first-computing-api",
+            f"POST {FIRST_COMPUTING_API_PATH} executed through Celery eager mode for "
+            f"{format_sample_location(sample)} with gee_account_id={account_id}. "
+            "The Earth Engine asset of the sample exists.",
+        )
 
     if (
         response.status_code in {200, 201, 202}
@@ -1012,6 +1033,7 @@ def main() -> int:
     failure_count += 1 if auth_result.level == "FAIL" else 0
     failure_count += 1 if gee_probe_result.level == "FAIL" else 0
     failure_count += 1 if gcs_upload_result.level == "FAIL" else 0
+    failure_count += 1 if geoserver_result.level == "FAIL" else 0
     failure_count += 1 if admin_boundary_result.level == "FAIL" else 0
     failure_count += 1 if first_api_result.level == "FAIL" else 0
     failure_count += 1 if guidance_result.level == "FAIL" else 0
