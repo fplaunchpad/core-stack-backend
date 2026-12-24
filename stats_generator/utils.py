@@ -937,7 +937,7 @@ def create_excel_for_ndvi(data, trend_column):
         for _, row in df.iterrows():
             ndvi_values = row[ndvi_columns].dropna().to_numpy(dtype=float)
             if len(ndvi_values) < 2:
-                trend = "No trend"
+                trend = -9999
                 slope = -9999
                 mean = -9999
             else:
