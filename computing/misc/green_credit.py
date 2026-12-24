@@ -48,16 +48,15 @@ def generate_green_credit_data(self, state, district, block, gee_account_id):
         leftField=".geo", rightField=".geo", maxError=1
     )
 
-    # Join the clipped data with ROI features to get uid
-    join = ee.Join.saveFirst(matchKey="roi_match")
+    # One feature for each pair of site and watershed that intersect
+    join = ee.Join.inner(primaryKey="site", secondaryKey="roi_match")
     joined_data = join.apply(clipped_data, roi, spatial_filter)
 
-    # Extract uid from matched ROI feature and add to clipped feature
-    def add_uid(feature):
-        feature = ee.Feature(feature)
-        roi_match = ee.Feature(feature.get("roi_match"))
-        uid = roi_match.get("uid")
-        return feature.set("uid", uid).set("roi_match", None)
+    # Add the uid of the watershed to the site
+    def add_uid(pair):
+        pair = ee.Feature(pair)
+        roi_match = ee.Feature(pair.get("roi_match"))
+        return ee.Feature(pair.get("site")).set("uid", roi_match.get("uid"))
 
     clipped_data_with_uid = joined_data.map(add_uid)
     task = export_vector_asset_to_gee(clipped_data_with_uid, description, asset_id)
