@@ -495,10 +495,10 @@ def _get_cached_tehsil_sheet_summary(state_slug, district_slug, tehsil_slug, dat
     matched_raw = {
         k: v
         for k, v in raw_json.items()
-        if canonical_tehsil_data_token(k) == dataset_key
+        if canonical_tehsil_data_token(k) == dataset_key and v != []
     }
 
-    # Support zero-default sheets (forest_fire, mining) when MWS exists
+    # A forest_fire or mining sheet without rows means that there were none.
     if not matched_raw and dataset_key in _ZERO_DEFAULT_SHEETS and uid_to_area:
         if dataset_key == "forest_fire":
             matched_raw["forest_fire"] = [
