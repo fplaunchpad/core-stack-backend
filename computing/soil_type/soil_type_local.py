@@ -1,5 +1,6 @@
 import logging
 import os
+from contextlib import nullcontext
 from pathlib import Path
 
 import numpy as np
@@ -83,6 +84,8 @@ SOIL_PROPERTY_SPECS = (
         "aggregation": "mode",
         "mapping": SOIL_DRAINAGE_CLASSES,
         "zero_is_nodata": False,
+        # 0 is a class here, so this column shows which pixels have soil
+        "nodata_column": "topsoil_texture",
     },
     {"column": "subsoil_bulk_density", "aggregation": "mean"},
     {"column": "subsoil_exchange_capacity", "aggregation": "mean"},
@@ -137,6 +140,22 @@ def _aggregate_values(values, spec):
     return spec["mapping"].get(mode)
 
 
+def _clip_values(src, geom):
+    """Return the values inside the bounds of geom, and which of them are valid."""
+    clipped, _ = mask(
+        src,
+        [mapping(geom)],
+        crop=True,
+        filled=False,
+    )
+    band = clipped[0]
+    valid = ~np.ma.getmaskarray(band)
+    data = np.asarray(band, dtype=np.float64)
+    if src.nodata is not None and np.isfinite(src.nodata):
+        valid &= data != src.nodata
+    return data, valid
+
+
 def compute_soil_properties_for_geometries(
     geometries_gdf,
     raster_paths=SOIL_TYPE_RASTER_PATHS,
@@ -150,7 +169,15 @@ def compute_soil_properties_for_geometries(
         raster_path = Path(raster_paths[column])
         ensure_file_exists(raster_path, f"Soil property raster '{column}'")
 
-        with rasterio.open(raster_path) as src:
+        soil_column = spec.get("nodata_column")
+        if soil_column:
+            soil_path = Path(raster_paths[soil_column])
+            ensure_file_exists(soil_path, f"Soil property raster '{soil_column}'")
+            soil_raster = rasterio.open(soil_path)
+        else:
+            soil_raster = nullcontext()
+
+        with rasterio.open(raster_path) as src, soil_raster as soil_src:
             working_gdf = (
                 geometries_gdf
                 if not src.crs or geometries_gdf.crs == src.crs
@@ -162,21 +189,15 @@ def compute_soil_properties_for_geometries(
                     values.append(None)
                     continue
                 try:
-                    clipped, _ = mask(
-                        src,
-                        [mapping(geom)],
-                        crop=True,
-                        filled=False,
-                    )
+                    data, valid = _clip_values(src, geom)
+                    if soil_src is not None:
+                        soil, has_soil = _clip_values(soil_src, geom)
                 except ValueError:
                     values.append(None)
                     continue
 
-                band = clipped[0]
-                valid = ~np.ma.getmaskarray(band)
-                data = np.asarray(band, dtype=np.float64)
-                if src.nodata is not None and np.isfinite(src.nodata):
-                    valid &= data != src.nodata
+                if soil_src is not None:
+                    valid &= has_soil & np.isfinite(soil) & (soil != 0)
                 values.append(_aggregate_values(data[valid], spec))
 
         result[column] = pd.Series(values, index=result.index)

@@ -156,6 +156,9 @@ def _aggregate_mws_batch(features, raster):
         minlength=feature_count + 1,
     )
 
+    band_indexes = {
+        spec["column"]: index for index, spec in enumerate(SOIL_PROPERTY_SPECS)
+    }
     aggregated_columns = {}
     for band_index, spec in enumerate(SOIL_PROPERTY_SPECS):
         values = band_values[band_index].ravel()
@@ -164,6 +167,11 @@ def _aggregate_mws_batch(features, raster):
             valid &= values != raster.nodata
         if spec.get("zero_is_nodata", True):
             valid &= values != 0
+        if "nodata_column" in spec:
+            soil = band_values[band_indexes[spec["nodata_column"]]].ravel()
+            valid &= np.isfinite(soil) & (soil != 0)
+            if raster.nodata is not None:
+                valid &= soil != raster.nodata
 
         if spec["aggregation"] == "mean":
             counts = np.bincount(
