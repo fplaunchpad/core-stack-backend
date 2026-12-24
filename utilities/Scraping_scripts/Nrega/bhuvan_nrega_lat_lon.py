@@ -489,8 +489,17 @@ def process_state_csv(state_name: str) -> None:
             # Read the CSV file
             df = pd.read_csv(file)
 
-            # Rename columns based on the column mapping
-            df.rename(columns=column_mapping, inplace=True)
+            # The file can hold rows of an earlier run, which are renamed already,
+            # above scraped rows. Rename and swap the scraped rows only.
+            scraped_columns = [c for c in ('assetid', 'workcode', 'path1', 'gpname') if c in df.columns]
+            scraped = df[scraped_columns].notna().any(axis=1)
+            renamed_rows = df[~scraped].reindex(columns=desired_columns)
+            scraped_rows = df.loc[scraped, [c for c in column_mapping if c in df.columns]]
+            scraped_rows = scraped_rows.rename(columns=column_mapping)
+            df = pd.concat([part for part in (renamed_rows, scraped_rows) if not part.empty])
+            # pandas reads the IDs as floats when some rows of the file have none
+            df['Asset ID'] = df['Asset ID'].convert_dtypes()
+            df = df.drop_duplicates(subset=[c for c in df.columns if c != 'Panchayat_ID'])
 
             # Check if 'Panchayat_ID' column exists, and if not, create it (based on some logic or just leave it empty)
             if 'Panchayat_ID' not in df.columns:
