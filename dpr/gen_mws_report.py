@@ -2396,12 +2396,17 @@ def get_waterbody_stats(state, district, block, uid):
     large_count = 0
     declining_percent = 0
     try:
+        # mws_uid_list holds every watershed of the waterbody, separated by "|".
+        patterns = (uid, f"{uid}|%", f"%|{uid}", f"%|{uid}|%")
         url = (
             f"https://geoserver.core-stack.org:8443/geoserver/swb/ows?service=WFS&version=1.0.0"
             f"&request=GetFeature&typeName=swb:surface_waterbodies_{district.lower()}_{block.lower()}"
-            f"&outputFormat=application/json&CQL_FILTER=mws_uid_list='{uid}'"
+            f"&outputFormat=application/json"
         )
-        res = requests.get(url, verify=False, timeout=30)
+        cql_filter = " OR ".join(f"mws_uid_list LIKE '{p}'" for p in patterns)
+        res = requests.get(
+            url, params={"CQL_FILTER": cql_filter}, verify=False, timeout=30
+        )
         if res.status_code == 200:
             features = res.json().get("features", [])
             total_count = len(features)
