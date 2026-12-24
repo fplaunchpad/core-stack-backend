@@ -57,7 +57,8 @@ def calculate_g(
             col_names = roi.first().propertyNames().getInfo()
             filtered_col = [col for col in col_names if col.startswith("20")]
             filtered_col.sort()
-            existing_end_year = filtered_col[-1].split("_")[-1]
+            # Annual columns are like 2023_2024, fortnightly ones like 2024-06-13
+            existing_end_year = int(filtered_col[-1].split("_")[-1][:4])
 
         if existing_end_year < end_date.year:
             ee.data.deleteAsset(asset_id)
