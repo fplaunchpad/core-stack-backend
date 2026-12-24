@@ -503,7 +503,7 @@ def send_button_msg(bot_instance_id, contact_number, text, menu_list):
             print(f"  Request Headers: {dict(response.request.headers)}")
             print(f"  Request Body: {response.request.body}")
 
-    return response
+    return response_json
 
 
 def send_list_msg(

@@ -128,8 +128,11 @@ def sync_community_data_from_database(bot_user):
 
         updated = False
 
+        stored_ids = {str(comm.get("community_id")) for comm in current_communities}
+        database_ids = {str(mapping.community_id) for mapping in community_mappings}
+
         # Check if we need to sync data
-        if not current_communities or any(
+        if stored_ids != database_ids or any(
             not comm.get("community_name") or not comm.get("organization")
             for comm in current_communities
         ):
@@ -143,6 +146,7 @@ def sync_community_data_from_database(bot_user):
 
             # Clear and rebuild community list
             bot_user.user_misc["community_membership"]["current_communities"] = []
+            updated = True
 
             for mapping in community_mappings:
                 community_data = {
@@ -175,7 +179,6 @@ def sync_community_data_from_database(bot_user):
                 bot_user.user_misc["community_membership"][
                     "current_communities"
                 ].append(community_data)
-                updated = True
 
             if updated:
                 bot_user.save()
