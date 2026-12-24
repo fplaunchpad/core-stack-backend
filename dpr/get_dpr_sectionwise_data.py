@@ -37,6 +37,7 @@ _IRRIGATION_STRUCTURE_LOOKUP = _lower_keys(IRRIGATION_STRUCTURE_REVERSE_MAPPING)
 _WATER_STRUCTURE_LOOKUP = _lower_keys(WATER_STRUCTURE_REVERSE_MAPPING)
 _RS_WATER_STRUCTURE_LOOKUP = _lower_keys(RS_WATER_STRUCTIRE_REVERSE_MAPPING)
 from .service.form_download_service import (
+    LANGUAGE_MAP,
     load_form_labels,
     translate_choice,
     translate_multiple_choices,
@@ -1191,13 +1192,13 @@ def get_livelihood_data(plan_id):
 
 def translate_livelihood_work(value, language):
     translations = {
-        "hi": {
+        "Hindi": {
             "Livestock": "पशुपालन",
             "Fisheries": "मत्स्य पालन",
             "Plantations": "पौधारोपण",
             "Kitchen Garden": "रसोई बाड़ी",
         },
-        "od": {
+        "Odia": {
             "Livestock": "ପଶୁପାଳନ",
             "Fisheries": "ମତ୍ସ୍ୟଚାଷ",
             "Plantations": "ବୃକ୍ଷରୋପଣ",
@@ -1205,7 +1206,7 @@ def translate_livelihood_work(value, language):
         },
     }
 
-    return translations.get(language, {}).get(value, value)
+    return translations.get(LANGUAGE_MAP.get(language), {}).get(value, value)
 
 
 def get_nrm_works_data(
@@ -1263,16 +1264,16 @@ def get_nrm_works_data(
 def translate_work_category(value, language):
 
     translations = {
-        "hi": {
+        "Hindi": {
             "Recharge Structure": "पुनर्भरण संरचना",
             "Irrigation Work": "सिंचाई कार्य",
         },
-        "od": {
+        "Odia": {
             "Recharge Structure": "ପୁନର୍ଭରଣ ସଂରଚନା",
             "Irrigation Work": "ସିଚାଇ କାର୍ଯ୍ୟ",
         },
     }
 
-    return translations.get(language, {}).get(value, value)
+    return translations.get(LANGUAGE_MAP.get(language), {}).get(value, value)
 
 
