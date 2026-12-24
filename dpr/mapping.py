@@ -140,9 +140,11 @@ all_water_structures = [
 recharge_structures = [
     "Check dam",
     "Percolation Tank",
+    "Earthen gully plug",
     "Earthern Gully plugs",
     "Drainage/Soakage channels",
     "Recharge pits",
+    "Soakage pits",
     "Sokage pits",
     "Trench cum bund Network",
     "Continuous contour trenches (CCT)",
@@ -156,6 +158,7 @@ recharge_structures = [
     "Bunding:Contour bunds/ graded bunds",
     "5% model structure",
     "30-40 model structure",
+    "30-40 Model",
 ]
 
 irrigation_structures = ["Farm pond", "Canal", "Farm bund", "Well", "Community pond"]
