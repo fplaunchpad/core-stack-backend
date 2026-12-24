@@ -55,6 +55,8 @@ from computing.misc.drainage_lines import clip_drainage_lines
 # logger object for writing logs to file
 logger = logging.getLogger(__name__)
 
+EE_MAX_FEATURES = 5000
+
 
 def _waterbody_asset(folder, name):
     return (
@@ -270,8 +272,11 @@ def _normalize_uid_in_gdf(gdf):
 
 
 def _fc_to_gdf(feature_collection):
-    info = feature_collection.getInfo()
-    features = info.get("features") or []
+    # getInfo() fails above 5000 features, so they are read in pages.
+    features = []
+    for offset in range(0, feature_collection.size().getInfo(), EE_MAX_FEATURES):
+        page = ee.FeatureCollection(feature_collection.toList(EE_MAX_FEATURES, offset))
+        features.extend(page.getInfo().get("features") or [])
     if not features:
         return gpd.GeoDataFrame(
             columns=["geometry"], geometry="geometry", crs="EPSG:4326"
@@ -357,7 +362,9 @@ def _match_desilting_points_to_waterbodies(desilt_gdf, wb_gdf, max_distance_m=10
                 matched_rows.append(row)
             continue
 
-        near_hits = wb_metric[wb_metric.intersects(point_metric.buffer(max_distance_m))]
+        # EPSG:3857 stretches distances by 1 / cos(latitude).
+        radius = max_distance_m / math.cos(math.radians(point_row.geometry.y))
+        near_hits = wb_metric[wb_metric.intersects(point_metric.buffer(radius))]
         if not near_hits.empty:
             wb_row = wb_gdf.loc[near_hits.index[0]]
             row = _merge_matched_desilt_with_swb(point_row, wb_row)
@@ -869,7 +876,7 @@ def Generate_water_balance_indicator(
             asset_folder=asset_folder,
             gee_account_id=gee_account_id,
             proj_id=proj_obj.id,
-            app_type="WATERDBOY",
+            app_type="WATERBODY",
         )
 
     generate_catchment_area_singleflow(
