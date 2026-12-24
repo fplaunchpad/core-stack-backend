@@ -1720,7 +1720,7 @@
 
             <div
                 style="display: flex; justify-content: space-between; font-size: 0.8em; margin-top: 5px; margin-bottom: 20px;">
-                <div style="width: 48%; text-align: center;">Land use and land cover (2024-25)</div>
+                <div style="width: 48%; text-align: center;">Land use and land cover (<span id="lulcYearCaption">2024-25</span>)</div>
                 <div style="width: 48%; text-align: center;">Waterbodies (24-25), rivers, and canals</div>
             </div>
 
@@ -2213,7 +2213,7 @@
                 non-kharif, double and triple classes of LULC classifier to determine cropping intensity. The data used
                 is from {{year_range_text}}.</p>
 
-            {% if ndvi_labels %}
+            {% if ndvi_labels != "[]" %}
             <div class="chart-container">
                 <canvas id="lineChart-ndvi"></canvas>
             </div>
@@ -2345,7 +2345,7 @@
                 </div>
             </div>
 
-            {% if crop_intensity_sankey %}
+            {% if crop_intensity_sankey != "[]" %}
             <div id="cropIntensitySankey" style="height: 400px; width: 100%; margin: 20px 0;"></div>
             <div style="text-align: center; font-size: 0.8em; margin-top: 5px; margin-bottom: 20px;">
                 Cropland Degradation (Crops &rarr; Built up / Barren / Shrubs and Scrubs)
@@ -2388,7 +2388,7 @@
             </div>
 
 
-            {% if ndvi_tree_labels %}
+            {% if ndvi_tree_labels != "[]" %}
             <div class="chart-container">
                 <canvas id="lineChart-ndvi-tree"></canvas>
             </div>
@@ -2399,7 +2399,7 @@
                 smoothing is computed).</p>
             {% endif %}
 
-            {% if tree_reduction_sankey %}
+            {% if tree_reduction_sankey != "[]" %}
             <div id="treeReductionSankey" style="height: 400px; width: 100%; margin: 20px 0;"></div>
             <div style="text-align: center; font-size: 0.8em; margin-top: 5px; margin-bottom: 20px;">
                 Tree Cover Change (Sankey)
@@ -2440,7 +2440,7 @@
                 </div>
             </div>
 
-            {% if afforestation_sankey %}
+            {% if afforestation_sankey != "[]" %}
             <div id="afforestationSankey" style="height: 400px; width: 100%; margin: 20px 0;"></div>
             <div style="text-align: center; font-size: 0.8em; margin-top: 5px; margin-bottom: 20px;">
                 Afforestation (Barren / Built up / Farm / Shrubs and Scrubs &rarr; Forest)
@@ -2490,7 +2490,7 @@
                 </div>
             </div>
 
-            {% if shrub_change_sankey %}
+            {% if shrub_change_sankey != "[]" %}
             <div id="shrubChangeSankey" style="height: 400px; width: 100%; margin: 20px 0;"></div>
             <div style="text-align: center; font-size: 0.8em; margin-top: 5px; margin-bottom: 20px;">
                 Shrubland Diversion (Shrub &rarr; Farm / Tree / Built up / Water / Barren)
@@ -2531,7 +2531,7 @@
                 </div>
             </div>
 
-            {% if urbanization_sankey %}
+            {% if urbanization_sankey != "[]" %}
             <div id="urbanizationSankey" style="height: 400px; width: 100%; margin: 20px 0;"></div>
             <div style="text-align: center; font-size: 0.8em; margin-top: 5px; margin-bottom: 20px;">
                 Urbanization Change (Sankey)
@@ -3886,6 +3886,7 @@
             lulcYearSlider.addEventListener('input', () => {
                 const idx = parseInt(lulcYearSlider.value, 10);
                 lulcYearLabel.textContent = lulcYearLabels[idx];
+                document.getElementById('lulcYearCaption').textContent = lulcYearLabels[idx];
                 landscapeLulcRasterLayer.getSource().updateParams({
                     'LAYERS': `LULC_level_3:LULC_${lulcYears[idx]}_{{district}}_{{block}}_level_3`
                 });
@@ -5795,6 +5796,7 @@ const legendHTML = `
         //Village Profile section
         const villageNames = JSON.parse('{{ villages_name|safe }}')
         var ulElement = document.getElementById("village-names");
+        document.getElementById("vilage-count").textContent = villageNames.length;
 
         if (villageNames.length === 0) {
             const section = document.querySelector('.village-section');
