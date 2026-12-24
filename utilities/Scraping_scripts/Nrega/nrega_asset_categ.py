@@ -242,7 +242,7 @@ def script(ip_file_path, op_file_path, op_file_path_for_blank_res):
 
 
 def file_loop(state_name):
-    csv_path = "C:\\Users\\LENOVO\\OneDrive\\Documents\\Nreaga_bhuvan_script\\nrega_data_files\\csv\\assets\\" + state_name + "\\"
+    csv_path = os.path.join('nrega_data_files/csv/assets', state_name)
     if os.path.exists(csv_path):
         for ip_file in os.listdir(csv_path):
             if ip_file.endswith("_processed.csv"):
