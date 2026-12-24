@@ -165,6 +165,7 @@ def build_farm_boundary_map(
         phase4_summary = {"error": str(exc)}
 
     if(db_sync_flg):
+        years = phase3_summary["years_processed"]   # years without ET rasters are skipped
         layer_id = save_layer_info_to_db(
             state=state,
             district=district,
@@ -173,8 +174,8 @@ def build_farm_boundary_map(
             asset_id=phase5_summary["s3_url"],
             dataset_name="Farm_boundaries",
             misc={
-                "start_year": start_year,
-                "end_year": end_year,
+                "start_year": years[0] if years else None,
+                "end_year": years[-1] if years else None,
                 "is_generated_locally": True,
             },
             algorithm="farm_boundaries",
