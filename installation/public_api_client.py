@@ -1291,7 +1291,8 @@ def feature_identity(feature: dict[str, Any], *, preferred_keys: tuple[str, ...]
     properties = feature.get("properties", {})
     for key in preferred_keys:
         value = str(properties.get(key, "")).strip()
-        if value:
+        # Places without a census code all have the ID 0.
+        if value and value not in {"0", "0.0"}:
             return f"{key}:{value}"
 
     name_fields = ["vill_name", "village_name", "name", "Name"]
