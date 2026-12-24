@@ -1042,6 +1042,49 @@ class CatalogManager:
             return list(a)
         return [min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3])]
 
+    @staticmethod
+    def _period(collection):
+        """``[start, end]`` of a collection dict, or None."""
+        temporal = ((collection or {}).get("extent") or {}).get("temporal") or {}
+        intervals = temporal.get("interval") or [None]
+        return intervals[0]
+
+    @staticmethod
+    def _item_period(item):
+        return [
+            item.properties.get("start_datetime"),
+            item.properties.get("end_datetime"),
+        ]
+
+    @staticmethod
+    def _merge_periods(*periods):
+        """Smallest ``[start, end]`` that covers the default period and ``periods``."""
+        fmt = "%Y-%m-%dT%H:%M:%SZ"
+        starts = [constants.DEFAULT_START_DATE.strftime(fmt)]
+        ends = [constants.DEFAULT_END_DATE.strftime(fmt)]
+        for period in periods:
+            if period and all(period):
+                starts.append(period[0])
+                ends.append(period[1])
+        return [min(starts), max(ends)]
+
+    def _widen_periods(self, state, district, block, item):
+        """Make the block, district and state collections cover the dates of ``item``."""
+        for directory in (
+            self._block_dir(state, district, block),
+            self._district_dir(state, district),
+            self._state_dir(state),
+        ):
+            path = os.path.join(directory, "collection.json")
+            if not os.path.exists(path):
+                continue
+            with open(path, "r", encoding="utf-8") as fh:
+                coll = json.load(fh)
+            merged = self._merge_periods(self._period(coll), self._item_period(item))
+            if merged != self._period(coll):
+                coll["extent"]["temporal"] = {"interval": [merged]}
+                _write_text_atomic(json.dumps(coll, indent=2), path)
+
     def _default_extent(self, bbox):
         return pystac.Extent(
             spatial=pystac.SpatialExtent([bbox]),
@@ -1070,7 +1113,9 @@ class CatalogManager:
     def update(self, state, district, block, item):
         """Update the catalog and return the list of local paths that were written."""
         with _file_lock(self.lock_path):
-            return self._update_unlocked(state, district, block, item)
+            touched = self._update_unlocked(state, district, block, item)
+            self._widen_periods(state, district, block, item)
+            return touched
 
     def _update_unlocked(self, state, district, block, item):
         bbox = item.bbox
@@ -1439,10 +1484,9 @@ class CatalogManager:
                 "spatial": {"bbox": [final_bbox]},
                 "temporal": {
                     "interval": [
-                        [
-                            constants.DEFAULT_START_DATE.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                            constants.DEFAULT_END_DATE.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                        ]
+                        self._merge_periods(
+                            self._period(base), *(self._item_period(i) for i in items)
+                        )
                     ]
                 },
             },
@@ -1494,14 +1538,6 @@ class CatalogManager:
                 "url": "https://core-stack.org/",
             }
         ]
-        default_temporal = {
-            "interval": [
-                [
-                    constants.DEFAULT_START_DATE.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                    constants.DEFAULT_END_DATE.strftime("%Y-%m-%dT%H:%M:%SZ"),
-                ]
-            ]
-        }
 
         def _load_existing(path):
             if not os.path.exists(path):
@@ -1532,6 +1568,7 @@ class CatalogManager:
                     (st_base.get("extent") or {}).get("spatial") or {}
                 ).get("bbox") or []
                 st_bbox = list(st_bboxes[0]) if st_bboxes else None
+                st_period = self._period(st_base)
 
                 for dist in sorted(by_state[st]):
                     dist_dir = self._district_dir(st, dist)
@@ -1547,6 +1584,7 @@ class CatalogManager:
                         (d_base.get("extent") or {}).get("spatial") or {}
                     ).get("bbox") or []
                     d_bbox = list(d_bboxes[0]) if d_bboxes else None
+                    d_period = self._period(d_base)
 
                     for blk, blk_bbox in by_state[st][dist]:
                         href = f"./{blk}/collection.json"
@@ -1558,6 +1596,12 @@ class CatalogManager:
                         }
                         if blk_bbox:
                             d_bbox = self._merge_bboxes(d_bbox, list(blk_bbox))
+                        blk_coll = _load_existing(
+                            os.path.join(
+                                self._block_dir(st, dist, blk), "collection.json"
+                            )
+                        )
+                        d_period = self._merge_periods(d_period, self._period(blk_coll))
 
                     d_final_bbox = d_bbox or [68.0, 6.0, 98.0, 38.0]
                     d_payload = {
@@ -1586,7 +1630,7 @@ class CatalogManager:
                         "title": d_base.get("title", dist),
                         "extent": {
                             "spatial": {"bbox": [d_final_bbox]},
-                            "temporal": default_temporal,
+                            "temporal": {"interval": [d_period]},
                         },
                         "license": d_base.get("license", "CC-BY-4.0"),
                         "keywords": d_base.get(
@@ -1606,6 +1650,7 @@ class CatalogManager:
                         "title": dist,
                     }
                     st_bbox = self._merge_bboxes(st_bbox, d_final_bbox)
+                    st_period = self._merge_periods(st_period, d_period)
 
                 st_final_bbox = st_bbox or [68.0, 6.0, 98.0, 38.0]
                 st_payload = {
@@ -1635,7 +1680,7 @@ class CatalogManager:
                     "title": st_base.get("title", st),
                     "extent": {
                         "spatial": {"bbox": [st_final_bbox]},
-                        "temporal": default_temporal,
+                        "temporal": {"interval": [st_period]},
                     },
                     "license": st_base.get("license", "CC-BY-4.0"),
                     "keywords": st_base.get(
