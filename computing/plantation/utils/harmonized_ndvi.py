@@ -58,10 +58,13 @@ def maskS2cloudTOA(image):
     cloudBitMask = 1 << 10
     cirrusBitMask = 1 << 11
     mask = qa.bitwiseAnd(cloudBitMask).eq(0).And(qa.bitwiseAnd(cirrusBitMask).eq(0))
+    # Sentinel-2 stores reflectance times 10000. The offsets below are for reflectance.
     return (
         image.updateMask(mask)
         .select(["B2", "B3", "B4", "B8", "B11", "B12"])
         .rename(["BLUE", "GREEN", "RED", "NIR", "SWIR1", "SWIR2"])
+        .divide(10000)
+        .copyProperties(image, ["system:time_start"])
     )
 
 
