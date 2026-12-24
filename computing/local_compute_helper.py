@@ -1045,7 +1045,12 @@ def queue_local_vector_for_geoserver(
     )
 
 
+WGS84_A = 6378137.0
+WGS84_E2 = 0.0066943799901413165
+
+
 def compute_pixel_area_grid(transform, height, width, crs):
+    """Pixel areas in m2. Pixels in degrees are measured on the WGS84 ellipsoid."""
     if crs is None:
         raise ValueError("Raster CRS is missing; cannot compute pixel areas.")
 
@@ -1054,11 +1059,17 @@ def compute_pixel_area_grid(transform, height, width, crs):
         row_indices = np.arange(height, dtype=np.float64)
         lat_top = transform.f + (row_indices * transform.e)
         lat_bottom = lat_top + transform.e
-        earth_radius_m = 6378137.0
-        row_areas = (
-            (earth_radius_m**2)
-            * lon_width_radians
-            * np.abs(np.sin(np.deg2rad(lat_top)) - np.sin(np.deg2rad(lat_bottom)))
+
+        def area_from_equator(lat):
+            # Area between the equator and lat, per radian of longitude.
+            e = np.sqrt(WGS84_E2)
+            sin_lat = np.sin(np.deg2rad(lat))
+            return (WGS84_A**2 * (1 - WGS84_E2) / 2) * (
+                sin_lat / (1 - WGS84_E2 * sin_lat**2) + np.arctanh(e * sin_lat) / e
+            )
+
+        row_areas = lon_width_radians * np.abs(
+            area_from_equator(lat_top) - area_from_equator(lat_bottom)
         )
         return np.broadcast_to(row_areas[:, None], (height, width))
 
