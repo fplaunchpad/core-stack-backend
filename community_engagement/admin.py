@@ -17,9 +17,9 @@ class LocationAdmin(admin.ModelAdmin):
     list_display = ("id", "level", "state", "district", "block")
     list_filter = ("level", "state")
     search_fields = (
-        "state__name",
-        "district__name",
-        "block__name",
+        "state__state_name",
+        "district__district_name",
+        "block__block_name",
     )
 
 
