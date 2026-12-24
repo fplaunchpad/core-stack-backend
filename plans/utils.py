@@ -108,10 +108,10 @@ def modify_response_list_settlement(res, block, plan_id):
         if mgnrega_info:
             result["job_aware"] = mgnrega_info.get("NREGA_aware", "") or 0
             result["job_applied"] = mgnrega_info.get("NREGA_applied", "") or 0
-            result["job_card"] = mgnrega_info.get("NREGA_job_card", "") or 0
+            result["job_card"] = mgnrega_info.get("NREGA_have_job_card", "") or 0
             result["without_jc"] = mgnrega_info.get("total_household", "") or 0
             result["work_days"] = mgnrega_info.get("NREGA_work_days", "") or 0
-            result["past_work"] = mgnrega_info.get("q1", "") or "0"
+            result["past_work"] = mgnrega_info.get("work_demands", "") or "0"
             result["raise_demand"] = mgnrega_info.get("select_one_Y_N", "") or "0"
             result["demand"] = mgnrega_info.get("select_one_demands", "") or "0"
             result["issues"] = mgnrega_info.get("select_multiple_issues", "") or "0"
@@ -159,16 +159,18 @@ def modify_response_list_well(res, block, plan_id):
                 well_usage_section.get("select_one_Functional_Non_functional", "")
                 or "NA"
             )
-            result["need_maintenance"] = (
-                well_usage_section.get("select_one_maintenance", "") or "NA"
-            )
-            repair_value = well_usage_section.get("select_one_repairs_well")
+            result["need_maintenance"] = result.get("need_maintenance") or "NA"
+            # Older versions of the form have the repair in Well_condition.
+            repair_section, repair_key = well_usage_section, "repairs_type"
+            if not repair_section.get(repair_key):
+                repair_section = result.get("Well_condition") or {}
+                repair_key = "select_one_repairs_well"
+            repair_value = repair_section.get(repair_key)
             if repair_value:
                 repair_value = str(repair_value).lower()
                 if repair_value == "other":
                     result["repair"] = (
-                        well_usage_section.get("select_one_repairs_well_other", "")
-                        or "NA"
+                        repair_section.get(f"{repair_key}_other", "") or "NA"
                     )
                 else:
                     result["repair"] = repair_value
