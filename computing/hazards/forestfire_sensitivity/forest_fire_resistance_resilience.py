@@ -55,6 +55,13 @@ def forest_fire_sensitivity(aez, start_year=2004, end_year=2024, gee_account_id=
     OUTPUT_ASSET_ID = f"{FIRE_RT_RE_OUTPUT_GEE_PATH}/{OUTPUT_DESC}"
 
     if is_gee_asset_exists(OUTPUT_ASSET_ID):
+        # The asset name does not hold the end year, so check the bands.
+        output_bands = ee.Image(OUTPUT_ASSET_ID).bandNames().getInfo()
+        if f"resistance_class_{end_year}" not in output_bands:
+            raise ValueError(
+                f"{OUTPUT_ASSET_ID} has no bands for {end_year}. Delete it and "
+                "the class mean asset, then run again."
+            )
         return None, OUTPUT_ASSET_ID
 
     if end_year is None:

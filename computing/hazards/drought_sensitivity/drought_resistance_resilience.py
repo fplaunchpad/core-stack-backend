@@ -62,6 +62,13 @@ def generate_drought_resistance(
     OUTPUT_ASSET_ID = f"{DROUGHT_RT_RE_OUTPUT_GEE_PATH}/{OUTPUT_DESC}"
 
     if is_gee_asset_exists(OUTPUT_ASSET_ID):
+        # The asset name does not hold the end year, so check the bands.
+        output_bands = ee.Image(OUTPUT_ASSET_ID).bandNames().getInfo()
+        if f"resistance_class_{end_year}" not in output_bands:
+            raise ValueError(
+                f"{OUTPUT_ASSET_ID} has no bands for {end_year}. Delete it and "
+                "the class mean asset, then run again."
+            )
         return None, OUTPUT_ASSET_ID
 
     DROUGHT_THRESHOLD = -1.0  # SPEI-3 JAS below this = drought year
