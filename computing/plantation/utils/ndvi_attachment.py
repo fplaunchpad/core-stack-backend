@@ -27,6 +27,12 @@ def get_ndvi_data(suitability_vector, start_year, end_year, description, asset_i
     """
     task_ids = []
     asset_ids = []
+
+    # "uid" identifies the KML file, and one file can hold several sites
+    suitability_vector = suitability_vector.map(
+        lambda feature: feature.set("site_key", feature.get("system:index"))
+    )
+
     # Loop over each year
     while start_year <= end_year:
         start_date = f"{start_year}-07-01"
@@ -69,22 +75,22 @@ def get_ndvi_data(suitability_vector, start_year, end_year, description, asset_i
         # Map image-wise extraction and flatten to a single FeatureCollection
         all_ndvi = ndvi.map(map_image).flatten()
 
-        # Extract all unique UIDs from the input feature collection
-        uids = suitability_vector.aggregate_array("uid")
+        # Extract the keys of all sites from the input feature collection
+        site_keys = suitability_vector.aggregate_array("site_key")
 
-        # For each UID, filter NDVI features and aggregate to dict
-        def build_feature(uid):
+        # For each site, filter NDVI features and aggregate to dict
+        def build_feature(site_key):
             """
             Reconstruct a single feature by merging its NDVI values across all images
             into one property NDVI_<year> as a JSON dictionary {date: value}.
             """
             # Get the geometry and properties of the original feature
             feature_geom = ee.Feature(
-                suitability_vector.filter(ee.Filter.eq("uid", uid)).first()
+                suitability_vector.filter(ee.Filter.eq("site_key", site_key)).first()
             )
 
-            # Filter all NDVI records related to this UID
-            filtered = all_ndvi.filter(ee.Filter.eq("uid", uid))
+            # Filter all NDVI records related to this site
+            filtered = all_ndvi.filter(ee.Filter.eq("site_key", site_key))
 
             # Create dictionary: {date: ndvi}
             date_ndvi_list = filtered.aggregate_array("ndvi_date").zip(
@@ -98,7 +104,7 @@ def get_ndvi_data(suitability_vector, start_year, end_year, description, asset_i
             return feature_geom.set(f"NDVI_{start_year}", ndvi_json)
 
         # Apply feature-wise aggregation
-        merged_fc = ee.FeatureCollection(uids.map(build_feature))
+        merged_fc = ee.FeatureCollection(site_keys.map(build_feature))
 
         # Export as single-row-per-feature collection
         try:
@@ -121,14 +127,14 @@ def get_ndvi_data(suitability_vector, start_year, end_year, description, asset_i
 
 def merge_assets_chunked_on_year(chunk_assets):
     def merge_features(feature):
-        # Get the unique ID of the current feature
-        uid = feature.get("uid")
+        # Get the key of the current site
+        site_key = feature.get("site_key")
         matched_features = []
         for i in range(1, len(chunk_assets)):
             # Find the matching feature in the second collection
             matched_feature = ee.Feature(
                 ee.FeatureCollection(chunk_assets[i])
-                .filter(ee.Filter.eq("uid", uid))
+                .filter(ee.Filter.eq("site_key", site_key))
                 .first()
             )
             matched_features.append(matched_feature)
@@ -141,7 +147,9 @@ def merge_assets_chunked_on_year(chunk_assets):
             )
 
         # Return a new feature with merged properties
-        return ee.Feature(feature.geometry(), merged_properties)
+        return ee.Feature(
+            feature.geometry(), merged_properties.remove(["site_key"])
+        )
 
     # Map the merge function over the first feature collection
     merged_fc = ee.FeatureCollection(chunk_assets[0]).map(merge_features)
