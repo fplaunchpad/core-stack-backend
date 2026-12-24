@@ -67,3 +67,6 @@ class ZoiPipelineTests(SimpleTestCase):
         self.assertEqual(generate_ci.call_args.kwargs["state"], "Rajasthan")
         self.assertEqual(generate_ci.call_args.kwargs["district"], "Raj Samand")
         self.assertEqual(generate_ci.call_args.kwargs["block"], "Bhim")
+        self.assertEqual(
+            sync_asset.call_args.args[3:5], ("2017-07-01", "2018-06-30")
+        )
