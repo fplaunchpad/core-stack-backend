@@ -122,10 +122,11 @@ def vectorize_dataset(dataset, roi, scale):
         maxPixels=1e12,
     )
 
+    # A distance of 0 counts as false, so test for a missing value
     return ee.Algorithms.If(
-        min_distance.get("distance"),
+        ee.Algorithms.IsEqual(min_distance.get("distance"), None),
+        "None",
         ee.Number(min_distance.get("distance")).multiply(1000).round().divide(1000),
-        0,
     )
 
 
