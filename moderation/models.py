@@ -1,7 +1,6 @@
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from django.db import models
-from django.utils import timezone
 
 IST = ZoneInfo("Asia/Kolkata")
 BASELINE_DATE = datetime(2025, 12, 14, tzinfo=IST)
@@ -31,6 +30,6 @@ class SyncMetadata(models.Model):
     def get_filter_date(self):
         return self.last_synced_at or self.baseline_date
 
-    def update_last_synced(self):
-        self.last_synced_at = timezone.now()
+    def update_last_synced(self, synced_at):
+        self.last_synced_at = synced_at
         self.save(update_fields=["last_synced_at"])
