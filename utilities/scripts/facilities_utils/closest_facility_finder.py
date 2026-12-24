@@ -667,6 +667,7 @@ def find_closest_facilities_batch(
         raise RuntimeError("No facility datasets could be indexed.")
 
     header_written = False
+    output_columns: List[str] = []
     total_rows_written = 0
     batch_start = time.time()
 
@@ -713,6 +714,14 @@ def find_closest_facilities_batch(
                     "elapsed_sec": round(time.time() - chunk_start, 3),
                 },
             )
+
+        # Rows go under the header of the first file, whatever the order of their own columns.
+        if not header_written:
+            output_columns = list(result.columns)
+        extra_columns = [column for column in result.columns if column not in output_columns]
+        if extra_columns:
+            print(f"  Left out columns that the first file does not have: {', '.join(map(str, extra_columns))}")
+        result = result.reindex(columns=output_columns)
 
         result.to_csv(output_file, index=False, mode="a" if header_written else "w", header=not header_written)
         header_written = True
