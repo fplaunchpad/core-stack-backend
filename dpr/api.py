@@ -4,6 +4,7 @@ from datetime import date, datetime
 
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import render
+from django.template.defaultfilters import escapejs
 from django.templatetags.i18n import language
 from django.urls import reverse
 from drf_yasg import openapi
@@ -224,6 +225,19 @@ def generate_dpr(request):
         return Response({"Exception": e}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
+def _json_for_page(value):
+    """JSON for a quoted string in a page script, with null for a missing number."""
+
+    def without_nan(v):
+        if isinstance(v, dict):
+            return {k: without_nan(x) for k, x in v.items()}
+        if isinstance(v, (list, tuple)):
+            return [without_nan(x) for x in v]
+        return None if isinstance(v, float) and v != v else v
+
+    return escapejs(json.dumps(without_nan(value)))
+
+
 @swagger_auto_schema(
     method="get",
     manual_parameters=[
@@ -431,11 +445,11 @@ def generate_mws_report(request):
             "shrub_degrad": shrub_degrad,
             "urbanization": urbanization,
             "restore_desc": restore_desc,
-            "crop_intensity_sankey": json.dumps(crop_intensity_sankey),
-            "tree_reduction_sankey": json.dumps(tree_reduction_sankey),
-            "afforestation_sankey": json.dumps(afforestation_sankey),
-            "shrub_change_sankey": json.dumps(shrub_change_sankey),
-            "urbanization_sankey": json.dumps(urbanization_sankey),
+            "crop_intensity_sankey": _json_for_page(crop_intensity_sankey),
+            "tree_reduction_sankey": _json_for_page(tree_reduction_sankey),
+            "afforestation_sankey": _json_for_page(afforestation_sankey),
+            "shrub_change_sankey": _json_for_page(shrub_change_sankey),
+            "urbanization_sankey": _json_for_page(urbanization_sankey),
             "year_range_text": year_range_text,
             "swb_intro_desc": swb_intro_desc,
             "swb_desc": swb_desc,
@@ -466,52 +480,52 @@ def generate_mws_report(request):
             "compactness": compactness,
             **cwh_data,
             **terrain_lulc_data,
-            "mws_areas": json.dumps(mws_areas),
-            "block_areas": json.dumps(block_areas),
-            "lulc_mws_slope": json.dumps(lulc_mws_slope),
-            "lulc_block_slope": json.dumps(lulc_block_slope),
-            "lulc_mws_plain": json.dumps(lulc_mws_plain),
-            "lulc_block_plain": json.dumps(lulc_block_plain),
-            "kharif_data": json.dumps(kharif_data),
-            "rabi_data": json.dumps(rabi_data),
-            "zaid_data": json.dumps(zaid_data),
-            "precip_data": json.dumps(precip_data),
-            "runoff_data": json.dumps(runoff_data),
-            "et_data": json.dumps(et_data),
-            "dg_data": json.dumps(dg_data),
-            "fortnight_labels": json.dumps(fortnight_labels),
-            "fortnight_precip_data": json.dumps(fortnight_precip_data),
-            "fortnight_et_data": json.dumps(fortnight_et_data),
-            "fortnight_runoff_data": json.dumps(fortnight_runoff_data),
-            "swc_works": json.dumps(swc_works),
-            "lr_works": json.dumps(lr_works),
-            "plantation_work": json.dumps(plantation_work),
-            "iof_works": json.dumps(iof_works),
-            "ofl_works": json.dumps(ofl_works),
-            "ca_works": json.dumps(ca_works),
-            "ofw_works": json.dumps(ofw_works),
-            "drought_weeks": json.dumps(drought_weeks),
-            "mod_drought": json.dumps(mod_drought.astype(int).tolist()),
-            "sev_drought": json.dumps(sev_drought.astype(int).tolist()),
-            "villages_name": json.dumps(villages_name),
-            "villages_intersect_pct": json.dumps(villages_intersect_pct),
-            "villages_id": json.dumps(villages_id),
-            "villages_sc": json.dumps(villages_sc),
-            "villages_st": json.dumps(villages_st),
-            "villages_pop": json.dumps(villages_pop),
-            "single": json.dumps(single),
-            "double": json.dumps(double),
-            "triple": json.dumps(triple),
-            "uncrop": json.dumps(uncrop),
-            "crop_years": json.dumps(crop_years),
-            "ndvi_labels": json.dumps(ndvi_labels),
-            "ndvi_data": json.dumps(ndvi_data),
-            "ndvi_tree_labels": json.dumps(ndvi_tree_labels),
-            "ndvi_tree_data": json.dumps(ndvi_tree_data),
-            "water_years": json.dumps(water_years),
-            "wb_years": json.dumps(wb_years),
-            "drysp_all": json.dumps(drysp_all),
-            "dg_years": json.dumps(dg_years),
+            "mws_areas": _json_for_page(mws_areas),
+            "block_areas": _json_for_page(block_areas),
+            "lulc_mws_slope": _json_for_page(lulc_mws_slope),
+            "lulc_block_slope": _json_for_page(lulc_block_slope),
+            "lulc_mws_plain": _json_for_page(lulc_mws_plain),
+            "lulc_block_plain": _json_for_page(lulc_block_plain),
+            "kharif_data": _json_for_page(kharif_data),
+            "rabi_data": _json_for_page(rabi_data),
+            "zaid_data": _json_for_page(zaid_data),
+            "precip_data": _json_for_page(precip_data),
+            "runoff_data": _json_for_page(runoff_data),
+            "et_data": _json_for_page(et_data),
+            "dg_data": _json_for_page(dg_data),
+            "fortnight_labels": _json_for_page(fortnight_labels),
+            "fortnight_precip_data": _json_for_page(fortnight_precip_data),
+            "fortnight_et_data": _json_for_page(fortnight_et_data),
+            "fortnight_runoff_data": _json_for_page(fortnight_runoff_data),
+            "swc_works": _json_for_page(swc_works),
+            "lr_works": _json_for_page(lr_works),
+            "plantation_work": _json_for_page(plantation_work),
+            "iof_works": _json_for_page(iof_works),
+            "ofl_works": _json_for_page(ofl_works),
+            "ca_works": _json_for_page(ca_works),
+            "ofw_works": _json_for_page(ofw_works),
+            "drought_weeks": _json_for_page(drought_weeks),
+            "mod_drought": _json_for_page(mod_drought.astype(int).tolist()),
+            "sev_drought": _json_for_page(sev_drought.astype(int).tolist()),
+            "villages_name": _json_for_page(villages_name),
+            "villages_intersect_pct": _json_for_page(villages_intersect_pct),
+            "villages_id": _json_for_page(villages_id),
+            "villages_sc": _json_for_page(villages_sc),
+            "villages_st": _json_for_page(villages_st),
+            "villages_pop": _json_for_page(villages_pop),
+            "single": _json_for_page(single),
+            "double": _json_for_page(double),
+            "triple": _json_for_page(triple),
+            "uncrop": _json_for_page(uncrop),
+            "crop_years": _json_for_page(crop_years),
+            "ndvi_labels": _json_for_page(ndvi_labels),
+            "ndvi_data": _json_for_page(ndvi_data),
+            "ndvi_tree_labels": _json_for_page(ndvi_tree_labels),
+            "ndvi_tree_data": _json_for_page(ndvi_tree_data),
+            "water_years": _json_for_page(water_years),
+            "wb_years": _json_for_page(wb_years),
+            "drysp_all": _json_for_page(drysp_all),
+            "dg_years": _json_for_page(dg_years),
             "lcw_desc": lcw_desc,
             "factory_desc": factory_desc,
             "mining_desc": mining_desc,
