@@ -773,6 +773,7 @@
             villageMap.addLayer(adminLayer)
         }
 
+        // Layers uploaded as Shapefile have attribute names cut to 10 letters.
         async function addSettlementLayer() {
             const svgMarkup = `{% include 'icons/settlement_icon.svg' %}`;
             const settlementIconUrl =
@@ -792,7 +793,7 @@
                 const settlementLayer = new ol.layer.Vector({
                     source: vectorSource,
                     style: (feature) => {
-                        const name = (feature.get('Settleme_1') || '').toString();
+                        const name = (feature.get('Settlements_name') || feature.get('Settleme_1') || '').toString();
                         return new ol.style.Style({
                             image: new ol.style.Icon({
                                 src: settlementIconUrl,
@@ -855,9 +856,9 @@
                 const wellLayer = new ol.layer.Vector({
                     source: vectorSource,
                     style: (feature) => {
-                        const name = (feature.get('ben_settle') || '').toString();
+                        const name = (feature.get('ben_settlement') || feature.get('ben_settle') || '').toString();
                         const status = feature.values_;
-                        const m = status.Well_usage.match(
+                        const m = (status.Well_usage || '').match(
                             /'is_maintenance_required'\s*:\s*'([^']*)'/i,
                         );
                         const wellMaintenance = m ? m[1].toLowerCase() === "yes" : null;
@@ -937,7 +938,7 @@
                 const waterLayer = new ol.layer.Vector({
                     source: vectorSource,
                     style: (feature) => {
-                        const maintain = (feature.get('need_maint') || '').toString();
+                        const maintain = (feature.get('need_maintenance') || feature.get('need_maint') || '').toString();
                         if (maintain === "Yes") {
                             const type = (feature.get('wbs_type') || '').toString();
                             return new ol.style.Style({
@@ -1134,7 +1135,7 @@
                 const LivelihoodLayer = new ol.layer.Vector({
                     source: vectorSourceLvlh,
                     style: (feature) => {
-                        const name = (feature.get('beneficiar') || '').toString();
+                        const name = (feature.get('beneficiary_settlement') || feature.get('beneficiar') || '').toString();
                         return new ol.style.Style({
                             image: new ol.style.Icon({
                                 src: LivelihoodIconsUrl,
