@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils import timezone
 from django.utils.html import format_html
 
 from .models import (
@@ -19,8 +20,20 @@ from .models import (
 )
 
 
+class SoftDeleteAdmin(admin.ModelAdmin):
+    """Records when and by whom a record is deleted, as delete_submission does."""
+
+    def save_model(self, request, obj, form, change):
+        if obj.is_deleted and "is_deleted" in form.changed_data:
+            if "deleted_at" not in form.changed_data:
+                obj.deleted_at = timezone.now()
+            if "deleted_by" not in form.changed_data:
+                obj.deleted_by = request.user
+        super().save_model(request, obj, form, change)
+
+
 @admin.register(ODK_settlement)
-class ODKSettlementAdmin(admin.ModelAdmin):
+class ODKSettlementAdmin(SoftDeleteAdmin):
     list_display = [
         "settlement_id",
         "settlement_name",
@@ -161,7 +174,7 @@ class ODKSettlementAdmin(admin.ModelAdmin):
 
 
 @admin.register(ODK_well)
-class ODKWellAdmin(admin.ModelAdmin):
+class ODKWellAdmin(SoftDeleteAdmin):
     list_display = [
         "well_id",
         "beneficiary_settlement",
@@ -265,7 +278,7 @@ class ODKWellAdmin(admin.ModelAdmin):
 
 
 @admin.register(ODK_waterbody)
-class ODKWaterbodyAdmin(admin.ModelAdmin):
+class ODKWaterbodyAdmin(SoftDeleteAdmin):
     list_display = [
         "waterbody_id",
         "beneficiary_settlement",
@@ -397,7 +410,7 @@ class ODKWaterbodyAdmin(admin.ModelAdmin):
 
 
 @admin.register(ODK_groundwater)
-class ODKGroundwaterAdmin(admin.ModelAdmin):
+class ODKGroundwaterAdmin(SoftDeleteAdmin):
     list_display = [
         "recharge_structure_id",
         "beneficiary_settlement",
@@ -494,7 +507,7 @@ class ODKGroundwaterAdmin(admin.ModelAdmin):
 
 
 @admin.register(ODK_agri)
-class ODKAgriAdmin(admin.ModelAdmin):
+class ODKAgriAdmin(SoftDeleteAdmin):
     list_display = [
         "irrigation_work_id",
         "beneficiary_settlement",
@@ -591,7 +604,7 @@ class ODKAgriAdmin(admin.ModelAdmin):
 
 
 @admin.register(ODK_crop)
-class ODKCropAdmin(admin.ModelAdmin):
+class ODKCropAdmin(SoftDeleteAdmin):
     list_display = [
         "crop_grid_id",
         "beneficiary_settlement",
@@ -692,7 +705,7 @@ class ODKCropAdmin(admin.ModelAdmin):
 
 
 @admin.register(ODK_livelihood)
-class ODKLivelihoodAdmin(admin.ModelAdmin):
+class ODKLivelihoodAdmin(SoftDeleteAdmin):
     list_display = [
         "livelihood_id",
         "beneficiary_settlement",
@@ -796,7 +809,7 @@ class ODKLivelihoodAdmin(admin.ModelAdmin):
 
 
 @admin.register(GW_maintenance)
-class GWMaintenanceAdmin(admin.ModelAdmin):
+class GWMaintenanceAdmin(SoftDeleteAdmin):
     list_display = [
         "gw_maintenance_id",
         "work_id",
@@ -865,7 +878,7 @@ class GWMaintenanceAdmin(admin.ModelAdmin):
 
 
 @admin.register(SWB_RS_maintenance)
-class SWBRSMaintenanceAdmin(admin.ModelAdmin):
+class SWBRSMaintenanceAdmin(SoftDeleteAdmin):
     list_display = [
         "swb_rs_maintenance_id",
         "work_id",
@@ -934,7 +947,7 @@ class SWBRSMaintenanceAdmin(admin.ModelAdmin):
 
 
 @admin.register(SWB_maintenance)
-class SWBMaintenanceAdmin(admin.ModelAdmin):
+class SWBMaintenanceAdmin(SoftDeleteAdmin):
     list_display = [
         "swb_maintenance_id",
         "work_id",
@@ -1003,7 +1016,7 @@ class SWBMaintenanceAdmin(admin.ModelAdmin):
 
 
 @admin.register(Agri_maintenance)
-class AgriMaintenanceAdmin(admin.ModelAdmin):
+class AgriMaintenanceAdmin(SoftDeleteAdmin):
     list_display = [
         "agri_maintenance_id",
         "work_id",
@@ -1075,7 +1088,7 @@ class AgriMaintenanceAdmin(admin.ModelAdmin):
 
 
 @admin.register(ODK_agrohorticulture)
-class ODKAgrohorticultureAdmin(admin.ModelAdmin):
+class ODKAgrohorticultureAdmin(SoftDeleteAdmin):
     list_display = [
         "agrohorticulture_id",
         "plan_name",
