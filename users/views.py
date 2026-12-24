@@ -778,12 +778,16 @@ class ForgotPasswordView(APIView):
             {"user": user, "reset_url": reset_url},
         ).content.decode()
 
-        send_email(
-            subject="Password Reset Request - CoRE Stack",
-            text_body=f"Hi {user.first_name or user.username},\n\nClick the link to reset your password:\n{reset_url}\n\nIf you did not request this, ignore this email.",
-            to_emails=[target_email],
-            html_body=html_body,
-        )
+        # The reply is the same for every username, so a failure is only logged.
+        try:
+            send_email(
+                subject="Password Reset Request - CoRE Stack",
+                text_body=f"Hi {user.first_name or user.username},\n\nClick the link to reset your password:\n{reset_url}\n\nIf you did not request this, ignore this email.",
+                to_emails=[target_email],
+                html_body=html_body,
+            )
+        except Exception:
+            logger.exception("Password reset email for user %s was not sent", user.pk)
 
         return Response({"detail": self.GENERIC_MSG}, status=status.HTTP_200_OK)
 
