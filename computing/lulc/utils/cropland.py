@@ -50,7 +50,7 @@ def GetVV_VH_image_datewise(S1_ic):
         image = ee.Algorithms.If(
             ee.Number(subset_ic.size()).gt(0),
             subset_ic.mean().set("system:time_start", ee.Date(date).millis()),
-            zero_img.set("system:time_start", ee.Date(date).millis()),
+            zero_img_masked.set("system:time_start", ee.Date(date).millis()),
         )
 
         return image
