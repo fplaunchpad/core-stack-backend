@@ -12,6 +12,12 @@ class OrganizationCreate(OrganizationBase):
     pass
 
 
+class OrganizationUpdate(OrganizationBase):
+    """Fields of a partial update. Those that are not sent are left out."""
+
+    name: str = ""
+
+
 class OrganizationRead(OrganizationBase):
     id: UUID
     created_at: datetime
