@@ -618,7 +618,9 @@ def attach_media_to_item(request):
 @auth_free
 def get_community_details(request):
     try:
-        community_id = request.data.get("community_id")
+        community_id = request.query_params.get("community_id") or request.data.get(
+            "community_id"
+        )
         if not community_id:
             return Response(
                 {
@@ -737,7 +739,9 @@ def get_communities_by_location(request):
         print("Request query params:", request.query_params, request)
         state_id = request.query_params.get("state_id")
         district_id = request.query_params.get("district_id")
-        block_id = request.query_params.get("block_id")
+        block_id = request.query_params.get("tehsil_id") or request.query_params.get(
+            "block_id"
+        )
 
         state_name = district_name = block_name = ""
 
@@ -864,6 +868,8 @@ def get_communities_by_lat_lon(request):
                 status=status.HTTP_400_BAD_REQUEST,
             )
         location = get_location_info_by_lat_lon(lat, lon)
+        if isinstance(location, Response):
+            return location
         state_name = location.get("State", "")
         district_name = location.get("District", "")
         tehsil_name = location.get("Tehsil", "")
@@ -1002,7 +1008,7 @@ def get_community_by_user(request):
     operation_id="map_users_to_community",
     operation_summary="Map Users to community",
     operation_description="""
-    Upload a CSV file containing user phone numbers in the header to map them to a community project.
+    Upload a CSV file containing user phone numbers, in one row or one per line, to map them to a community project.
     **Response dataset details:**
     ```
     {
@@ -1022,7 +1028,7 @@ def get_community_by_user(request):
         openapi.Parameter(
             "file",
             openapi.IN_FORM,
-            description="CSV file with user phone numbers as columns.",
+            description="CSV file with user phone numbers, in one row or one per line.",
             type=openapi.TYPE_FILE,
             required=True,
         ),
@@ -1106,8 +1112,15 @@ def map_users_to_community(request):
         for uploaded_file in files:
             print(uploaded_file.name)
 
-            df = pd.read_csv(uploaded_file)
-            numbers = df.columns.tolist()
+            # The numbers can be in one row or one per line. Cells with fewer than
+            # ten digits, such as a column title or a serial number, are skipped.
+            df = pd.read_csv(uploaded_file, header=None, dtype=str)
+            cells = [str(cell).strip() for cell in df.stack().dropna()]
+            numbers = list(
+                dict.fromkeys(
+                    c for c in cells if sum(ch.isdigit() for ch in c) >= 10
+                )
+            )
 
             users = []
             for number in numbers:
@@ -2204,6 +2217,12 @@ def create_community(request):
         if not name or not organization_id:
             return Response(
                 {"success": False, "error": "name and organization are required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not request.data.get("state"):
+            return Response(
+                {"success": False, "error": "state is required."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
