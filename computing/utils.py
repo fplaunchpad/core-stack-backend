@@ -1195,6 +1195,19 @@ def send_report_email(
             for ws, data in can_be_empty_result.items()
             if data.get("missing_layers")
         }
+        # A workspace can be in both results with the same error.
+        unchecked = list(
+            dict.fromkeys(
+                f"{ws}: {data['error']}"
+                for ws, data in [*strict_result.items(), *can_be_empty_result.items()]
+                if data.get("error")
+            )
+        )
+        unchecked_text = ""
+        if unchecked:
+            unchecked_text = (
+                "NOT CHECKED (not counted below):\n" + "\n".join(unchecked) + "\n\n"
+            )
 
         strict_summary = []
         total_strict_missing = 0
@@ -1214,6 +1227,7 @@ def send_report_email(
 
         body = (
                 "Missing Layers Report\n\n"
+                f"{unchecked_text}"
                 f"Total Missing: {total_missing}\n"
                 f"  - Mandatory (needs attention): {total_strict_missing}\n"
                 f"  - Can-Be-Empty (may be legitimately absent): {total_can_be_empty_missing}\n\n"
@@ -1221,20 +1235,21 @@ def send_report_email(
                 + (
                     "\n".join(strict_summary)
                     if strict_summary
-                    else "None — nothing missing"
+                    else "None missing in the workspaces checked"
                 )
                 + "\n\n"
                   "---- Can-Be-Empty Workspaces (some locations may legitimately have no data) ----\n"
                 + (
                     "\n".join(can_be_empty_summary)
                     if can_be_empty_summary
-                    else "None — nothing missing"
+                    else "None missing in the workspaces checked"
                 )
                 + "\n\nDetailed report attached."
         )
         result = {
             "Mandatory": strict_filtered,
             "can_be_empty": can_be_empty_filtered,
+            "not_checked": unchecked,
         }
 
     elif report_type == "missing_excel_files":

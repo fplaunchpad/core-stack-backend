@@ -273,34 +273,34 @@ def is_valid_vector_layer(workspace: str, layer_name: str) -> bool:
 @app.task(bind=True)
 def missing_layer_for_all_workspace(self):
     dataset_qs = Dataset.objects.filter(workspace__isnull=False, is_active=True)
-    workspaces = dataset_qs.values_list("workspace", flat=True).distinct()
-    can_be_empty_workspaces = (
-        dataset_qs.filter(can_be_empty=True)
-        .values_list("workspace", flat=True)
-        .distinct()
-    )
-    workspaces = [w.strip() for w in workspaces if w and w.strip()]
-    can_be_empty = set(w.strip() for w in can_be_empty_workspaces if w and w.strip())
+    mandatory_types, all_types = {}, {}
+    for workspace, layer_type, can_be_empty in dataset_qs.values_list(
+        "workspace", "layer_type", "can_be_empty"
+    ):
+        workspace = workspace.strip()
+        if not workspace:
+            continue
+        all_types.setdefault(workspace, set()).add(layer_type)
+        if not can_be_empty:
+            mandatory_types.setdefault(workspace, set()).add(layer_type)
     result = {"Mandatory": {}, "can_be_empty": {}}
-    for workspace in workspaces:
-        layer_result = check_missing_layers(workspace)
-        if workspace in can_be_empty:
-            result["can_be_empty"][workspace] = layer_result
-        else:
-            result["Mandatory"][workspace] = layer_result
+    for workspace, layer_types in all_types.items():
+        mandatory = mandatory_types.get(workspace, set())
+        optional = layer_types - mandatory
+        if mandatory:
+            result["Mandatory"][workspace] = check_missing_layers(workspace, mandatory)
+        if optional:
+            result["can_be_empty"][workspace] = check_missing_layers(
+                workspace, optional
+            )
     send_report_email(result, report_type="missing_layers")
     return result
 
 
-def check_missing_layers(workspace: str) -> dict:
+def check_missing_layers(workspace: str, workspace_types) -> dict:
     logger.info(f"{workspace=}")
     workspace_config = load_workspace_config()
-    workspace_types = get_workspace_types(workspace)
     logger.info(f"Found types: {workspace_types}")
-
-    if not workspace_types:
-        logger.critical(f"No config found for workspace: {workspace}")
-        return {"no config found": []}
 
     layer_config = get_layer_config_by_type(
         workspace_config, workspace, workspace_types
@@ -348,19 +348,12 @@ def check_missing_layers(workspace: str) -> dict:
                 f"{state}, {district_name}, {tehsil_name}, {layer_name}"
             )
 
-    return {"missing_layers": missing_layers}
-
-
-def get_workspace_types(workspace_name):
-    """
-    Return all layer types for a given workspace name from DB.
-    Example: ['raster', 'vector']
-    """
-    return list(
-        Dataset.objects.filter(workspace=workspace_name)
-        .values_list("layer_type", flat=True)
-        .distinct()
-    )
+    result = {"missing_layers": missing_layers}
+    unnamed = sorted(str(t) for t in workspace_types if t not in layer_config)
+    if unnamed:
+        result["error"] = f"No layer names configured for layer type {', '.join(unnamed)}"
+        logger.critical(f"{workspace}: {result['error']}")
+    return result
 
 
 def get_layer_config_by_type(workspace_config, workspace_name, layer_types):
