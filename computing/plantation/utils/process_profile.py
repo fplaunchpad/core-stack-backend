@@ -41,7 +41,7 @@ weight_categories = ["Climate", "Soil", "Topography", "Ecology", "Socioeconomic"
 
 
 # Define classification dictionaries for categorical variables
-topsoilTextureClasses = {"Fine": 1, "Medium": 2, "Coarse": 3}
+topsoilTextureClasses = {"Coarse": 1, "Medium": 2, "Fine": 3}
 subsoilTextureClasses = {
     "Clay (heavy)": 1,
     "Silty clay": 2,
