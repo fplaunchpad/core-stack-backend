@@ -1071,7 +1071,7 @@ def drought_chunk(
         return ee.Algorithms.If(
             rfdev.gte(-19),
             "Normal rf",
-            ee.Algorithms.If(rfdev.gte(-59), "Deficit rf", "Scanty rf"),
+            ee.Algorithms.If(rfdev.gt(-60), "Deficit rf", "Scanty rf"),
         )
 
     # VCI Value( %) Vegetation Condition
