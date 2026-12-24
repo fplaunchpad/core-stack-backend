@@ -880,6 +880,8 @@ def get_mws_json_from_kyl_indicator(state, district, tehsil, mws_id):
                 .replace([-9999, -9999.0], 0)
                 .fillna(0)
             )
+        # The file has -9999 where an indicator could not be computed.
+        filtered_df = filtered_df.replace([-9999, -9999.0], np.nan)
 
         json_compatible = json.loads(
             filtered_df.to_json(orient="records", default_handler=str)
