@@ -29,8 +29,19 @@ def get_community_summary_data(community_id):
 
 def get_communities(state_name, district_name, block_name):
     state_obj = State.objects.filter(state_name__iexact=state_name).first()
-    district_obj = District.objects.filter(district_name__iexact=district_name).first()
-    block_obj = Block.objects.filter(block_name__iexact=block_name).first()
+
+    # District and block names repeat across states
+    districts = District.objects.filter(district_name__iexact=district_name)
+    if state_obj:
+        districts = districts.filter(state=state_obj)
+    district_obj = districts.first()
+
+    blocks = Block.objects.filter(block_name__iexact=block_name)
+    if district_obj:
+        blocks = blocks.filter(district=district_obj)
+    elif state_obj:
+        blocks = blocks.filter(district__state=state_obj)
+    block_obj = blocks.first()
 
     if state_obj and not district_obj and not block_obj:
         communities = Community.objects.filter(locations__state=state_obj)
