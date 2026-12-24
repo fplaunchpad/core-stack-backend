@@ -39,7 +39,7 @@ _SKIP_ID_FIELDS = {
     "time",
 }
 _SUM_UNITS = {"ha", "sqkm", "km2", "m2", "count"}
-_SUM_FIELDS = {"fire_count_per_year", "mining_count"}
+_SUM_FIELDS = {"fire_count_per_year", "mining_count", "stream_order_length"}
 _CATEGORICAL_UNITS = {"iso8601", "category", "class", "label"}
 _CATEGORICAL_FIELDS = {
     "terrain_description",
@@ -189,6 +189,7 @@ def _choose_agg_method(field_name, unit, sample_values, has_area_weights):
         uname in _SUM_UNITS
         or fname in _SUM_FIELDS
         or fname.endswith("_count")
+        or fname.endswith("_total")
         or fname.endswith("_works")
     ):
         return "sum"
