@@ -64,10 +64,12 @@ def _default_provider() -> dict:
     }
 
 
-def _default_extent(bbox: list[float]) -> dict:
+def _collection_extent(bbox: list[float], existing: dict) -> dict:
+    """Extent with ``bbox`` and the dates of ``existing``, or the default dates."""
     return {
         "spatial": {"bbox": [bbox]},
-        "temporal": {
+        "temporal": (existing.get("extent") or {}).get("temporal")
+        or {
             "interval": [
                 [
                     constants.DEFAULT_START_DATE.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -185,7 +187,7 @@ def rebuild_block_collection_payload(
         ),
         "links": links,
         "title": base.get("title", block),
-        "extent": _default_extent(merged_bbox),
+        "extent": _collection_extent(merged_bbox, base),
         "license": base.get("license", "CC-BY-4.0"),
         "keywords": base.get(
             "keywords",
@@ -280,7 +282,7 @@ def _reconcile_parent_collection(
         "description": base.get("description", description),
         "links": links,
         "title": base.get("title", title),
-        "extent": _default_extent(_merge_bboxes(bboxes)),
+        "extent": _collection_extent(_merge_bboxes(bboxes), base),
         "license": base.get("license", "CC-BY-4.0"),
         "keywords": base.get("keywords", keywords),
         "providers": base.get("providers", [_default_provider()]),
