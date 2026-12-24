@@ -1273,9 +1273,16 @@ def get_pattern_intensity(state, district, block):
                                                         df_social["village_id"]
                                                         == village_id
                                                     ]
-                                                    if not v_row.empty:
+                                                    # One village has to pass all indicators
+                                                    if not v_row.empty and all(
+                                                        v_row.iloc[0][
+                                                            indicator["column"][1][1]
+                                                        ]
+                                                        > indicator["comparison"]
+                                                        for indicator in indicators
+                                                    ):
                                                         pop = v_row.iloc[0].get(
-                                                            "total_population", 0
+                                                            "total_population_count", 0
                                                         )
                                                         if pd.notna(pop):
                                                             total_population += float(
