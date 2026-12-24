@@ -26,6 +26,7 @@ from computing.config_loader import (
 from computing.hydrology_gpu.watershed_boundary import (
     find_pan_india_watersheds,
     find_tehsil_watershed,
+    watershed_list_identity,
 )
 from computing.hydrology_gpu.et_download import (
     FLDAS_CA_DAILY_PATCH_FILLED_SOURCE,
@@ -313,7 +314,7 @@ def _resolve_year_inputs(
         )
     # Refuse runoff made before runoff records existed (the v3-era runoff), by an unfinished run,
     # or from other inputs than the current ones (raises StaleInputError).
-    hydrology_records.check_runoff_record(_runoff_year_dir(timeseries_dir), year)
+    _check_runoff_record(timeseries_dir, year)
     if et_root is None:
         available_et_years = sorted(
             path.name
@@ -332,6 +333,14 @@ def _resolve_year_inputs(
 def _runoff_year_dir(timeseries_dir):
     """<runoff root>/<Y>_<Y+1> from <...>/<Y>_<Y+1>/runoff_timeseries/pan_india_timeseries_tile_series."""
     return Path(timeseries_dir).parent.parent
+
+
+def _check_runoff_record(timeseries_dir, year):
+    return hydrology_records.check_runoff_record(
+        _runoff_year_dir(timeseries_dir),
+        year,
+        watersheds=watershed_list_identity(PAN_INDIA_RUNOFF_WATERSHED_ROOT),
+    )
 
 
 def _resolve_source_year_inputs(
@@ -2125,7 +2134,7 @@ def base_layer_already_done(
             hydrology_output_root=hydrology_output_root,
         )
         runoff_records = [
-            hydrology_records.check_runoff_record(_runoff_year_dir(source_inputs[y][0]), y)
+            _check_runoff_record(source_inputs[y][0], y)
             for y in sorted(source_inputs)
         ]
     except (FileNotFoundError, hydrology_records.StaleInputError):
@@ -2171,9 +2180,7 @@ def _run_generate_hydrology_base_layer_local(
     )
     source_years = sorted(source_inputs)
     runoff_records = [
-        hydrology_records.check_runoff_record(
-            _runoff_year_dir(source_inputs[source_year][0]), source_year
-        )
+        _check_runoff_record(source_inputs[source_year][0], source_year)
         for source_year in source_years
     ]
 

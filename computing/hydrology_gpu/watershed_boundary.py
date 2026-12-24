@@ -1,4 +1,5 @@
 import csv
+import hashlib
 import re
 from pathlib import Path
 
@@ -234,6 +235,24 @@ def find_pan_india_watersheds(root: Path) -> list[tuple[Path, dict]]:
         raise FileNotFoundError(f"Could not find written pan-India watersheds under {root}")
 
     return matches
+
+
+def watershed_list_identity(root: str | Path) -> str | None:
+    """Fingerprint of the pan-India list of tehsil watershed files, or None without one.
+
+    The pan-India runoff is numbered by position in this list. File names, sizes and feature
+    counts survive copying to another machine."""
+    try:
+        matches = find_pan_india_watersheds(Path(root))
+    except FileNotFoundError:
+        return None
+    fingerprint = hashlib.sha1()
+    for path, row in matches:
+        fingerprint.update(
+            f"{path.parent.parent.name}/{path.parent.name}/{path.name},"
+            f"{row_feature_count(row)},{path.stat().st_size}\n".encode()
+        )
+    return fingerprint.hexdigest()[:16]
 
 
 def prepare_boundary_gdf(gdf, state: str, district: str, tehsil: str | None, source_path: Path):
