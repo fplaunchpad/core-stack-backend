@@ -786,23 +786,18 @@ def parse_kml_to_geojson(kml_text):
                 return coords
             return None
         
+        def parse_rings(poly, path):
+            rings = [parse_ring(c.text) for c in poly.findall(path) if c.text]
+            return [ring for ring in rings if ring]
+
         for poly in root.findall(".//Polygon"):
-            outers = poly.findall(".//outerBoundaryIs/coordinates") or poly.findall(".//coordinates")
-            for c in outers:
-                if c is not None and c.text:
-                    ring = parse_ring(c.text)
-                    if ring: 
-                        polygons.append([ring])
-        
-        for mg in root.findall(".//MultiGeometry"):
-            for poly in mg.findall(".//Polygon"):
-                outers = poly.findall(".//outerBoundaryIs/coordinates") or poly.findall(".//coordinates")
-                for c in outers:
-                    if c is not None and c.text:
-                        ring = parse_ring(c.text)
-                        if ring: 
-                            polygons.append([ring])
-        
+            outers = parse_rings(poly, ".//outerBoundaryIs//coordinates")
+            if outers:
+                holes = parse_rings(poly, ".//innerBoundaryIs//coordinates")
+                polygons.append([outers[0], *holes])
+            else:
+                polygons.extend([ring] for ring in parse_rings(poly, ".//coordinates"))
+
         if polygons:
             if len(polygons) == 1:
                 return {"type": "Polygon", "coordinates": polygons[0]}
