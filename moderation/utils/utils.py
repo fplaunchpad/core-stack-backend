@@ -48,6 +48,11 @@ def sync_edited_updated_settlement(sub):
     largest_caste, smallest_caste, settlement_status, use_existing_logic = (
         determine_caste_fields(sub)
     )
+    if use_existing_logic:
+        # Without counts per caste, the form gives the caste group directly.
+        largest_caste = sub.get("select_one_type")
+        smallest_caste = sub.get("caste_group_single")
+        settlement_status = sub.get("caste_group_mixed")
 
     nrega_issues = nrega.get("select_multiple_issues", "") or "NA"
     if isinstance(nrega_issues, str) and "other" in nrega_issues.lower():
@@ -68,9 +73,9 @@ def sync_edited_updated_settlement(sub):
         "longitude": lon,
         "block_name": to_utf8(sub.get("block_name")),
         "number_of_households": sub.get("number_households") or 0,
-        "largest_caste": to_utf8(largest_caste),
-        "smallest_caste": to_utf8(smallest_caste),
-        "settlement_status": to_utf8(settlement_status),
+        "largest_caste": to_utf8(largest_caste or "NA"),
+        "smallest_caste": to_utf8(smallest_caste or "NA"),
+        "settlement_status": to_utf8(settlement_status or "NA"),
         "plan_id": sub.get("plan_id") or "NA",
         "plan_name": to_utf8(sub.get("plan_name") or "NA"),
         "uuid": sub.get("__id") or "NA",
