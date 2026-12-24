@@ -1102,11 +1102,12 @@ def get_merged_waterbodies_with_zoi(
     standard_map = _to_uid_map(standard_fc) if standard_status == "ok" else None
     zoi_map = _to_uid_map(zoi_fc) if zoi_status == "ok" else None
 
-    # If both failed, distinguish missing layer (404) from upstream failure (502)
-    if standard_map is None and zoi_map is None:
-        print(" Both standard and ZOI fetch failed.")
-        if standard_status == "not_found" and zoi_status == "not_found":
-            raise WaterbodyLayerNotFoundError([standard_qualified, zoi_qualified])
+    if standard_status == "not_found" and zoi_status == "not_found":
+        raise WaterbodyLayerNotFoundError([standard_qualified, zoi_qualified])
+
+    # A layer that could not be read is an error (502). Merging without it would
+    # save an incomplete answer in the cache.
+    if "upstream_error" in (standard_status, zoi_status):
         errors = [
             err
             for st, err in (
