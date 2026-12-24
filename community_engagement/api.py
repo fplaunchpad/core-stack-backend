@@ -305,7 +305,17 @@ def upsert_item(request):
         number = request.data.get("number")
         source = request.data.get("source")
         bot_id = request.data.get("bot_id")
-        misc_data = request.data.get("misc", {})
+        misc_data = request.data.get("misc") or {}
+        if isinstance(misc_data, str):
+            try:
+                misc_data = json.loads(misc_data)
+            except json.JSONDecodeError:
+                misc_data = None
+        if not isinstance(misc_data, dict):
+            return Response(
+                {"success": False, "message": "misc must be a JSON object."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         if source == "BOT" and not bot_id:
             return Response(
@@ -341,7 +351,7 @@ def upsert_item(request):
                 item.transcript = transcript
             if category_id:
                 item.category_id = category_id
-            if rating is not None:
+            if request.data.get("rating") is not None:
                 item.rating = rating
             if item_type:
                 item.item_type = item_type
@@ -402,7 +412,7 @@ def upsert_item(request):
             state=Item_state.UNMODERATED,
             user=user,
             community_id=community_id,
-            misc=misc_data if isinstance(misc_data, dict) else {},
+            misc=misc_data,
         )
 
         try:
