@@ -1524,7 +1524,7 @@ def drought_chunk(
 
 def modis_ndvi_ndwi():
     mod09a1 = ee.ImageCollection(MODIS_TERRA_SURFACE_REFLECTANCE).select(
-        ["sur_refl_b01", "sur_refl_b02", "sur_refl_b04"]  # Red  # NIR  # Green
+        ["sur_refl_b01", "sur_refl_b02", "sur_refl_b06"]  # Red  # NIR  # SWIR
     )
 
     # Compute NDVI
@@ -1532,9 +1532,9 @@ def modis_ndvi_ndwi():
         ndvi = img.normalizedDifference(["sur_refl_b02", "sur_refl_b01"]).rename("NDVI")
         return img.addBands(ndvi)
 
-    # Compute NDWI
+    # Compute NDWI from NIR and SWIR, which rises with the water in leaves
     def add_ndwi(img):
-        ndwi = img.normalizedDifference(["sur_refl_b04", "sur_refl_b02"]).rename("NDWI")
+        ndwi = img.normalizedDifference(["sur_refl_b02", "sur_refl_b06"]).rename("NDWI")
         return img.addBands(ndwi)
 
     return mod09a1.map(add_ndvi).map(add_ndwi)
