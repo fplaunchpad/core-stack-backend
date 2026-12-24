@@ -145,6 +145,15 @@ def check_point_position(region_gdf, city_point):  # relative position of point
     return "Invalid region geometry"
 
 
+def add_watersheds_without_works(df_nrega, df_mws_villages):
+    """The NREGA sheet has rows only for watersheds with at least one work. Add
+    an empty row for each of the others."""
+    missing = set(df_mws_villages["MWS UID"].dropna()) - set(df_nrega["mws_id"])
+    return pd.concat(
+        [df_nrega, pd.DataFrame({"mws_id": sorted(missing)})], ignore_index=True
+    )
+
+
 def load_block_patterns():  # read the json file wherever needed
     try:
         with open(JSON_FILE_PATH, "r") as file:
@@ -1181,6 +1190,12 @@ def get_pattern_intensity(state, district, block):
                             elif indicator_type == 8:
                                 uid_col = column[0]
                                 metric_base_cols = column[1:]
+
+                                if sheet_name == "nrega_annual":
+                                    df = add_watersheds_without_works(
+                                        df,
+                                        read_sheet(file_path, "mws_intersect_villages"),
+                                    )
 
                                 # For each row/UID
                                 for index, row in df.iterrows():
@@ -2527,6 +2542,7 @@ def get_socio_economic_nrega_data(state, district, block):
 
         df_nrega = read_sheet(file_path, "nrega_annual")
         df_mws_villages = read_sheet(file_path, "mws_intersect_villages")
+        df_nrega = add_watersheds_without_works(df_nrega, df_mws_villages)
         df_social = read_sheet(file_path, "social_economic_indicator")
 
         ci_columns = [
