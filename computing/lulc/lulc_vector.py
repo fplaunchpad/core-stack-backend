@@ -3,7 +3,6 @@ from computing.utils import (
     sync_layer_to_geoserver,
     save_layer_info_to_db,
     update_layer_sync_status,
-    get_layer_object,
 )
 from utilities.gee_utils import (
     ee_initialize,
@@ -37,27 +36,7 @@ def vectorise_lulc(self, state, district, block, start_year, end_year, gee_accou
     )
     asset_id = get_gee_asset_path(state, district, block) + description
     if is_gee_asset_exists(asset_id):
-        layer_obj = None
-        try:
-            layer_obj = get_layer_object(
-                state=state,
-                district=district,
-                block=block,
-                layer_name=description,
-                dataset_name="LULC",
-            )
-        except Exception as e:
-            print(
-                "layer not found for lulc vector. So, reading the column name from asset_id."
-            )
-        if layer_obj:
-            existing_end_date = int(layer_obj.misc["end_year"])
-        else:
-            roi = ee.FeatureCollection(asset_id)
-            col_names = roi.first().propertyNames().getInfo()
-            filtered_col = [col for col in col_names if col.startswith("tree")]
-            filtered_col.sort()
-            existing_end_date = int(filtered_col[-1].split("_")[-1])
+        existing_end_date = get_last_year(asset_id)
         print("existing_end_date", existing_end_date)
         print("end_year", end_year)
         if existing_end_date < end_year:
@@ -76,8 +55,9 @@ def vectorise_lulc(self, state, district, block, start_year, end_year, gee_accou
                     fc=fc,
                 )
 
-                if is_gee_asset_exists(new_asset_id):
-                    merge_fc_into_existing_fc(asset_id, description, new_asset_id)
+            if is_gee_asset_exists(new_asset_id):
+                merge_fc_into_existing_fc(asset_id, description, new_asset_id)
+        end_year = get_last_year(asset_id)
     else:
         generate_vector(
             start_year=start_year,
@@ -101,6 +81,12 @@ def vectorise_lulc(self, state, district, block, start_year, end_year, gee_accou
     )
 
     return layer_at_geoserver
+
+
+def get_last_year(asset_id):
+    """Last year with columns in the asset."""
+    col_names = ee.FeatureCollection(asset_id).first().propertyNames().getInfo()
+    return max(int(col.split("_")[-1]) for col in col_names if col.startswith("tree"))
 
 
 def generate_vector(

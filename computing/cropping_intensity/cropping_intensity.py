@@ -5,7 +5,6 @@ from computing.utils import (
     save_layer_info_to_db,
     update_layer_sync_status,
     get_existing_end_year,
-    get_layer_object,
 )
 from utilities.constants import GEE_PATHS, PAN_INDIA_RIVER_BASIN_LULC_V3_BASE_PATH
 from utilities.gee_utils import (
@@ -83,19 +82,7 @@ def generate_cropping_intensity(
     roi = ee.FeatureCollection(roi_path)
 
     if is_gee_asset_exists(asset_id):
-        layer_obj = None
-        try:
-            layer_obj = get_layer_object(
-                state,
-                district,
-                block,
-                layer_name=layer_name,
-                dataset_name="Cropping Intensity",
-            )
-        except Exception as e:
-            print("DB layer not found for cropping intensity.")
-
-        existing_end_year = get_last_date(asset_id, layer_obj)
+        existing_end_year = get_last_date(asset_id)
 
         if existing_end_year < end_year:
             new_start_year = existing_end_year
@@ -122,6 +109,7 @@ def generate_cropping_intensity(
             # Check if data for new year is generated, if yes then merge it in existing asset
             if is_gee_asset_exists(new_asset_id):
                 merge_fc_into_existing_fc(asset_id, description, new_asset_id)
+        end_year = get_last_date(asset_id)
 
     else:
         task_id, asset_id = generate_gee_asset(
@@ -382,18 +370,14 @@ def save_to_db_and_sync_to_geoserver(
     return layer_at_geoserver
 
 
-def get_last_date(asset_id, layer_obj):
-    if layer_obj:
-        existing_end_year = layer_obj.misc["end_year"]
-    else:
-        fc = ee.FeatureCollection(asset_id)
-        col_names = fc.first().propertyNames().getInfo()
-        filtered_col = [
-            col.split("_")[2]
-            for col in col_names
-            if col.startswith("cropping_intensity_")
-        ]
-        filtered_col.sort()
-        existing_end_year = filtered_col[-1]
-
-    return int(existing_end_year)
+def get_last_date(asset_id):
+    """Last year with columns in the asset."""
+    fc = ee.FeatureCollection(asset_id)
+    col_names = fc.first().propertyNames().getInfo()
+    # Area columns are set in every watershed, also in those without crops.
+    filtered_col = [
+        int(col.split("_")[-1])
+        for col in col_names
+        if col.startswith("doubly_cropped_area_")
+    ]
+    return max(filtered_col)
