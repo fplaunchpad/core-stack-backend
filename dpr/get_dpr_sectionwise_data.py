@@ -795,19 +795,19 @@ def get_section_g_data(plan, language):
             species = row.get("work_demand")
 
             if species:
-                translated_species = []
+                if isinstance(species, str):
+                    words = species.split()
+                    codes = agro_labels.get("select_multiple_species", {})
+                    # Names typed by hand are kept whole.
+                    is_code_list = all(word.lower() in codes for word in words)
+                    species = words if is_code_list else [species]
 
-                for item in species.split():
-                    translated_species.append(
-                        translate_choice(
-                            agro_labels,
-                            "select_multiple_species",
-                            item.strip().lower(),
-                            language,
-                        )
+                row["work_demand"] = ", ".join(
+                    translate_choice(
+                        agro_labels, "select_multiple_species", item, language
                     )
-
-                row["work_demand"] = ", ".join(translated_species)
+                    for item in species
+                )
 
         elif livelihood_work == "Kitchen Garden":
 
@@ -1165,17 +1165,19 @@ def get_livelihood_data(plan_id):
         .exclude(is_deleted=True)
     ):
         data = agrohorti.data_agohorticulture or {}
-        species = flatten_odk_multiselect(
-            [
-                data.get("select_multiple_species"),
-                data.get("select_multiple_species_other"),
-            ]
+        species = (
+            flatten_odk_multiselect(data.get("select_multiple_species")) or ""
+        ).split()
+        other_species = flatten_odk_multiselect(
+            data.get("select_multiple_species_other")
         )
+        if other_species:
+            species.append(other_species)
         result.append(
             {
                 "livelihood_work": "Plantations",
                 "demand_type": data.get("demand_type_plantations"),
-                "work_demand": species,
+                "work_demand": species or None,
                 "beneficiary_settlement": data.get("beneficiary_settlement"),
                 "beneficiary_name": data.get("beneficiary_name"),
                 "gender": data.get("gender"),
