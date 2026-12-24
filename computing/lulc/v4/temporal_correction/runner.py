@@ -17,8 +17,9 @@ temporal_correction_manifest.json in the output folder records each year as fina
   six-year      years Y..Y+5 corrected together. Y..Y+4 are final; Y+5 is provisional, since
                 it was never tested against a following year.
   incremental   finalises the oldest provisional year N from corrected N-1, raw N and raw N+1,
-                then writes raw N+1 through as the new provisional year. all_years=True keeps
-                going while raw inputs exist.
+                then writes raw N+1 through as the new provisional year. If N+1 is already
+                final, it goes on up to the newest final year. all_years=True keeps going while
+                raw inputs exist.
 
 The raw inputs must be kept: the incremental step reads raw N and raw N+1.
 """
@@ -301,8 +302,11 @@ def run_in_progress(out_dir):
 # ---------------------------------------------------------------------------
 # Plans: what a run would do, checked before queueing and again when it starts
 # ---------------------------------------------------------------------------
-def plan_six_year(input_dir, start_year=None):
-    """{"name", "years"} for a six-year run; raises TemporalCorrectionError if it cannot run."""
+def plan_six_year(input_dir, start_year=None, out_dir=None):
+    """{"name", "years"} for a six-year run; raises TemporalCorrectionError if it cannot run.
+
+    The first year of the window is never tested against the year before it, so the run is refused
+    when out_dir already holds that year."""
     found = discover_inputs(input_dir)
     start = int(start_year) if start_year is not None else next(iter(found))
     window = [start + i for i in range(WINDOW_YEARS)]
@@ -310,6 +314,11 @@ def plan_six_year(input_dir, start_year=None):
     if missing:
         raise TemporalCorrectionError(
             f"the six-year run needs {window[0]}..{window[-1]}; missing input years: {missing}"
+        )
+    if out_dir is not None and start - 1 in year_states(out_dir):
+        raise TemporalCorrectionError(
+            f"{out_dir} already holds {start - 1}, and a six-year run from {start} would not test {start} "
+            "against it; use an earlier start_year or the incremental run"
         )
     return {"name": output_name(found), "years": window}
 
@@ -326,14 +335,16 @@ def plan_incremental(input_dir, out_dir, all_years=False):
         raise TemporalCorrectionError(
             f"{out_dir} holds '{man['name']}' outputs, but the inputs are named '{name}'"
         )
-    provisional = sorted(int(y) for y, v in man["years"].items() if v["status"] == "provisional")
+    states = {int(y): v["status"] for y, v in man["years"].items()}
+    provisional = sorted(y for y, status in states.items() if status == "provisional")
     if not provisional:
         raise TemporalCorrectionError("no provisional year to finalise")
     year = provisional[0]
     steps = []
     while year + 1 in found:
         steps.append(year)
-        if not all_years:
+        # the raw year + 1 is written next, so a final year + 1 has to be corrected again
+        if not all_years and states.get(year + 1) != "final":
             break
         year += 1
     if not steps:
@@ -364,7 +375,7 @@ def run_six_year(input_dir, out_dir, start_year=None, workers=DEFAULT_WORKERS, b
     out_dir = Path(out_dir)
     check_folders(input_dir, out_dir)
     with run_lock(out_dir):
-        plan = plan_six_year(input_dir, start_year)
+        plan = plan_six_year(input_dir, start_year, out_dir)
         name, window = plan["name"], plan["years"]
         found = discover_inputs(input_dir)
         paths = [found[y] for y in window]
@@ -486,7 +497,8 @@ def _write_uncorrected(out_dir, src, name, dtype, year, workers, block):
 
 
 def run_incremental(input_dir, out_dir, all_years=False, workers=DEFAULT_WORKERS, block=DEFAULT_BLOCK):
-    """Finalise the oldest provisional year (all_years: every year that can be). Returns a summary."""
+    """Finalise the oldest provisional year and any final years right after it (all_years: every
+    year that can be). Returns a summary."""
     out_dir = Path(out_dir)
     check_folders(input_dir, out_dir)
     with run_lock(out_dir):
