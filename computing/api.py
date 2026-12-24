@@ -3906,8 +3906,8 @@ def generate_forest_fire(request):
         state = request.data.get("state").lower()
         district = request.data.get("district").lower()
         block = request.data.get("block").lower()
-        start_year = request.data.get("start_year")
-        end_year = request.data.get("end_year")
+        start_year = request.data.get("start_year", 2004)
+        end_year = request.data.get("end_year", 2024)
         gee_account_id = request.data.get("gee_account_id")
         compute = _get_compute_mode(request)
         task = _select_compute_task(
