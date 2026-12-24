@@ -50,6 +50,7 @@ _CATEGORICAL_FIELDS = {
     "sector_moefcc",
     "village",
     "monsoon_onset",
+    "order",
 }
 _ZERO_DEFAULT_SHEETS = {"forest_fire", "mining"}
 
@@ -400,6 +401,21 @@ def aggregate_sheet_rows_to_tehsil(rows, sheet_units=None, uid_to_area=None):
             for row, weight in zip(rows, weights)
             if isinstance(row, dict)
         ]
+        # Lists hold one item per class, in the same order in all rows.
+        lists = [(v, weight) for v, weight in pairs if isinstance(v, list)]
+        if lists and len({len(v) for v, _ in lists}) == 1:
+            items = [item for v, _ in lists for item in v]
+            method = _choose_agg_method(
+                key, sheet_units.get(key), items, has_area_weights
+            )
+            values_out[key] = [
+                _aggregate_series_values([(v[i], weight) for v, weight in lists], method)
+                for i in range(len(lists[0][0]))
+            ]
+            agg_methods[key] = method
+            if key in sheet_units:
+                kept_units[key] = sheet_units[key]
+            continue
         samples = [v for v, _ in pairs if v is not None][:20]
         method = _choose_agg_method(
             key, sheet_units.get(key), samples, has_area_weights
