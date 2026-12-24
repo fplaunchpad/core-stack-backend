@@ -17,6 +17,9 @@ from .rasterize_vector import rasterize_vector
 import shutil
 from utilities.constants import GEE_LITHOLOGY_ASSET_PATH
 
+# Words that say nothing about the rock, but occur inside rock names ("sandstone").
+COMMON_WORDS = {"and", "in", "of", "or", "to", "with"}
+
 
 @app.task(bind=True)
 def generate_lithology_layer(self, state):
@@ -50,7 +53,7 @@ def generate_lithology_layer(self, state):
         def split(s):
             pattern = r"[ ,\/\\()&*-]"
             words = re.split(pattern, s)
-            words = [word for word in words if word]
+            words = [word for word in words if word and word not in COMMON_WORDS]
             return words
 
         def word_wise_matching(s1, s2):
