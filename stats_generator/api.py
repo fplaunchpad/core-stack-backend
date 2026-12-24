@@ -123,7 +123,14 @@ def add_sheets_in_stats_excel(request):
         workspace = request.query_params.get("workspace", "")
 
         response_data = add_sheets_to_excel(state, district, block, workspace)
-        return Response({"status": "success"}, status=status.HTTP_200_OK)
+        return Response(
+            response_data,
+            status=(
+                status.HTTP_200_OK
+                if response_data["status"] == "success"
+                else status.HTTP_500_INTERNAL_SERVER_ERROR
+            ),
+        )
 
     except Exception as e:
         return Response(

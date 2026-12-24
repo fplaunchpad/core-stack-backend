@@ -301,8 +301,10 @@ def generate_mws_data_for_kyl_filters(
 
             except Exception as e:
                 print(f"Error reading Excel file: {e}")
-                # Return all sheets as -1 if the file can't be read
-                return {k: -1 for k in sheets.keys()}
+                return Response(
+                    {"status": "error", "message": f"Error reading Excel file: {e}"},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                )
 
             results = []
             df_hydrological_annual = sheets["hydrological_annual"]
