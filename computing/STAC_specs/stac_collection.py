@@ -1337,6 +1337,26 @@ class CatalogManager:
 
     # -- O(N) batch writer for high-throughput Pan-India STAC ----------------
 
+    def _links_from_item_files(self, block_dir):
+        """Item links and merged bbox of a block, read from its item files on disk."""
+        links = {}
+        bbox = None
+        for item_id in sorted(os.listdir(block_dir)):
+            item_path = os.path.join(block_dir, item_id, f"{item_id}.json")
+            if not os.path.isfile(item_path):
+                continue
+            try:
+                with open(item_path, "r", encoding="utf-8") as fh:
+                    item_bbox = json.load(fh).get("bbox")
+            except Exception as exc:  # noqa: BLE001
+                log.warning("Leaving out unreadable item %s: %s", item_path, exc)
+                continue
+            if item_bbox:
+                bbox = self._merge_bboxes(bbox, item_bbox)
+            href = f"./{item_id}/{item_id}.json"
+            links[href] = {"rel": "item", "href": href, "type": "application/json"}
+        return links, bbox
+
     def write_block_batch(self, state, district, block, items, *, update_parents=True):
         """Write all ``items`` of a block in O(N) time (no O(N^2) rewrites).
 
@@ -1370,6 +1390,7 @@ class CatalogManager:
             except Exception as exc:  # noqa: BLE001
                 log.warning("Rebuilding unreadable block collection %s: %s", coll_path, exc)
                 existing_coll = None
+                existing_item_links, merged_bbox = self._links_from_item_files(block_dir)
 
         touched = []
         for item in items:

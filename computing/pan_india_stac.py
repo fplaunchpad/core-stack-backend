@@ -1254,7 +1254,7 @@ def sync_pan_india_stac(
                 overwrite_metadata=False,
                 batch_write=True,
                 update_parents=False,
-                mark_db=mark_db,
+                mark_db=False,
             )
             summary["tehsils_processed"] += 1
             summary["targets_built"] += len(res["built"])
@@ -1275,6 +1275,17 @@ def sync_pan_india_stac(
         if upload_to_s3 and parent_paths:
             if not generator._sync_s3(paths=sorted(set(parent_paths))):
                 summary["s3_sync_failures"] += 1
+            elif mark_db:
+                # A tehsil can be found in the catalogue only once its parents are uploaded.
+                from computing.STAC_specs.stac_collection import _mark_layer_stac_generated
+
+                for res in summary["tehsil_results"]:
+                    if not res["s3_synced"]:
+                        continue
+                    for entry in res["built"]:
+                        for lid in entry.get("layer_ids") or []:
+                            if lid:
+                                _mark_layer_stac_generated(lid)
 
     return summary
 
