@@ -143,6 +143,7 @@ def forest_fire_sensitivity(aez, start_year=2004, end_year=2024, gee_account_id=
     zScoreCol = ee.ImageCollection(zScoreCol_list)
 
     # LANDSAT HARMONIZATION & kNDVI :=
+    # Chastain et al. coefficients: OLI = slope * ETM+ + intercept
     chastainBandNames = ["BLUE", "GREEN", "RED", "NIR", "SWIR1", "SWIR2"]
     oliETMSlopes = ee.Image.constant(
         [1.03501, 1.00921, 1.01991, 1.14061, 1.04351, 1.05271]
@@ -180,7 +181,7 @@ def forest_fire_sensitivity(aez, start_year=2004, end_year=2024, gee_account_id=
             .rename(chastainBandNames)
         )
 
-        harmonized = scaled.multiply(oliETMSlopes).add(oliETMIntercepts)
+        harmonized = scaled.subtract(oliETMIntercepts).divide(oliETMSlopes)
         return harmonized.copyProperties(image, ["system:time_start"])
 
     # Calculate ag-year median kNDVI (Jul 1(year) -> Jun 30(year+1))

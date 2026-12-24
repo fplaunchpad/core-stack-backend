@@ -139,7 +139,7 @@ def high_wind_sensitivity(aez, start_year=2004, end_year=None, gee_account_id=No
 
     # LANDSAT HARMONIZATION & kNDVI :=
 
-    # Chastain et al. coefficients (OLI to ETM+)
+    # Chastain et al. coefficients: OLI = slope * ETM+ + intercept
     chastainBandNames = ["BLUE", "GREEN", "RED", "NIR", "SWIR1", "SWIR2"]
     oliETMSlopes = ee.Image.constant(
         [1.03501, 1.00921, 1.01991, 1.14061, 1.04351, 1.05271]
@@ -180,7 +180,7 @@ def high_wind_sensitivity(aez, start_year=2004, end_year=None, gee_account_id=No
         )
 
         # Apply Chastain regression model (OLI -> ETM+)
-        harmonized = scaled.multiply(oliETMSlopes).add(oliETMIntercepts)
+        harmonized = scaled.subtract(oliETMIntercepts).divide(oliETMSlopes)
 
         return harmonized.copyProperties(image, ["system:time_start"])
 
