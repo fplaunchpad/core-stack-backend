@@ -1553,7 +1553,7 @@ def village_candidates_for_source(
         state_candidates = state_village_relaxed_index.get(source.state_code, {}).get(source.village_relaxed_norm, ())
         if len(state_candidates) <= 3:
             for reference in state_candidates:
-                add_candidate(reference, allow_unconfirmed_cross_subdistrict=True)
+                add_candidate(reference, allow_unconfirmed_cross_subdistrict=False)
     references = villages_by_subdistrict.get(subdistrict_code, ())
     if not candidate_refs and len(references) <= fallback_all_limit:
         for reference in references:
