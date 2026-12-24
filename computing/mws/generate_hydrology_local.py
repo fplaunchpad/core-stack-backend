@@ -1394,6 +1394,8 @@ def _ensure_pan_india_et_cache(
                 f"cache={sorted(cached_sources)}, "
                 f"current={sorted(expected_cache_sources)}"
             )
+        elif cached[period_columns].isna().any().any():
+            print(f"Ignoring ET cache with watersheds that have no ET: {cache_path}")
         else:
             print(f"Using Pan-India ET cache: {cache_path}")
             return cached.set_index(CACHE_UID_COLUMN), cache_path
@@ -2083,17 +2085,23 @@ def _base_layer_done_result(output_path, year, is_annual):
     record_path = hydrology_records.record_path_for(output_path)
     manifest_path = output_path.with_name(f"{output_path.stem}_manifest.csv")
     period = _base_layer_period_name(is_annual)
+    record = hydrology_records.read_record(record_path) or {}
+    failed_count = record.get("failed_partitions") or 0
+    message = (
+        f"Pan-India {period} hydrology {_year_key(year)} is already done; not run again. "
+        "Pass overwrite=true to make it again."
+    )
+    if failed_count:
+        message += f" Tehsils that failed and are not in it: {failed_count} (see the manifest)."
     return {
         "scope": "pan_india_base_layer",
         "status": hydrology_records.ALREADY_DONE,
-        "message": (
-            f"Pan-India {period} hydrology {_year_key(year)} is already done; not run again. "
-            "Pass overwrite=true to make it again."
-        ),
+        "message": message,
+        "failed_count": failed_count,
         "output": str(output_path),
         "manifest": str(manifest_path) if manifest_path.exists() else None,
         "record": str(record_path),
-        "created": (hydrology_records.read_record(record_path) or {}).get("created"),
+        "created": record.get("created"),
         "layer_name": _base_layer_name(year, is_annual),
         "start_year": year,
         "end_year": year + 1,
