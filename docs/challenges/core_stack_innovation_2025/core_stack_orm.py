@@ -353,7 +353,7 @@ class loading_util:
     def load_terrain(obj, geojson):
         for feat in loading_util.ensure_feature_list(geojson):
             props = feat.get("properties", {})
-            mws = loading_util.load_base_fields(mws, props)
+            mws = loading_util.load_base_fields(obj, props)
             mws.plain_area = props.get("plain_area")
             mws.slopy_area = props.get("slopy_area")
             mws.hill_slope = props.get("hill_slope")
@@ -366,7 +366,7 @@ class loading_util:
     def load_cropping_intensity(obj, geojson):
         for feat in loading_util.ensure_feature_list(geojson):
             props = feat.get("properties", {})
-            mws = loading_util.load_base_fields(mws, props)
+            mws = loading_util.load_base_fields(obj, props)
             for y in mws.cropping_intensity.keys():
                 key = f"cropping_intensity_{y}"
                 if key in props:
@@ -393,7 +393,7 @@ class loading_util:
     def load_well_depth(obj, geojson):
         for feat in loading_util.ensure_feature_list(geojson):
             props = feat.get("properties", {})
-            mws = loading_util.load_base_fields(mws, props)
+            mws = loading_util.load_base_fields(obj, props)
             mws.weighted_a = props.get("weighted_a")
             for yr in mws.well_depth.keys():
                 yr_range = "_".join([yr, str(int(yr)+1)])

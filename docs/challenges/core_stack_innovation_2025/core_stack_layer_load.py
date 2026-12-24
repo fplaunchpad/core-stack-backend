@@ -259,8 +259,11 @@ def build_df(tehsil_obj, mws_list):
         # Mean kr/k ratio (per MWS)
         krk_ratios = []
         for wb in getattr(mws, 'waterbodies', {}).values():
-            k_vals = [float(k) for k in getattr(wb, 'k', {}).values() if k not in (None,0)]
-            kr_vals = [float(kr) for kr in getattr(wb, 'kr', {}).values() if kr is not None]
+            # Both means are over the years with water in kharif
+            kr_by_year = getattr(wb, 'kr', {})
+            years = [y for y, k in getattr(wb, 'k', {}).items() if k not in (None,0) and kr_by_year.get(y) is not None]
+            k_vals = [float(wb.k[y]) for y in years]
+            kr_vals = [float(kr_by_year[y]) for y in years]
             if k_vals and kr_vals:
                 k_mean = np.mean(k_vals)
                 kr_mean = np.mean(kr_vals)
