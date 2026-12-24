@@ -95,6 +95,11 @@ def _to_finite_float(val):
     return num
 
 
+def _is_missing(val):
+    """True for None and for -9999, which the stats sheets use for no data."""
+    return val is None or _to_finite_float(val) == -9999
+
+
 def _row_uid(row):
     if not isinstance(row, dict):
         return None
@@ -163,7 +168,7 @@ def _choose_agg_method(field_name, unit, sample_values, has_area_weights):
     fname = str(field_name or "").strip().lower()
     uname = str(unit or "").strip().lower()
 
-    non_null = [v for v in sample_values if v is not None]
+    non_null = [v for v in sample_values if not _is_missing(v)]
     if not non_null:
         return "area_weighted_mean" if has_area_weights else "mean"
 
@@ -197,6 +202,7 @@ def _choose_agg_method(field_name, unit, sample_values, has_area_weights):
 
 def _aggregate_series_values(values_with_weights, method):
     """Aggregate ``[(value, weight_or_None), ...]`` using ``method``."""
+    values_with_weights = [(v, w) for v, w in values_with_weights if not _is_missing(v)]
     if method in ("area_weighted_mode", "mode"):
         buckets = {}
         for val, weight in values_with_weights:
