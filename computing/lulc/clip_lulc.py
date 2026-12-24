@@ -160,7 +160,7 @@ def clip_lulc(
         task_id_list = check_task_status(task_list)
         print("LULC task_id_list", task_id_list)
 
-    layer_ids = []
+    layer_ids = {}
     lulc_workspaces = ["LULC_level_1", "LULC_level_2", "LULC_level_3"]
     for i in range(0, len(final_output_filename_array_new)):
         name_arr = final_output_filename_array_new[i].split("_20")
@@ -189,7 +189,7 @@ def clip_lulc(
                             "end_year": end_year,
                         },
                     )
-                    layer_ids.append(layer_id)
+                    layer_ids[i, workspace] = layer_id
                     print("saved info to db at the gee level...")
                 make_asset_public(final_output_assetid_array_new[i])
 
@@ -266,8 +266,9 @@ def sync_lulc_to_geoserver(
             layer_name = f"LULC_{s_year}_{e_year}_{asset_suffix}_{suff}"
 
         res = sync_raster_gcs_to_geoserver(workspace, gcs_file_name, layer_name, style)
-        if res and layer_ids:
-            update_layer_sync_status(layer_id=layer_ids[i], sync_to_geoserver=True)
+        layer_id = layer_ids.get((i, workspace)) if layer_ids else None
+        if res and layer_id:
+            update_layer_sync_status(layer_id=layer_id, sync_to_geoserver=True)
             print("geoserver flag is updated")
             layer_at_geoserver = True
     return layer_at_geoserver
