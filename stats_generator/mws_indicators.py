@@ -721,8 +721,9 @@ def generate_mws_data_for_kyl_filters(
                         monsoon_onset_columns = df_crpDrought_mws_data.filter(
                             like="monsoon_onset"
                         )
+                        # Day of a common year, as 29 February shifts the later days.
                         monsoon_onset_days = [
-                            pd.to_datetime(value).dayofyear
+                            pd.to_datetime(value).replace(year=2001).dayofyear
                             for value in monsoon_onset_columns.iloc[0]
                             if pd.notna(value)
                         ]
