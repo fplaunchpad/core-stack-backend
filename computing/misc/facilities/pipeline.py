@@ -1302,9 +1302,9 @@ def run_facilities_pipeline(
             },
         }
     ).as_posix()
-    # Kept-local layers are registered unsynced, pointing at their gpkg, so the
-    # pending GeoServer sync can push them later.
-    registrable_layers = published_layers or (
+    # Layers that are not on GeoServer are registered unsynced, pointing at their
+    # gpkg, so the pending GeoServer sync can push them later.
+    registrable_layers = (
         {
             "village_properties": {
                 "layer_name": layer_name,
@@ -1327,7 +1327,8 @@ def run_facilities_pipeline(
         district = registration_scope.district_name
         block = registration_scope.tehsil_name
         registrations: dict[str, dict[str, Any]] = {}
-        for role, published in registrable_layers.items():
+        for role, registrable in registrable_layers.items():
+            is_published = role in published_layers
             dataset_name = (
                 output_config.get("dataset_name", "Facilities Proximity")
                 if role == "village_properties"
@@ -1337,11 +1338,11 @@ def run_facilities_pipeline(
                 state=state,
                 district=district,
                 block=block,
-                layer_name=published["layer_name"],
+                layer_name=registrable["layer_name"],
                 asset_id=(
                     "not applicable: local compute GeoServer layer"
-                    if published_layers
-                    else published["gpkg_path"]
+                    if is_published
+                    else registrable["gpkg_path"]
                 ),
                 dataset_name="Facilities Proximity",
                 algorithm=ALGORITHM,
@@ -1351,9 +1352,9 @@ def run_facilities_pipeline(
             )
             if layer_id is None:
                 raise RuntimeError(
-                    f"Database registration failed for layer {published['layer_name']!r}."
+                    f"Database registration failed for layer {registrable['layer_name']!r}."
                 )
-            if published_layers and (
+            if is_published and (
                 update_layer_sync_status(layer_id=layer_id, sync_to_geoserver=True)
                 is None
             ):

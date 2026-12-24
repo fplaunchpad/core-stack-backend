@@ -177,11 +177,11 @@ def clip_nrega_district_block(self, state, district, block, gee_account_id):
         make_asset_public(nrega_asset_id)
         res = push_shape_to_geoserver(output_dir, workspace="nrega_assets")
 
-        if res["status_code"] == 201 and layer_id:
+        # 200 is the status of a push that the GeoServer gate skipped
+        if res["status_code"] in (200, 201) and layer_id:
             update_layer_sync_status(layer_id=layer_id, sync_to_geoserver=True)
 
             layer_at_geoserver = True
             print("nrega data sync to geoserver")
 
-    layer_at_geoserver = True
     return layer_at_geoserver
