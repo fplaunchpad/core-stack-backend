@@ -2,7 +2,7 @@ import ee
 import datetime
 
 from computing.mws.utils import get_last_date
-from computing.utils import get_layer_object
+from computing.utils import delete_merged_chunks, get_layer_object
 from utilities.constants import GEE_PATHS
 from utilities.gee_utils import (
     check_task_status,
@@ -118,11 +118,10 @@ def _generate_data(roi, asset_id, description, start_date, end_date, is_annual):
 
         task_list = check_task_status(task_ids)
         print("Task list ", task_list)
-        return (
-            merge_assets_chunked_on_year(chunk_assets, description, asset_id),
-            asset_id,
-            start_date,
-        )
+        task_id = merge_assets_chunked_on_year(chunk_assets, description, asset_id)
+        check_task_status([task_id])
+        delete_merged_chunks(chunk_assets, asset_id, roi.size().getInfo())
+        return task_id, asset_id, start_date
     else:
         print("In else")
         # start_date = f"{start_year}-07-01"

@@ -2,7 +2,12 @@ import ee
 import datetime
 
 from computing.mws.utils import get_last_date
-from computing.utils import create_chunk, merge_chunks, get_layer_object
+from computing.utils import (
+    create_chunk,
+    delete_merged_chunks,
+    get_layer_object,
+    merge_chunks,
+)
 from gee_computing.models import GEEAccount
 from utilities.constants import (
     GEE_PATHS,
@@ -171,6 +176,14 @@ def _generate_layer(
             chunk_size,
             chunk_asset_path=helper_account_path,
             merge_asset_path=GEE_PATHS[app_type]["GEE_ASSET_PATH"],
+        )
+        check_task_status([runoff_task_id])
+        helper_dir = get_gee_dir_path(asset_folder_list, asset_path=helper_account_path)
+        delete_merged_chunks(
+            [helper_dir + desc for desc in descs],
+            asset_id,
+            roi.size().getInfo(),
+            gee_obj.helper_account.id,
         )
     else:
         runoff_task_id, last_date = generate_run_off(
