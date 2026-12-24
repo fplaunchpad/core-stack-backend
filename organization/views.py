@@ -33,7 +33,7 @@ class OrganizationViewSet(viewsets.ModelViewSet):
         ),
         completed_plan=Count(
             "planapp",
-            filter=Q(planapp__is_completed=True)
+            filter=Q(planapp__enabled=True, planapp__is_completed=True)
         )
     )
     serializer_class = OrganizationSerializer

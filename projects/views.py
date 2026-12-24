@@ -36,7 +36,10 @@ class ProjectViewSet(viewsets.ModelViewSet):
 
             return qs.annotate(
                 total_plan=Count("plans", filter=Q(plans__enabled=True)),
-                completed_plan=Count("plans", filter=Q(plans__is_completed=True)),
+                completed_plan=Count(
+                    "plans",
+                    filter=Q(plans__enabled=True, plans__is_completed=True),
+                ),
             )
 
         if user.groups.filter(name="Test Plan Reviewer").exists():
@@ -44,7 +47,10 @@ class ProjectViewSet(viewsets.ModelViewSet):
                 app_type=AppType.WATERSHED, enabled=True
             ).annotate(
                 total_plan=Count("plans", filter=Q(plans__enabled=True)),
-                completed_plan=Count("plans", filter=Q(plans__is_completed=True)),
+                completed_plan=Count(
+                    "plans",
+                    filter=Q(plans__enabled=True, plans__is_completed=True),
+                ),
             )
 
         if user.organization:
@@ -53,12 +59,18 @@ class ProjectViewSet(viewsets.ModelViewSet):
                 qs = qs.filter(enabled=True)
             return qs.annotate(
                 total_plan=Count("plans", filter=Q(plans__enabled=True)),
-                completed_plan=Count("plans", filter=Q(plans__is_completed=True)),
+                completed_plan=Count(
+                    "plans",
+                    filter=Q(plans__enabled=True, plans__is_completed=True),
+                ),
             )
 
         return Project.objects.none().annotate(
             total_plan=Count("plans", filter=Q(plans__enabled=True)),
-            completed_plan=Count("plans", filter=Q(plans__is_completed=True)),
+            completed_plan=Count(
+                "plans",
+                filter=Q(plans__enabled=True, plans__is_completed=True),
+            ),
         )
 
     def get_serializer_class(self):
