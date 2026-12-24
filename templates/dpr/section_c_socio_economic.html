@@ -1,3 +1,4 @@
+{% load custom_filters %}
 <div class="section">
 
     <h2>
@@ -49,28 +50,28 @@
                     <table class="nested-table">
                         <tr>
                             <td><strong>{{ t.section_c_socio_economic.sc }}</strong></td>
-                            <td>{{ item.data_settlement.count_sc|default:t.common.na }}</td>
+                            <td>{{ item.data_settlement.count_sc|na_if_missing:t.common.na }}</td>
                         </tr>
 
                         <tr>
                             <td><strong>{{ t.section_c_socio_economic.st }}</strong></td>
-                            <td>{{ item.data_settlement.count_st|default:t.common.na }}</td>
+                            <td>{{ item.data_settlement.count_st|na_if_missing:t.common.na }}</td>
                         </tr>
 
                         <tr>
                             <td><strong>{{ t.section_c_socio_economic.obc }}</strong></td>
-                            <td>{{ item.data_settlement.count_obc|default:t.common.na }}</td>
+                            <td>{{ item.data_settlement.count_obc|na_if_missing:t.common.na }}</td>
                         </tr>
 
                         <tr>
                             <td><strong>{{ t.section_c_socio_economic.gen }}</strong></td>
-                            <td>{{ item.data_settlement.count_general|default:t.common.na }}</td>
+                            <td>{{ item.data_settlement.count_general|na_if_missing:t.common.na }}</td>
                         </tr>
                     </table>
                 </td>
 
                 <td>
-                    {{ item.farmer_family.marginal_farmers|default:t.common.na }}
+                    {{ item.farmer_family.marginal_farmers|na_if_missing:t.common.na }}
                 </td>
 
             </tr>

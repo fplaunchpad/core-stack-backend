@@ -1,3 +1,4 @@
+{% load custom_filters %}
 <div class="section">
 
     <h2>
@@ -38,7 +39,7 @@
                 </td>
 
                 <td>
-                    {{ item.kharif_acres |default:t.common.na }}
+                    {{ item.kharif_acres|na_if_missing:t.common.na }}
                 </td>
 
                 <td>
@@ -46,7 +47,7 @@
                 </td>
 
                 <td>
-                    {{ item.rabi_acres |default:t.common.na }}
+                    {{ item.rabi_acres|na_if_missing:t.common.na }}
                 </td>
 
                 <td>
@@ -54,7 +55,7 @@
                 </td>
 
                 <td>
-                    {{ item.zaid_acres |default:t.common.na }}
+                    {{ item.zaid_acres|na_if_missing:t.common.na }}
                 </td>
 
                 <td>
