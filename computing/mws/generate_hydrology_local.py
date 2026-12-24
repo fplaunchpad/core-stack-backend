@@ -967,12 +967,15 @@ def _cache_et_sources(frame):
 
 
 def _et_source_signature(et_roots_by_year):
+    """The ET sources of each year and the number of daily rasters: a day without one is filled
+    from the monthly raster, so the ET changes when that day is downloaded."""
     daily_roots = _daily_roots_by_year(et_roots_by_year)
     monthly_roots = _monthly_roots_by_year(et_roots_by_year)
     return "|".join(
         (
             f"{_year_key(source_year)}:"
-            f"daily={_et_source_name_from_root(daily_roots[source_year])};"
+            f"daily={_et_source_name_from_root(daily_roots[source_year])}"
+            f"[{len(list(daily_roots[source_year].glob('*.tif')))}];"
             f"monthly={_et_source_name_from_root(monthly_roots[source_year])}"
         )
         for source_year in sorted(et_roots_by_year)
@@ -1139,8 +1142,6 @@ def _write_integrated_flux_raster(
     output_path,
 ):
     output_path = Path(output_path)
-    if output_path.exists():
-        return output_path
     if not weighted_rasters:
         return None
 
