@@ -302,7 +302,7 @@ def _build_layer_for_kind(request, kind: str) -> Response:
         f"workspace='{kind}', store='{layer_store_name}'"
     )
     try:
-        success = build_layer(
+        published_count = build_layer(
             layer_type=kind,
             item_type=item_type,
             plan_id=plan_id,
@@ -341,9 +341,9 @@ def _build_layer_for_kind(request, kind: str) -> Response:
     build_ms = int((time.perf_counter() - build_started) * 1000)
     total_ms = int((time.perf_counter() - started_at) * 1000)
 
-    if not success:
+    if not published_count:
         logger.error(
-            f"[{request_id}] {kind}.build: build_layer returned False for "
+            f"[{request_id}] {kind}.build: build_layer failed for "
             f"{type_field}={item_type}, plan_id={plan_id} "
             f"(build_ms={build_ms}, total_ms={total_ms})"
         )
@@ -369,7 +369,7 @@ def _build_layer_for_kind(request, kind: str) -> Response:
 
     logger.info(
         f"[{request_id}] {kind}.build: SUCCESS — published layer "
-        f"'{layer_store_name}' ({record_count} row(s)) in workspace='{kind}' "
+        f"'{layer_store_name}' ({published_count} of {record_count} row(s)) in workspace='{kind}' "
         f"(sync={sync_ms}ms, fetch={fetch_ms}ms, build={build_ms}ms, total={total_ms}ms)"
     )
     return Response(
@@ -378,14 +378,14 @@ def _build_layer_for_kind(request, kind: str) -> Response:
             "code": "layer_published",
             "message": (
                 f"Successfully published {singular} layer "
-                f"'{layer_store_name}' to GeoServer with {record_count} record(s)."
+                f"'{layer_store_name}' to GeoServer with {published_count} record(s)."
             ),
             "data": {
                 "request_id": request_id,
                 "layer_type": kind,
                 "workspace": kind,
                 "layer_store_name": layer_store_name,
-                "record_count": record_count,
+                "record_count": published_count,
                 **context,
                 "sync_status": "success" if sync_ok else "failed",
                 "sync_duration_ms": sync_ms,
