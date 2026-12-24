@@ -48,7 +48,8 @@ Function to mask cloudy pixels in Landsat-7
 
 def maskL7cloud(image):
     qa = image.select("QA_PIXEL")
-    mask = qa.bitwiseAnd(1 << 4).eq(0)
+    # bit 3 is cloud, bit 4 is cloud shadow
+    mask = qa.bitwiseAnd(1 << 3).eq(0).And(qa.bitwiseAnd(1 << 4).eq(0))
     return (
         image.updateMask(mask)
         .select(["B1", "B2", "B3", "B4", "B5", "B7"])
@@ -63,7 +64,8 @@ Function to mask cloudy pixels in Landsat-8
 
 def maskL8cloud(image):
     qa = image.select("QA_PIXEL")
-    mask = qa.bitwiseAnd(1 << 4).eq(0)
+    # bit 3 is cloud, bit 4 is cloud shadow
+    mask = qa.bitwiseAnd(1 << 3).eq(0).And(qa.bitwiseAnd(1 << 4).eq(0))
     return (
         image.updateMask(mask)
         .select(["B2", "B3", "B4", "B5", "B6", "B7"])
