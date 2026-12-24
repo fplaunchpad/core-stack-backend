@@ -259,10 +259,10 @@ def generate_mws_report(request):
         for key, value in params.items():
             result[key] = value
 
-        # Transform district, block, and state
-        district = valid_gee_text(result["district"])
-        block = valid_gee_text(result["block"])
-        state = valid_gee_text(result["state"])
+        # Transform district, block, and state, as in the names of the layers
+        district = valid_gee_text(result["district"].lower())
+        block = valid_gee_text(result["block"].lower())
+        state = valid_gee_text(result["state"].lower())
         uid = result["uid"]
 
         # print("Api Processing End 1", datetime.now())
