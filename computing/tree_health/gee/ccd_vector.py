@@ -99,6 +99,10 @@ def tree_health_ccd_vector(
 
     # Merge yearly assets if not exists
     if not is_gee_asset_exists(asset_id):
+        if len(yearly_assets) != end_year - start_year + 1:
+            raise RuntimeError(
+                f"Yearly assets are missing for {description}, found: {yearly_assets}"
+            )
         task = merge_assets_chunked_on_year(yearly_assets, description, asset_id)
         check_task_status([task])
 
@@ -117,7 +121,7 @@ def tree_health_ccd_vector(
             layer_name=description,
             asset_id=asset_id,
             dataset_name="Ccd Vector",
-            misc={"star_year": start_year, "end_year": end_year},
+            misc={"start_year": start_year, "end_year": end_year},
         )
 
         merged_fc = ee.FeatureCollection(asset_id)

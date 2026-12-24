@@ -94,6 +94,10 @@ def tree_health_ch_vector(
 
     # Merge yearly assets if not exists
     if not is_gee_asset_exists(asset_id):
+        if len(yearly_assets) != end_year - start_year + 1:
+            raise RuntimeError(
+                f"Yearly assets are missing for {description}, found: {yearly_assets}"
+            )
         task = merge_assets_chunked_on_year(yearly_assets, description, asset_id)
         check_task_status([task])
 
