@@ -186,8 +186,9 @@ def format_date_monsoon_onset(date_list):
     if not dates:
         return (None, None)
 
-    min_date = min(dates)
-    max_date = max(dates)
+    # The range is over days of the season, whatever the year.
+    min_date = min(dates, key=lambda d: (d.month, d.day))
+    max_date = max(dates, key=lambda d: (d.month, d.day))
 
     return min_date.strftime("%m-%d"), max_date.strftime("%m-%d")
 
