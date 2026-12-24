@@ -167,6 +167,10 @@ class Command(BaseCommand):
                             tehsil_soi_matches = tehsil_soi_matches.filter(
                                 district=planapp.district_soi
                             )
+                        elif planapp.state_soi:
+                            tehsil_soi_matches = tehsil_soi_matches.filter(
+                                district__state=planapp.state_soi
+                            )
 
                         if tehsil_soi_matches.count() == 1:
                             planapp.tehsil_soi = tehsil_soi_matches.first()
