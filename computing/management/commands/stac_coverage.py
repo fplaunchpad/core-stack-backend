@@ -38,6 +38,8 @@ def _scan_stac_filesystem(tehsil_dir):
                 if not os.path.exists(coll_path):
                     continue
                 layers = _list_layers(block_entry.path, coll_path)
+                if layers is None:
+                    continue
                 key = (state_entry.name, district_entry.name, block_entry.name)
                 coverage[key] = layers
 
@@ -45,12 +47,13 @@ def _scan_stac_filesystem(tehsil_dir):
 
 
 def _list_layers(block_dir, collection_path):
-    """Return layer ids from the block collection's item links."""
+    """Return the ids of the layers whose item file can be read, or None if the
+    collection cannot be read."""
     try:
         with open(collection_path) as f:
             coll = json.load(f)
     except (OSError, json.JSONDecodeError):
-        return []
+        return None
 
     layers = []
     for link in coll.get("links", []):
@@ -63,7 +66,7 @@ def _list_layers(block_dir, collection_path):
                         item = json.load(f)
                     layers.append(item.get("id", os.path.basename(item_path)))
                 except (OSError, json.JSONDecodeError):
-                    layers.append(os.path.basename(item_path))
+                    continue
     return layers
 
 

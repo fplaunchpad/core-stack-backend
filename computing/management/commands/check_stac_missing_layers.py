@@ -60,7 +60,8 @@ def _layer_suffix_from_item_id(
 def _get_present_suffixes(
     block_dir: str, collection_path: str, state_s: str, district_s: str, block_s: str
 ) -> set:
-    """Return the set of layer suffixes present in the block's STAC collection."""
+    """Return the suffixes of the layers in the block's STAC collection whose item
+    file can be read."""
     try:
         with open(collection_path) as f:
             coll = json.load(f)
@@ -74,17 +75,13 @@ def _get_present_suffixes(
         href = link.get("href", "")
         item_path = os.path.normpath(os.path.join(block_dir, href))
         if not os.path.exists(item_path):
-            # Try to infer suffix from href filename even if file is missing
-            fname = os.path.basename(item_path).replace(".json", "")
-            suffix = _layer_suffix_from_item_id(fname, state_s, district_s, block_s)
-            suffixes.add(suffix)
             continue
         try:
             with open(item_path) as f:
                 item = json.load(f)
             item_id = item.get("id", os.path.basename(item_path).replace(".json", ""))
         except (OSError, json.JSONDecodeError):
-            item_id = os.path.basename(item_path).replace(".json", "")
+            continue
 
         suffix = _layer_suffix_from_item_id(item_id, state_s, district_s, block_s)
         suffixes.add(suffix)
