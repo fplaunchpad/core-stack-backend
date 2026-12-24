@@ -715,7 +715,7 @@ def run_modis(key, periodic_dir, http, auth, args):
         try:
             for year in range(start_year, args.end_year + 1):
                 days = [composite_day(year, doy) for doy in MODIS_DAYS]
-                todo = [d for d in days if not composite_done(product_dir, spec, d)]
+                todo = [d for d in days if not composite_done(product_dir, spec, d) or d.isoformat() in partial]
                 if not todo or todo[0] > today:
                     continue
                 found = {}
@@ -728,6 +728,11 @@ def run_modis(key, periodic_dir, http, auth, args):
                 year_tiles = set().union(*(set(t) for t in found.values())) if found else set()
                 for day in todo:
                     granules = found.get(day.timetuple().tm_yday)
+                    if composite_done(product_dir, spec, day):
+                        # Written without some tiles: made again once NASA has one of them.
+                        absent = {f"h{h:02d}v{v:02d}" for h, v in year_tiles - set(granules or ())}
+                        if not granules or absent.issuperset(partial[day.isoformat()]):
+                            continue
                     if not granules:
                         # NASA has the year but not this composite, long after it should have
                         # appeared: a gap at the source, not a file still to come.
@@ -754,6 +759,8 @@ def run_modis(key, periodic_dir, http, auth, args):
                         failed.pop(day.isoformat(), None)
                         if missing:
                             partial[day.isoformat()] = [f"h{h:02d}v{v:02d}" for h, v in missing]
+                        else:
+                            partial.pop(day.isoformat(), None)
                         log.info("%s %s: done, %d tiles, %.0f MB, %.0f s", spec["short_name"], day,
                                  len(granules), size_mb, time.time() - start)
                     except LoginError:

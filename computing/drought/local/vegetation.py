@@ -27,10 +27,16 @@ import rasterio
 from rasterio.windows import Window
 from rasterio.windows import transform as window_transform
 
-from computing.drought.local.config import ONSET_FIRST_WEEK, VCI_HISTORY_START, Paths
+from computing.drought.local.config import MOD09A1_LAYERS, ONSET_FIRST_WEEK, VCI_HISTORY_START, Paths
 from computing.drought.local.grid import blocks, load_grid
-from computing.drought.local.store import INT16_NODATA, to_int16, write_stack
-from computing.drought.local.weeks import season_window_starts, vci_composites, vci_history_years, window_dates
+from computing.drought.local.store import INT16_NODATA, older_than_any, to_int16, write_stack
+from computing.drought.local.weeks import (
+    season_composites,
+    season_window_starts,
+    vci_composites,
+    vci_history_years,
+    window_dates,
+)
 
 log = logging.getLogger(__name__)
 
@@ -50,6 +56,21 @@ def window_max_file(paths, year):
 
 def vci_file(paths, season):
     return vegetation_dir(paths) / f"vci_{season}.tif"
+
+
+def window_max_current(paths, year):
+    """The year's window maxima exist, and no image of the year was written after them."""
+    path = window_max_file(paths, year)
+    return path.is_file() and not older_than_any(path, [paths.modis_layer("mod09a1", start, suffix)
+                                                        for start in season_composites(year) for suffix in MOD09A1_LAYERS])
+
+
+def vci_current(paths, season):
+    """The season's VCI exists and was made after the window maxima of every year of its history."""
+    path = vci_file(paths, season)
+    years = vci_history_years(season)
+    return (path.is_file() and all(window_max_current(paths, y) for y in years)
+            and not older_than_any(path, [window_max_file(paths, y) for y in years]))
 
 
 def window_max_names():
@@ -157,7 +178,7 @@ def ensure_window_max(paths, years, region, workers=8):
     names = window_max_names()
     for year in years:
         path = window_max_file(paths, year)
-        if path.is_file():
+        if window_max_current(paths, year):
             continue
         log.info("Vegetation window maxima %s: %d blocks", year, len(block_list))
         data = np.full((len(names), region.height, region.width), INT16_NODATA, np.int16)
@@ -201,7 +222,7 @@ def season_vci(paths, season, region):
 
 def run(paths, seasons, region, workers=8):
     """Vegetation stage for the seasons. Returns the seasons written."""
-    todo = [s for s in seasons if not vci_file(paths, s).is_file()]
+    todo = [s for s in seasons if not vci_current(paths, s)]
     if not todo:
         return []
     ensure_window_max(paths, range(VCI_HISTORY_START, max(todo) + 1), region, workers)

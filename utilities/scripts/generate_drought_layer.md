@@ -68,6 +68,8 @@ When new inputs arrive (for example a new LULC year), run it again: only the new
 When a LULC file is replaced (a provisional year finalised, or the layers made again), the next run makes
 the cropland files made from it again, and `classify` and `mws` follow. The first run after the move from
 LULC v3 to v4 therefore remakes the cropland stage, the normal included, for every season.
+When NASA publishes a MODIS composite or tile late, the next download fetches it, and the next run makes the
+`vegetation` and `mai` files of the seasons that use it again.
 When a stage's output is rewritten (for example after a change to the rainfall rules), the next run
 classifies the affected seasons again and remakes their MWS layers.
 To remake only the MWS layers, add `--stages mws`.
