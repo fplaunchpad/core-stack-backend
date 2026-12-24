@@ -147,8 +147,9 @@ for (var k = 0; k < ch_res_list.length; k++) {
     // });
     // district_img = ee.ImageCollection.fromImages(blankBands).toBands().select(bands);
 
+    // Every pixel is masked: there is nothing to correct
     var blankBands = bands.map(function(band) {
-      return ee.Image.constant(0).rename(band);
+      return ee.Image.constant(0).updateMask(0).rename(band);
     });
 
     // Merge into a single image with correct band names
