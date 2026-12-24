@@ -1197,6 +1197,13 @@ def create_excel_for_antyodaya_20(data, writer):
         df = df.drop(columns=exclude_cols, errors="ignore")
         rename_cols = {
             "antyodaya_status": "data_availability_status",
+            # Some published layers have the land areas under these names.
+            "area_irrigated_in_ha": "area_irrigated_in_hac",
+            "net_sown_area_in_ha": "net_sown_area_in_hac",
+            "net_sown_area_kharif_in_ha": "net_sown_area_kharif_in_hac",
+            "net_sown_area_other_in_ha": "net_sown_area_other_in_hac",
+            "net_sown_area_rabi_in_ha": "net_sown_area_rabi_in_hac",
+            "total_cultivable_area_in_ha": "total_cultivable_area_in_hac",
         }
         df = df.rename(columns=rename_cols)
         numeric_cols = df.select_dtypes(include=["number"]).columns
