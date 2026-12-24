@@ -27,6 +27,8 @@ FEATURE_PREDICT_CHUNK = 50_000
 WRITE_CHUNK = 50_000
 
 INT_TO_LABEL = {0: "Low", 1: "Medium", 2: "High"}
+# Label of a village whose feature has no value. It is written as an empty cell.
+MISSING_LABEL = -1
 LABEL_TO_SCORE = {"Low": 0.0, "Medium": 0.5, "High": 1.0}
 
 
@@ -76,7 +78,6 @@ def normalize_values(values: np.ndarray, inverse: bool = False) -> np.ndarray:
         np.subtract(1.0, arr, out=arr)
     min_val = float(np.nanmin(arr)) if arr.size else 0.0
     max_val = float(np.nanmax(arr)) if arr.size else 0.0
-    arr[~np.isfinite(arr)] = 0.0
     if max_val > min_val:
         arr -= min_val
         arr /= max_val - min_val
@@ -92,7 +93,8 @@ def ratio_values(df: pd.DataFrame, numerator: str, denominator: str, inverse: bo
 
 
 def count_values(df: pd.DataFrame, column: str, inverse: bool = False) -> np.ndarray:
-    values = numeric(df[column]).fillna(0).to_numpy(dtype=np.float32, copy=True)
+    """Normalized values of a column. NaN marks a village without a value."""
+    values = numeric(df[column]).to_numpy(dtype=np.float32, copy=True)
     return normalize_values(values, inverse=inverse)
 
 
@@ -242,6 +244,12 @@ def fit_continuous_labels(
     values: np.ndarray,
     requested_n_clusters: int | None = None,
 ) -> tuple[np.ndarray, dict[str, Any]]:
+    known = np.isfinite(values)
+    if not known.all():
+        labels = np.full(len(values), MISSING_LABEL, dtype=np.int8)
+        labels[known], cluster_meta = fit_continuous_labels(values[known], requested_n_clusters)
+        return labels, cluster_meta
+
     unique_values = len(np.unique(values))
     variance = float(np.var(values))
     natural_n_clusters = 2 if unique_values <= 2 else 3
@@ -567,8 +575,10 @@ def compute_category_clusters(
         for feature_id in category["feature_ids"]:
             labels = feature_labels[feature_id]
             scores = np.where(labels == 2, 1.0, np.where(labels == 1, 0.5, 0.0)).astype(np.float32)
+            scores[labels == MISSING_LABEL] = np.nan
             score_stack.append(scores)
-        values = np.mean(np.vstack(score_stack), axis=0).astype(np.float32)
+        # The mean is over the features that have a class for the village.
+        values = np.nanmean(np.vstack(score_stack), axis=0).astype(np.float32)
         category_rule = category.get("category_cluster_rule", {})
         labels, cluster_meta = fit_continuous_labels(
             values,
