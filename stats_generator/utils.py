@@ -7,7 +7,7 @@ from rest_framework.response import Response
 import pandas as pd
 import geopandas as gpd
 from collections import defaultdict
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import lru_cache
 from computing.config_loader import resolve_stats_excel_base_dir
 from nrm_app.settings import GEOSERVER_URL, EXCEL_PATH, BASE_DIR
@@ -3331,8 +3331,10 @@ def process_feature(feature):
         if key.startswith("20"):
             try:
                 date = datetime.strptime(key, "%Y-%m-%d")
-                year = date.year
-                month = date.month
+                # A fortnight counts in the season that holds its middle day.
+                middle = date + timedelta(days=7)
+                year = middle.year
+                month = middle.month
                 season = get_season(month)
                 if season == "rabi":
                     current_year = year - 1 if month in (1, 2) else year
