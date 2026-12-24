@@ -18,8 +18,9 @@ overwrite_storage = FileSystemStorage(
 def kml_file_path(instance, filename):
     """
     Generates the file path for a KML file.
-    Format: saytrees/kml_files/project_{project_id}/{filename}
-    
+    Format: site_data/{org}/{app_type}/{project_id}_{project_name}/{kml_hash}/{filename}
+
+    The hash keeps files with the same name in one project apart.
     This function creates the directory if it doesn't exist and uses the original filename.
     """
 
@@ -30,7 +31,7 @@ def kml_file_path(instance, filename):
     app_type = instance.project.app_type
     project_name = instance.project.name
 
-    relative_directory = f"site_data/{org_name}/{app_type}/{project_id}_{valid_gee_text(project_name)}"
+    relative_directory = f"site_data/{org_name}/{app_type}/{project_id}_{valid_gee_text(project_name)}/{instance.kml_hash}"
 
     full_path = os.path.join(settings.MEDIA_ROOT, relative_directory)
 
