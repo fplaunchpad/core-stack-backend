@@ -336,7 +336,7 @@ def generate_farm_boundaries(request):
         block = request.data.get("block", "").lower().strip()
         start_year = request.data.get("start_year")
         end_year = request.data.get("end_year")
-        update = request.data.get("update", False)
+        update = parse_bool(request.data.get("update"))
         update_type = request.data.get("update_type", "")
 
         if not all([state, district, block]):
