@@ -3563,7 +3563,7 @@ def generate_spei(request):
     logger.info("Inside generate_spei API.")
     try:
         aez = request.data.get("aez")
-        start_year = request.data.get("start_year")
+        start_year = request.data.get("start_year", 2004)
         end_year = request.data.get("end_year")
         gee_account_id = request.data.get("gee_account_id")
         overwrite = parse_bool(request.data.get("overwrite", False))
@@ -3609,7 +3609,7 @@ def drought_resilience_resistance(request):
     logger.info("Inside drought_resilience_resistance API.")
     try:
         aez = request.data.get("aez")
-        start_year = request.data.get("start_year")
+        start_year = request.data.get("start_year", 2004)
         end_year = request.data.get("end_year")
         gee_account_id = request.data.get("gee_account_id")
 
@@ -3634,7 +3634,7 @@ def rainfall_resilience_resistance(request):
     logger.info("Inside rainfall_resilience_resistance API.")
     try:
         aez = request.data.get("aez")
-        start_year = request.data.get("start_year")
+        start_year = request.data.get("start_year", 2004)
         end_year = request.data.get("end_year")
         gee_account_id = request.data.get("gee_account_id")
 
@@ -3659,7 +3659,7 @@ def forest_fire_resilience_resistance(request):
     logger.info("Inside forest_fire_resilience_resistance API.")
     try:
         aez = request.data.get("aez")
-        start_year = request.data.get("start_year")
+        start_year = request.data.get("start_year", 2004)
         end_year = request.data.get("end_year")
         gee_account_id = request.data.get("gee_account_id")
 
@@ -3682,7 +3682,7 @@ def high_wind_resilience_resistance(request):
     logger.info("Inside run_high_wind_resistance_resilience API.")
     try:
         aez = request.data.get("aez")
-        start_year = request.data.get("start_year")
+        start_year = request.data.get("start_year", 2004)
         end_year = request.data.get("end_year")
         gee_account_id = request.data.get("gee_account_id")
 
