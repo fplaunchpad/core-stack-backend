@@ -160,7 +160,7 @@ def getWeekVector(fin_df, wkCt, year):
     map = {"severe": 3, "moderate": 2, "mild": 1}
     for index, row in fin_df.iterrows():
         ds = row[f"dryspell_{year}_week_{wkCt}"]
-        rfdev = row[f"monthly_rainfall_deviation_{year}_week_{wkCt}"]
+        rfdev = row[f"rfdev_class_{year}_week_{wkCt}"]
         spi = row[f"spi_{year}_week_{wkCt}"]
         vci = row[f"vci_{year}_week_{wkCt}"]
         mai = row[f"mai_{year}_week_{wkCt}"]
@@ -191,7 +191,7 @@ def getWeekVector(fin_df, wkCt, year):
             cas_class = "mild"
 
         mD = 0
-        if ds == 1 or rfdev == "scanty" or spi < -1.5:
+        if ds == 1 or rfdev == "Scanty rf" or spi < -1.5:
             mD = 1
         if mD == 1:
             if (
@@ -201,7 +201,7 @@ def getWeekVector(fin_df, wkCt, year):
             ):
                 if ds == 1:
                     fin_df.at[index, f"severe_drought_path1_{year}"] += 1
-                elif rfdev == "scanty":
+                elif rfdev == "Scanty rf":
                     fin_df.at[index, f"severe_drought_path2_{year}"] += 1
                 else:
                     fin_df.at[index, f"severe_drought_path3_{year}"] += 1
@@ -210,7 +210,7 @@ def getWeekVector(fin_df, wkCt, year):
             ):
                 if ds == 1:
                     fin_df.at[index, f"moderate_drought_path1_{year}"] += 1
-                elif rfdev == "scanty":
+                elif rfdev == "Scanty rf":
                     fin_df.at[index, f"moderate_drought_path2_{year}"] += 1
                 else:
                     fin_df.at[index, f"moderate_drought_path3_{year}"] += 1
@@ -221,7 +221,7 @@ def getWeekVector(fin_df, wkCt, year):
             ):
                 if ds == 1:
                     fin_df.at[index, f"moderate_drought_path4_{year}"] += 1
-                elif rfdev == "scanty":
+                elif rfdev == "Scanty rf":
                     fin_df.at[index, f"moderate_drought_path5_{year}"] += 1
                 else:
                     fin_df.at[index, f"moderate_drought_path6_{year}"] += 1
@@ -230,7 +230,7 @@ def getWeekVector(fin_df, wkCt, year):
             ):
                 if ds == 1:
                     fin_df.at[index, f"moderate_drought_path7_{year}"] += 1
-                elif rfdev == "scanty":
+                elif rfdev == "Scanty rf":
                     fin_df.at[index, f"moderate_drought_path8_{year}"] += 1
                 else:
                     fin_df.at[index, f"moderate_drought_path9_{year}"] += 1
@@ -241,7 +241,7 @@ def getWeekVector(fin_df, wkCt, year):
             ):
                 if ds == 1:
                     fin_df.at[index, f"moderate_drought_path10_{year}"] += 1
-                elif rfdev == "scanty":
+                elif rfdev == "Scanty rf":
                     fin_df.at[index, f"moderate_drought_path11_{year}"] += 1
                 else:
                     fin_df.at[index, f"moderate_drought_path12_{year}"] += 1
@@ -250,7 +250,7 @@ def getWeekVector(fin_df, wkCt, year):
             ):
                 if ds == 1:
                     fin_df.at[index, f"moderate_drought_path13_{year}"] += 1
-                elif rfdev == "scanty":
+                elif rfdev == "Scanty rf":
                     fin_df.at[index, f"moderate_drought_path14_{year}"] += 1
                 else:
                     fin_df.at[index, f"moderate_drought_path15_{year}"] += 1
@@ -261,14 +261,14 @@ def getWeekVector(fin_df, wkCt, year):
             ):
                 if ds == 1:
                     fin_df.at[index, f"moderate_drought_path16_{year}"] += 1
-                elif rfdev == "scanty":
+                elif rfdev == "Scanty rf":
                     fin_df.at[index, f"moderate_drought_path17_{year}"] += 1
                 else:
                     fin_df.at[index, f"moderate_drought_path18_{year}"] += 1
             else:
                 if ds == 1:
                     fin_df.at[index, f"mild_drought_dryspell_score_{year}"] += 1
-                elif rfdev == "scanty":
+                elif rfdev == "Scanty rf":
                     fin_df.at[
                         index, f"mild_drought_rainfall_deviation_score_{year}"
                     ] += 1
