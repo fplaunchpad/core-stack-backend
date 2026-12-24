@@ -271,13 +271,13 @@ def stream_order_vector_generation(
         "stream_order",
     )
 
-    layer_at_geoserver = False
-    if res.get("status_code") == 201 and layer_id:
+    # A project layer has no row in the Layer table.
+    layer_at_geoserver = res.get("status_code") == 201 and bool(layer_id or proj_id)
+    if layer_at_geoserver and layer_id:
         update_layer_sync_status(
             layer_id=layer_id,
             sync_to_geoserver=True,
         )
-        layer_at_geoserver = True
 
     return layer_at_geoserver
 

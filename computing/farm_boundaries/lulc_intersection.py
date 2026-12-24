@@ -120,9 +120,11 @@ def compute_farm_cropping_intensity(farm_gdf, curr_year):
         try:
             raster_path = resolve_lulc_raster_paths(year, year, lulc_dir)[0]
             
-        except FileNotFoundError:
-            print(f"LULC raster for {year}-{year + 1} not found - stopping")
-            break
+        except FileNotFoundError as exc:
+            raise FileNotFoundError(
+                f"LULC raster for {year}-{year + 1} not found in {lulc_dir}; "
+                f"cropping intensity of {curr_year} needs every year from {initial_year}"
+            ) from exc
 
         with rasterio.open(raster_path) as src:
             if ref is None:

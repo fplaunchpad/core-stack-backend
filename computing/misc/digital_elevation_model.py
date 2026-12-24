@@ -94,9 +94,9 @@ def generate_dem_layer(
         proj_id=proj_id,
     )
 
-    vectorize_fabdem(roi_boundary, asset_id, state, district, block)
+    vector_status = vectorize_fabdem(roi_boundary, asset_id, state, district, block)
 
-    return layer_status
+    return layer_status and vector_status
 
 
 def dem_raster_generation(
@@ -228,6 +228,9 @@ def vectorize_fabdem(mws_fc, raster_asset_id, state, district, block):
 
         if res["status_code"] == 201 and layer_id:
             update_layer_sync_status(layer_id=layer_id, sync_to_geoserver=True)
+            layer_at_geoserver = True
+        elif res.get("skipped"):
+            # The request did not ask for a push to GeoServer.
             layer_at_geoserver = True
 
     return layer_at_geoserver

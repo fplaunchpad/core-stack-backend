@@ -1,5 +1,6 @@
 import os
 import geopandas as gpd
+from pyproj import Geod
 from shapely.geometry import box
 
 from nrm_app.celery import app
@@ -21,6 +22,7 @@ from computing.config_loader import (
 )
 
 GEOSERVER_WORKSPACE = "drainage_density"
+WGS84 = Geod(ellps="WGS84")
 
 # Influence factors for stream orders 1 to 11
 INFLUENCE_FACTORS = [
@@ -59,8 +61,8 @@ def _compute_drainage_density(watersheds_gdf, drainage_lines_gdf):
     Core calculation logic for Drainage Density.
     Matches the GEE version's methodology.
     """
-    # Reproject to metric CRS for accurate length/area calculation
-    # (7755 is India-specific metric projection)
+    # EPSG:7755 is used for clipping. Its lengths are up to 2% off within India,
+    # so lengths are measured on the ellipsoid.
     drainage_lines_gdf = drainage_lines_gdf.to_crs(crs=7755)
     watersheds_gdf = watersheds_gdf.to_crs(crs=7755)
     
@@ -80,7 +82,9 @@ def _compute_drainage_density(watersheds_gdf, drainage_lines_gdf):
             # Filter lines for this stream order
             order_lines = clipped_lines[clipped_lines["ORDER"] == stream_order]
             # Total length in km
-            length_km = order_lines.geometry.length.sum() / 1000
+            length_km = (
+                sum(map(WGS84.geometry_length, order_lines.geometry.to_crs(4326))) / 1000
+            )
             # Weighted drainage density for this stream order (formula from GEE version)
             dd = length_km * factor * 100 / area_km2
 

@@ -36,9 +36,8 @@ def _clip_fabdem_with_roi(roi_gdf, output_path):
     with rasterio.open(PAN_INDIA_FABDEM_PATH) as src:
         raster_crs = src.crs
 
-        # Reproject ROI to raster CRS — use pyproj data dir to avoid broken PROJ
         if roi_gdf.crs != raster_crs:
-            roi_in_raster_crs = roi_gdf.to_crs("EPSG:3857")
+            roi_in_raster_crs = roi_gdf.to_crs(raster_crs.to_epsg() or raster_crs)
         else:
             roi_in_raster_crs = roi_gdf
 
