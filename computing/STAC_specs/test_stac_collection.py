@@ -113,7 +113,10 @@ class TestSanitizeText(unittest.TestCase):
         self.assertEqual(sanitize_text("Bihar(East)"), "BiharEast")
 
     def test_preserves_allowed(self):
-        self.assertEqual(sanitize_text("a-b_c.d"), "a-b_c.d")
+        self.assertEqual(sanitize_text("a-b_c"), "a-b_c")
+
+    def test_removes_dots(self):
+        self.assertEqual(sanitize_text("g. udayagiri"), "g_udayagiri")
 
 
 class TestGeoServerClient(unittest.TestCase):

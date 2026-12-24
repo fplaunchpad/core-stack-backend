@@ -37,7 +37,8 @@ log = logging.getLogger(__name__)
 
 
 def sanitize_text(text):
-    text = re.sub(r"[^a-zA-Z0-9 .,:;_-]", "", text)
+    """Same characters as ``valid_gee_text``, which names the published layers."""
+    text = re.sub(r"[^a-zA-Z0-9 ,:;_-]", "", text)
     return text.replace(" ", "_")
 
 
