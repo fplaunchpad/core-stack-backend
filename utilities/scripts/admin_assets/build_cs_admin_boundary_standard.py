@@ -52,10 +52,12 @@ else:
 
 try:
     from shapely.geometry import MultiPolygon
+    from shapely.geometry.polygon import orient
     from shapely.ops import unary_union
     from shapely.wkb import loads as load_wkb
 except Exception as exc:  # pragma: no cover - handled in ensure_dependencies
     MultiPolygon = None
+    orient = None
     unary_union = None
     load_wkb = None
     SHAPELY_IMPORT_ERROR = exc
@@ -297,17 +299,28 @@ def repair_geometry(geometry: Any) -> Any | None:
     return None
 
 
+def oriented_area_m2(geometry: Any) -> float:
+    """Area with the rings of every part drawn in the same direction.
+
+    pyproj signs the area of a ring by its direction, so parts drawn in opposite
+    directions would cancel out.
+    """
+
+    polygons = getattr(geometry, "geoms", [geometry])
+    return sum(GEOD.geometry_area_perimeter(orient(polygon))[0] for polygon in polygons)
+
+
 def geodesic_area_km2(geometry: Any) -> float:
     if geometry is None or geometry.is_empty or GEOD is None:
         return 0.0
     try:
-        area_m2, _ = GEOD.geometry_area_perimeter(geometry)
+        area_m2 = oriented_area_m2(geometry)
     except Exception:
         repaired = repair_geometry(geometry)
         if repaired is None:
             return 0.0
-        area_m2, _ = GEOD.geometry_area_perimeter(repaired)
-    return abs(float(area_m2)) / 1_000_000.0
+        area_m2 = oriented_area_m2(repaired)
+    return abs(area_m2) / 1_000_000.0
 
 
 def local_utm_epsg(geometries: Sequence[Any]) -> int:
