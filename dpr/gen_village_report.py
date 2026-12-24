@@ -1102,14 +1102,19 @@ def get_financial_inclusion(state, district, block, village_id, df=None, df_faci
             df_facilities["village_id"] == village_id
         ]
 
-        if facility_match.empty:
+        # Antyodaya row for cluster-based color, label, score and raw params
+        anty_match = df[df["village_id"] == village_id]
+        anty_row   = anty_match.iloc[0] if not anty_match.empty else None
+
+        if facility_match.empty and anty_row is None:
             logger.info(
                 "No financial inclusion data found for village_id %s",
                 village_id,
             )
             return {}
 
-        facility_row = facility_match.iloc[0]
+        # Without a row for the village, only the distance is unknown.
+        facility_row = facility_match.iloc[0] if not facility_match.empty else {}
 
         financial_distance = get_distance_logic(
             facility_row,
@@ -1121,10 +1126,6 @@ def get_financial_inclusion(state, district, block, village_id, df=None, df_faci
             ],
             logic="max"
         )
-
-        # Antyodaya row for cluster-based color, label, score and raw params
-        anty_match = df[df["village_id"] == village_id]
-        anty_row   = anty_match.iloc[0] if not anty_match.empty else None
 
         financial_inclusion_score = float(
             pd.to_numeric(anty_row.get("financial_inclusion_cat_value", 0), errors="coerce") or 0

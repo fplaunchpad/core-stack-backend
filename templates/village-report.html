@@ -1571,8 +1571,8 @@
             healthWashScores = healthWashData.slice(0, 2);
             // Extract distance values
             if (healthWashData.length >= 4) {
-                distancePrimary = healthWashData[2];
-                distanceCommunity = healthWashData[3];
+                distancePrimary = healthWashData[2] ?? '--';
+                distanceCommunity = healthWashData[3] ?? '--';
             }
         } catch (error) {
             console.warn('Health and WASH data not available:', error);
@@ -1650,8 +1650,8 @@
             educationData = JSON.parse('{{ education_data|escapejs }}');
             
             if (educationData && Array.isArray(educationData) && educationData.length >= 3) {
-                essentialEducationDistance = educationData[0];
-                higherEducationDistance = educationData[1];
+                essentialEducationDistance = educationData[0] ?? '--';
+                higherEducationDistance = educationData[1] ?? '--';
                 educationAccessColor = educationData[2];
                 
                 console.log('Education Data:', educationData);
@@ -1701,7 +1701,7 @@
             
             if (financeData && Array.isArray(financeData) && financeData.length >= 3) {
                 financialInclusionScore = financeData[0];
-                bankingServicesDistance = financeData[1];
+                bankingServicesDistance = financeData[1] ?? '--';
                 financialInclusionColor = financeData[2];
                 
                 // Determine performance level from color
@@ -1770,7 +1770,7 @@
             
             if (welfareData && Array.isArray(welfareData) && welfareData.length >= 3) {
                 socialProtectionScore = welfareData[0];
-                pdsDistance = welfareData[1];
+                pdsDistance = welfareData[1] ?? '--';
                 
                 if (socialProtectionScore >= 0.67) {
                     socialProtectionLevel = 'High';
@@ -2389,13 +2389,13 @@
             if (agriSupportData && Array.isArray(agriSupportData) && agriSupportData.length >= 6) {
                 agriSupportScore = agriSupportData[0];
                 agriMarketScore = agriSupportData[1];
-                postHarvestDistance = agriSupportData[2];
-                apmcAccessDistance = agriSupportData[3];
+                postHarvestDistance = agriSupportData[2] ?? '--';
+                apmcAccessDistance = agriSupportData[3] ?? '--';
                 agriSupportColor = agriSupportData[4];
                 agriMarketColor = agriSupportData[5];
-                agriSocietiesDistance = agriSupportData[6];
-                agriSupportInfraDistance = agriSupportData[7];
-                agriProcessingDistance = agriSupportData[8];
+                agriSocietiesDistance = agriSupportData[6] ?? '--';
+                agriSupportInfraDistance = agriSupportData[7] ?? '--';
+                agriProcessingDistance = agriSupportData[8] ?? '--';
                 
                 // Determine agricultural support level (3 levels)
                 if (agriSupportScore >= 0.67) {
