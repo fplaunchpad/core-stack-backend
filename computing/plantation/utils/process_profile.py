@@ -368,6 +368,6 @@ def process_project_profile(form_data):
     # Process each weight (convert from percentage to decimal)
     for category, value in weights.items():
         decimal_value = clean_percentage(value) / 100
-        final_weights[category] = round(decimal_value, 2)
+        final_weights[category] = round(decimal_value, 4)
 
     return final_variables, final_weights

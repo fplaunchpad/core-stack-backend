@@ -176,7 +176,7 @@ def get_deforestation_area_estimation(
 
             # Compare model-estimated area against the observed deforestation area.
             diff = predicted_area - gt_area
-            rel_error = diff / gt_area if gt_area > 0 else 0
+            rel_error = diff / gt_area if gt_area > 0 else np.nan
 
             gt_fraction = gt_area / total_area_ha
             pred_fraction = predicted_area / total_area_ha
