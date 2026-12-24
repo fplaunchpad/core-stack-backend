@@ -36,7 +36,8 @@ def _extract_lat_lon_from_session(session, state_name: str, field: str = "data")
     if not session or not state_name:
         return None, None
 
-    for entry in session:
+    # The last location that the user sent
+    for entry in reversed(session):
         if isinstance(entry, dict) and state_name in entry:
             value = entry[state_name].get(field)
             if isinstance(value, str):
@@ -290,7 +291,6 @@ def _extract_location_data(user, data_dict):
     Priority:
     1. data_dict.location_data
     2. data_dict.event_data (WhatsApp location)
-    3. user.current_session fallback
     """
 
     # 1️⃣ Structured packet (best case)
@@ -309,20 +309,6 @@ def _extract_location_data(user, data_dict):
         if raw and "," in raw:
             lat, lon = raw.split(",", 1)
             return _normalize_location({"latitude": lat, "longitude": lon})
-
-    # 3️⃣ Session fallback
-    for item in user.current_session or []:
-        if "SendLocationRequest" in item:
-            data = item["SendLocationRequest"]
-            misc = data.get("misc", {})
-            raw = data.get("data")
-
-            if misc.get("latitude") and misc.get("longitude"):
-                return _normalize_location(misc)
-
-            if raw and "," in raw:
-                lat, lon = raw.split(",", 1)
-                return _normalize_location({"latitude": lat, "longitude": lon})
 
     return None
 
