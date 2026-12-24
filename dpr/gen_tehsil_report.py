@@ -14,6 +14,7 @@ from shapely.geometry import Polygon, MultiPolygon, Point, LineString
 from shapely.ops import unary_union
 from scipy.spatial.distance import jensenshannon
 
+from .gen_mws_report import water_relation_shape
 from .models import Overpass_Block_Details
 
 from nrm_app.settings import GEOSERVER_URL
@@ -273,6 +274,11 @@ def get_tehsil_data(state, district, block):
             for element in response["elements"]:
                 if element["type"] == "node":
                     node_dict[element["id"]] = (element["lon"], element["lat"])
+        way_dict = {
+            element["id"]: element
+            for element in (response or {}).get("elements", [])
+            if element["type"] == "way" and "nodes" in element
+        }
 
         final_data = {
             "forests": [],
@@ -503,6 +509,28 @@ def get_tehsil_data(state, district, block):
 
                         except KeyError:
                             pass
+
+                    elif element["type"] == "relation":  # Lakes made of several ways
+                        tags = element["tags"]
+                        shape = water_relation_shape(element, way_dict, node_dict)
+                        if (
+                            shape is not None
+                            and tags.get("natural") == "water"
+                            and tags.get("water") != "river"
+                        ):
+                            group = (
+                                reservoirs
+                                if tags.get("landuse") == "reservoir"
+                                else lakes
+                            )
+                            group.append(
+                                {
+                                    "geometry": shape,
+                                    "area": shape.area,
+                                    "tags": tags,
+                                    "name": element_name,
+                                }
+                            )
 
         # DataFrames for plotting
         forests_df = create_gdf(forests)
