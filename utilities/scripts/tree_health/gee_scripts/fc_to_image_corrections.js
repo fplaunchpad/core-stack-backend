@@ -74,10 +74,11 @@ res_list_ccd.forEach(function(res) {
     }).rename(bandName);
     district_img = ee.Image(0).addBands(image).select([bandName]).reproject('EPSG:4326', null, 25).clip(aoi);
   }
-  // else {
-  //   print('Asset missing: '+ assetPath);
-  //   district_img = ee.Image(0).rename(bandName).reproject('EPSG:4326', null, 25).clip(aoi);
-  // }
+  else {
+    // Without corrections, the modal script uses the predictions
+    print('Asset missing: '+ assetPath);
+    return;
+  }
 
   // Map.addLayer(district_img);
 
