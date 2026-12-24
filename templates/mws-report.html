@@ -5793,7 +5793,7 @@ const legendHTML = `
         });
 
         //Village Profile section
-        const villageNames = JSON.parse('{{ villages_name|safe }}')
+        const villageNames = JSON.parse('{{ villages_name|safe }}').map(name => name ?? 'No name')
         var ulElement = document.getElementById("village-names");
 
         if (villageNames.length === 0) {
