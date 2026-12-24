@@ -94,7 +94,7 @@ The village harmonization step uses Local Government Directory-compatible rural 
 The harmonized village-level layer is generated with:
 
 ```text
-utilities/scripts/livestock/prepare_livestock.py
+utilities/scripts/livestock/prepare_livestock_dataset.py
 ```
 
 The script uses `data/livestock/all-india-20th-livestock-census-artpark-iitm.csv` as input, processes only `location.type = rural`, and emits:
@@ -161,7 +161,7 @@ The match rate is calculated against rural source rows. The final row count is l
 Descriptive QA files for the GeoPackage are generated with:
 
 ```text
-uv run --with pandas --with numpy python utilities/scripts/livestock/analyze_livestock_gpkg.py
+uv run --with pandas --with numpy python utilities/scripts/livestock/analyze_livestock_data.py
 ```
 
 This produces:

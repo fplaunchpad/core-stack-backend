@@ -12,11 +12,11 @@ from utilities.constants import (
     AWC,
     TOPOSOILPH,
     TOPOSOILBD,
-    TOPOSOILEC,
+    TOPOSOILCEC,
     TOPOSOILOC,
     TOPOSOILTEXTURE,
     SUBSOILBD,
-    SUBSOILEC,
+    SUBSOILCEC,
     SUBSOILOC,
     SUBSOILPH,
     SUBSOILTEXTURE,
@@ -72,7 +72,7 @@ dataset_info = {
         "label": "Topsoil Organic Carbon (% weight)",
     },
     "topsoilCEC": {
-        "path": TOPOSOILEC,
+        "path": TOPOSOILCEC,
         "label": "Topsoil Cation Exchange Capacity (cmol/kg)",
     },
     "topsoilTexture": {
@@ -93,7 +93,7 @@ dataset_info = {
         "label": "Subsoil Organic Carbon (% weight)",
     },
     "subsoilCEC": {
-        "path": SUBSOILEC,
+        "path": SUBSOILCEC,
         "label": "Subsoil Cation Exchange Capacity (cmol/kg)",
     },
     "subsoilTexture": {
