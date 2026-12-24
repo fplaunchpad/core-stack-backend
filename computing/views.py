@@ -476,7 +476,11 @@ def check_xlsx_sheets(file_path):
 
         # Flag unexpected sheets that are empty too
         for sheet_name in existing_sheets:
-            if sheet_name not in EXPECTED_SHEETS and sheet_name not in zero_occurrence_sheets:
+            if (
+                sheet_name not in EXPECTED_SHEETS
+                and sheet_name not in CONDITIONAL_DATA_SHEETS
+                and sheet_name not in zero_occurrence_sheets
+            ):
                 ws = wb[sheet_name]
                 if ws.max_row is None or ws.max_row <= 1:
                     empty_sheets.append(f"{sheet_name} (unexpected + empty)")

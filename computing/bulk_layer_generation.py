@@ -587,6 +587,7 @@ def get_all_locations(**filters) -> list[Location]:
 def get_locally_generated_locations(
     *,
     dataset_names: tuple[str, ...],
+    layer_name_prefix: str | None = None,
     state: str | None = None,
     district: str | None = None,
     block: str | None = None,
@@ -600,6 +601,8 @@ def get_locally_generated_locations(
         dataset__name__in=dataset_names,
         misc__is_generated_locally=True,
     )
+    if layer_name_prefix:
+        queryset = queryset.filter(layer_name__startswith=layer_name_prefix)
     if state:
         queryset = queryset.filter(state__state_name__iexact=state)
     if district:

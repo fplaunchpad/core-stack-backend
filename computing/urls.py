@@ -323,11 +323,6 @@ urlpatterns = [
         name="generate-dem-raster-vector",
     ),
     path(
-        "generate_canal_vector/",
-        api.generate_canal_vector,
-        name="generate-canal-vector",
-    ),
-    path(
         "generate_river_data/",
         api.generate_river_data,
         name="generate-river-data",
@@ -336,16 +331,6 @@ urlpatterns = [
         "generate_density_vector/",
         api.generate_drainage_density_data,
         name="generate-drainage-density-vector",
-    ),
-    path(
-        "generate_antyodaya/",
-        api.generate_antyodaya,
-        name="generate_antyodaya",
-    ),
-    path(
-        "generate_livestocks/",
-        api.generate_livestocks,
-        name="generate_livestocks",
     ),
     path(
         "generate_soil_health/",

@@ -4,6 +4,7 @@ from computing.bulk_layer_generation import (
     get_active_locations,
     get_active_locations_from_api,
     get_all_locations,
+    get_layer_sync_filter,
     get_locally_generated_locations,
     get_regeneration_dataset_names,
     layer_exists_locally,
@@ -164,6 +165,9 @@ class Command(BaseCommand):
         try:
             if options["regenerate_local"]:
                 filters["dataset_names"] = get_regeneration_dataset_names(pipeline)
+                _, layer_name_prefix = get_layer_sync_filter(pipeline)
+                if layer_name_prefix:
+                    filters["layer_name_prefix"] = layer_name_prefix
             locations = location_loader(
                 **filters,
                 limit=options["limit"],
