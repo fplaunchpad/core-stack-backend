@@ -438,6 +438,10 @@ class ZoiLocalPipelineTests(SimpleTestCase):
 
                 fake_fc = MagicMock()
                 fake_fc.getInfo.return_value = _sample_ndvi_geojson()
+                fake_fc.first().propertyNames().getInfo.return_value = [
+                    "UID",
+                    "NDVI_2024",
+                ]
 
                 with (
                     patch.object(zoi_local, "ee_initialize"),
