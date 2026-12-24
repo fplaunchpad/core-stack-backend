@@ -1,3 +1,5 @@
+import math
+
 import ee
 
 from utilities.constants import GEE_DATASET_PATH, ROAD_DRRP, INDIA_SAT_LULC_V3_PAN_INDIA
@@ -37,6 +39,8 @@ def get_site_properties(roi, state, start_year, end_year):
                 raster = derive_terrain(data_key, raster)
 
                 raster = raster.select(0)
+                if data_key == "aspect":
+                    raster = add_direction_bands(raster)
 
                 # Get native scale from raster
                 scale = raster.projection().nominalScale()
@@ -44,7 +48,10 @@ def get_site_properties(roi, state, start_year, end_year):
                 vectors = raster.reduceRegions(
                     feature.geometry(), ee.Reducer.mean(), scale, raster.projection()
                 )
-                prop_value = vectors.first().get("mean")
+                if data_key == "aspect":
+                    prop_value = mean_direction(vectors.first())
+                else:
+                    prop_value = vectors.first().get("mean")
                 prop_value = ee.Algorithms.If(
                     prop_value, round_to(prop_value, 4), prop_value
                 )
@@ -126,6 +133,34 @@ def vectorize_dataset(dataset, roi, scale):
         min_distance.get("distance"),
         ee.Number(min_distance.get("distance")).multiply(1000).round().divide(1000),
         0,
+    )
+
+
+def add_direction_bands(aspect):
+    """Return the aspect in degrees with bands for its cosine and sine."""
+    radians = aspect.multiply(math.pi / 180)
+    return (
+        aspect.rename("aspect")
+        .addBands(radians.cos().rename("cos"))
+        .addBands(radians.sin().rename("sin"))
+    )
+
+
+def mean_direction(means):
+    """
+    Return the mean direction in degrees, above 0 and up to 360, from the mean
+    cosine and sine. North is 360, as 0 stands for a site without an aspect.
+    """
+    aspect = means.get("aspect")
+    degrees = (
+        ee.Number(means.get("cos"))
+        .atan2(ee.Number(means.get("sin")))
+        .multiply(180 / math.pi)
+    )
+    return ee.Algorithms.If(
+        aspect,
+        ee.Number(360).subtract(ee.Number(360).subtract(degrees).mod(360)),
+        aspect,
     )
 
 
