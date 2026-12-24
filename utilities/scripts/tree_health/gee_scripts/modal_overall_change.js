@@ -44,14 +44,10 @@ var year_in_1 = String(year_1);
 var year_fi_1 = String(year_2);
 
 
-var change_ccd = ee.ImageCollection(project_path+'/ccd_change_' + year_in_1 + '_' + year_fi_1)
-  .filterBounds(aoi)
-  .mean()
+var change_ccd = ee.Image(project_path+'/ccd_change_' + year_in_1 + '_' + year_fi_1 + '/' + agroclimaticZoneAcronymDict[acz])
   .clip(aoi);
 
-var change_chm = ee.ImageCollection(project_path+'/ch_change_' + year_in_1 + '_' + year_fi_1)
-  .filterBounds(aoi)
-  .mean()
+var change_chm = ee.Image(project_path+'/ch_change_' + year_in_1 + '_' + year_fi_1 + '/' + agroclimaticZoneAcronymDict[acz])
   .clip(aoi);
 
 
