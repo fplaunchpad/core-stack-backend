@@ -49,7 +49,8 @@ def load_pincode_centroids(repo_root: Path, config: Dict[str, Any]) -> Dict[int,
 def fill_coords_from_pincode(df: pd.DataFrame, lat_col: str, lon_col: str, pin_col: str, centroids: Dict[int, Tuple[float, float]]) -> pd.DataFrame:
     if not centroids or pin_col not in df.columns:
         return df
-    bad = df[lat_col].isna() | df[lon_col].isna() | (df[lat_col] == 0) | (df[lon_col] == 0)
+    # A coordinate in whole degrees (28 for 28.612345) is a placeholder or has lost its decimals.
+    bad = df[lat_col].isna() | df[lon_col].isna() | (df[lat_col] % 1 == 0) | (df[lon_col] % 1 == 0)
     if not bad.any():
         return df
     pins = pd.to_numeric(df.loc[bad, pin_col], errors="coerce")
