@@ -219,7 +219,15 @@ def generate_run_off(roi, description, asset_id, start_date, end_date, is_annual
         lulc = lulc_img.filterDate(f_start_date, f_end_date)
         classification = lulc.select("label")
 
-        dwComposite = classification.reduce(ee.Reducer.mode())
+        # Pixels without a clear image in this period get their most common class
+        # over the year before its end
+        past_year = lulc_img.filterDate(
+            f_end_date - datetime.timedelta(days=365), f_end_date
+        ).select("label")
+
+        dwComposite = classification.reduce(ee.Reducer.mode()).unmask(
+            past_year.reduce(ee.Reducer.mode())
+        )
 
         dwComposite = (
             dwComposite.clip(roi).rename("label").reproject(crs=CRS_4326, scale=30)
