@@ -122,6 +122,7 @@ def compute_on_gee(state, district, block, asset_id, asset_name):
         dem_mean = dem_clipped.reduceRegion(reducer=ee.Reducer.mean()).get("elevation")
 
         factor = ee.Number(3).subtract(ee.Number(dem_std).log10())
+        factor = factor.max(0.3)
 
         right_limit = ee.Number(100).multiply(factor)
         left_limit = ee.Number(-100).multiply(factor)
