@@ -454,6 +454,7 @@ def _merge_move(src: Path, dst: Path) -> None:
         target = dst / item.name
         if item.is_dir() and target.is_dir():
             _merge_move(item, target)
+            item.rmdir()
             continue
         if target.is_dir():
             shutil.rmtree(target)
