@@ -2621,7 +2621,7 @@ def get_surface_Water_bodies_data(state, district, block, uid):
             if result.trend == "increasing":
                 parameter_swb_1 = f"In general, surface water presence has increased by {round(result.slope, 2)} hectares per year during {year_range_text}."
             elif result.trend == "decreasing":
-                parameter_swb_1 = f"In general, surface water presence has decreased by {round(result.slope, 2)} hectares per year during {year_range_text}. Siltation could be a cause for decrease in surface water presence and therefore may require repair and maintenance of surface water bodies. Waterbody analysis can help identify waterbodies that may need such treatment."
+                parameter_swb_1 = f"In general, surface water presence has decreased by {round(abs(result.slope), 2)} hectares per year during {year_range_text}. Siltation could be a cause for decrease in surface water presence and therefore may require repair and maintenance of surface water bodies. Waterbody analysis can help identify waterbodies that may need such treatment."
             else:
                 parameter_swb_1 = f"The surface water presence has remained steady during {year_range_text}."
 
@@ -2690,7 +2690,10 @@ def get_surface_Water_bodies_data(state, district, block, uid):
                 if avg_area_nd > 0:
                     percent_nd_t_d = ((avg_area_nd - avg_area_d) / avg_area_nd) * 100
 
-                    if result.trend == "increasing":
+                    if percent_nd_t_d < 0:
+                        parameter_swb_2 = f"During the monsoon, on average we observe that the area under surface water during drought years ({' and '.join(map(str, drought_years))}) is {round(abs(percent_nd_t_d), 2)}% more than during non-drought years."
+
+                    elif result.trend == "increasing":
                         parameter_swb_2 = f"During the monsoon, on average we observe that the area under surface water during drought years ({' and '.join(map(str, drought_years))}) is {round(percent_nd_t_d, 2)}% less than during non-drought years. This decline highlights a significant impact of drought on surface water availability during the primary crop-growing season, and indicates sensitivity of the cropping to droughts."
 
                     else:
@@ -3335,7 +3338,7 @@ def get_water_balance_data(state, district, block, uid):
             if avg_fortnight_delg >= 0:
                 bad_rainfall += f"Limited water availability in these years resulted in positive groundwater changes, with an average replenishment of {round(avg_fortnight_delg,2)} mm. Runoff in these years is {round(runoff_percent,2)} % of total rainfall, diminishing the harvestable water. "
             else:
-                bad_rainfall += f"Limited water availability in these years resulted in negative groundwater changes, with an average depletion of {round(avg_fortnight_delg,2)} mm. Runoff in these years is {round(runoff_percent,2)} % of total rainfall, diminishing the harvestable water."
+                bad_rainfall += f"Limited water availability in these years resulted in negative groundwater changes, with an average depletion of {round(abs(avg_fortnight_delg),2)} mm. Runoff in these years is {round(runoff_percent,2)} % of total rainfall, diminishing the harvestable water."
 
         selected_columns_precip = [
             col for col in df.columns if col.startswith("Precipitation_")
