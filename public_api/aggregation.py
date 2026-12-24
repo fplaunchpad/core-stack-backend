@@ -21,7 +21,7 @@ from .dataset_filters import (
     parse_tehsil_data_filter,
     parse_years_filter,
 )
-from .inventory import _resolve_state_and_district
+from .inventory import _resolve_state_and_district, rows_are_blank
 from .views import excel_file_exists, get_tehsil_json
 
 _MAX_SUMMARY_CACHE_ENTRIES = 12000
@@ -514,6 +514,13 @@ def _get_cached_tehsil_sheet_summary(state_slug, district_slug, tehsil_slug, dat
             matched_raw["mining"] = [
                 {"uid": uid, "mining_count": 0} for uid in uid_to_area.keys()
             ]
+
+    if dataset_key not in _ZERO_DEFAULT_SHEETS:
+        matched_raw = {
+            k: rows
+            for k, rows in matched_raw.items()
+            if not (isinstance(rows, list) and rows_are_blank(rows))
+        }
 
     if not matched_raw:
         return None
