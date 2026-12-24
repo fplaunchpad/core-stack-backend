@@ -813,7 +813,12 @@ def resolve_village_for_bucket(
         tree, geoms, records = _get_tehsil_village_tree(state_slug, district_slug, tehsil_slug)
     except FileNotFoundError as exc:
         msg = str(exc) or "Village boundary layer is not available for this tehsil."
-        code = "UPSTREAM_UNAVAILABLE" if "unavailable" in msg.lower() else "LAYER_NOT_PUBLISHED"
+        if msg.startswith("Internal error"):
+            code = "VILLAGE_LOOKUP_ERROR"
+        elif "unavailable" in msg.lower():
+            code = "UPSTREAM_UNAVAILABLE"
+        else:
+            code = "LAYER_NOT_PUBLISHED"
         for p in bucket_points:
             out[p["idx"]] = (None, msg, code)
         return out
@@ -862,7 +867,9 @@ def lookup_village_by_latlon(lat: float, lon: float) -> tuple[dict | None, str |
     res_map = resolve_village_for_bucket(st_slug, dist_slug, teh_slug, [pt])
     rec, err_msg, err_code = res_map[0]
     if rec is None:
-        http_code = 502 if err_code == "UPSTREAM_UNAVAILABLE" else 404
+        http_code = {"UPSTREAM_UNAVAILABLE": 502, "VILLAGE_LOOKUP_ERROR": 500}.get(
+            err_code, 404
+        )
         return None, err_msg, err_code, http_code
 
     return (
@@ -906,7 +913,7 @@ def _get_tehsil_waterbody_tree(state_name: str, district_name: str, tehsil_name:
         district=district_name,
         block=tehsil_name,
         layer="waterbody",
-        max_features=10000,
+        max_features=50000,
     )
 
     geoms = []
