@@ -294,15 +294,15 @@
         "Double cropping"
       ],
       "partially_accepted": [
-        "Barren land",
+        "Barren lands",
         "Shrubs/Scrubs"
       ],
       "not_accepted": [
         "Trees/forest",
-        "Built up",
+        "Built-up",
         "Kharif water",
         "Kharif and rabi water",
-        "Kharif and rabi and zaid water"
+        "Kharif, rabi and zaid water"
       ]
     },
     "stream_order": {
