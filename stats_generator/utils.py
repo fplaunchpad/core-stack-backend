@@ -3006,21 +3006,9 @@ def fetch_village_asset_count(
         logger.info("NREGA data fetched successfully")
 
     except Exception as e:
-        logger.warning(f"Failed to get NREGA data: {e}")
-        # Return villages with "No Asset" if API fails
-        result_df = village_gdf[["vill_ID", "vill_name"]].copy()
-        result_df["Asset ID"] = "No Asset"
-        result_df["creation_t"] = "No Asset"
-        result_df["WorkCatego"] = "No Asset"
-        create_excel_village_nrega_assets(
-            result_df,
-            output_file,
-            writer,
-            village_gdf[["vill_ID", "vill_name"]],
-            start_year,
-            end_year,
-        )
-        return result_df, village_gdf[["vill_ID", "vill_name"]]
+        # Without the sheet, readers can tell missing data from no works.
+        logger.warning(f"Failed to get NREGA data, no village sheet written: {e}")
+        return None
 
     # 3. Process asset features
     points_data = []
