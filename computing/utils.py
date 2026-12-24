@@ -181,8 +181,11 @@ def sync_layer_to_geoserver(state_name, fc, layer_name, workspace):
         except Exception as e:
             print(e)
 
-    path = generate_shape_files(path)
-    return push_shape_to_geoserver(path, workspace=workspace, layer_name=layer_name)
+    # A Shapefile would cut the field names to 10 characters.
+    gpd.read_file(path + ".json").to_file(path + ".gpkg", driver="GPKG")
+    return push_shape_to_geoserver(
+        path, workspace=workspace, layer_name=layer_name, file_type="gpkg"
+    )
 
 
 def sync_fc_to_geoserver(fc, shp_folder, layer_name, workspace, style_name=None):
