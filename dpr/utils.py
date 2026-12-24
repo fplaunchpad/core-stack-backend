@@ -588,6 +588,24 @@ def send_dpr_email(
         logger.error(f"Failed to send email: {e}")
 
 
+def flatten_odk_multiselect(value):
+    parts = []
+
+    def _walk(v):
+        if v is None:
+            return
+        if isinstance(v, (list, tuple, set)):
+            for item in v:
+                _walk(item)
+            return
+        s = str(v).strip()
+        if s:
+            parts.append(s)
+
+    _walk(value)
+    return " ".join(parts) or None
+
+
 def upload_dpr_to_s3(pdf_bytes, plan_id, plan_name, language="en"):
 
     doc_bytes = BytesIO(pdf_bytes)

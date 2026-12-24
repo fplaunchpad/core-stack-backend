@@ -24,7 +24,12 @@ from .models import (
     SWB_RS_maintenance,
     SWB_maintenance,
 )
-from .utils import ensure_str, format_text, get_waterbody_repair_activities
+from .utils import (
+    ensure_str,
+    flatten_odk_multiselect,
+    format_text,
+    get_waterbody_repair_activities,
+)
 
 
 def _active_settlements(plan_id):
@@ -695,14 +700,12 @@ def get_livelihood_data(plan_id):
         .exclude(is_deleted=True)
     ):
         data = agrohorti.data_agohorticulture or {}
-        species_parts = filter(
-            None,
+        species = flatten_odk_multiselect(
             [
                 data.get("select_multiple_species"),
                 data.get("select_multiple_species_other"),
-            ],
+            ]
         )
-        species = " ".join(species_parts) or None
         result.append(
             {
                 "id": agrohorti.agrohorticulture_id,
