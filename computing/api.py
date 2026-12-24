@@ -2128,6 +2128,8 @@ def tree_health_vector(request):
         if not compute == "local":
             task_kwargs.update(
                 {
+                    "start_year": start_year,
+                    "end_year": end_year,
                     "gee_account_id": gee_account_id,
                 }
             )

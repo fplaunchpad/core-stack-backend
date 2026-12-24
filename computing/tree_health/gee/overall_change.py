@@ -55,7 +55,7 @@ def tree_health_overall_change_raster(
         get_gee_dir_path(
             asset_folder_list, asset_path=GEE_PATHS[app_type]["GEE_ASSET_PATH"]
         )
-        + description
+        + f"{description}_{start_year}_{end_year}"
     )
 
     # Skip if asset already exists
@@ -78,7 +78,7 @@ def tree_health_overall_change_raster(
 
         task_id = export_raster_asset_to_gee(
             image=overall_change_clipped,
-            description=description,
+            description=f"{description}_{start_year}_{end_year}",
             asset_id=asset_id,
             scale=25,
             region=roi.geometry(),
@@ -98,6 +98,7 @@ def tree_health_overall_change_raster(
             description,
             asset_id,
             "Tree Overall Change Raster",
+            misc={"start_year": start_year, "end_year": end_year},
         )
         task_id = sync_raster_to_gcs(ee.Image(asset_id), 25, description)
 

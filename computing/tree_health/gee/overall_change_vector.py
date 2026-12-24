@@ -25,6 +25,8 @@ def tree_health_overall_change_vector(
     state=None,
     district=None,
     block=None,
+    start_year=None,
+    end_year=None,
     roi=None,
     asset_suffix=None,
     asset_folder_list=None,
@@ -58,14 +60,18 @@ def tree_health_overall_change_vector(
         get_gee_dir_path(
             asset_folder_list, asset_path=GEE_PATHS[app_type]["GEE_ASSET_PATH"]
         )
-        + description
+        + f"{description}_{start_year}_{end_year}"
     )
 
     # Create asset if not exists
     if not is_gee_asset_exists(asset_id):
-        fc = overall_change_vector(roi, asset_folder_list, asset_suffix, app_type)
+        fc = overall_change_vector(
+            roi, asset_folder_list, asset_suffix, app_type, start_year, end_year
+        )
 
-        task_id = export_vector_asset_to_gee(fc, description, asset_id)
+        task_id = export_vector_asset_to_gee(
+            fc, f"{description}_{start_year}_{end_year}", asset_id
+        )
         check_task_status([task_id])
 
     # Publish and sync if asset exists
@@ -81,6 +87,7 @@ def tree_health_overall_change_vector(
             description,
             asset_id,
             "Tree Overall Change Vector",
+            misc={"start_year": start_year, "end_year": end_year},
         )
 
         layer_at_geoserver = False
@@ -102,7 +109,9 @@ def tree_health_overall_change_vector(
     return None
 
 
-def overall_change_vector(roi, asset_folder_list, asset_suffix, app_type):
+def overall_change_vector(
+    roi, asset_folder_list, asset_suffix, app_type, start_year, end_year
+):
     """Create vector showing overall tree change categories."""
 
     # Change categories
@@ -121,7 +130,7 @@ def overall_change_vector(roi, asset_folder_list, asset_suffix, app_type):
         get_gee_dir_path(
             asset_folder_list, asset_path=GEE_PATHS[app_type]["GEE_ASSET_PATH"]
         )
-        + f"overall_change_raster_{asset_suffix}"
+        + f"overall_change_raster_{asset_suffix}_{start_year}_{end_year}"
     )
 
     fc = roi
