@@ -1716,19 +1716,25 @@ function collect_static_files() {
 }
 
 function reset_django_migrations() {
-    echo "Resetting Django migrations..."
+    local has_migrations=""
+
     cd "$BACKEND_DIR"
 
-    find . -path "*/migrations/*.py" -not -name "__init__.py" -delete
-    find . -path "*/migrations/*.pyc" -delete
+    # An existing database records its migrations by name, so their files are
+    # deleted only when the database is new.
+    has_migrations=$(python manage.py shell -c "from django.db import connection; print(1 if 'django_migrations' in connection.introspection.table_names() else 0)" | tail -n 1)
+    if [ "$has_migrations" = "0" ]; then
+        echo "Resetting Django migrations..."
+        find . -path "*/migrations/*.py" -not -name "__init__.py" -delete
+        find . -path "*/migrations/*.pyc" -delete
+        echo "Migrations cleaned."
+    fi
 
     find . -maxdepth 2 -name "apps.py" -type f | while IFS= read -r f; do
         d=$(dirname "$f")
         mkdir -p "$d/migrations"
         touch "$d/migrations/__init__.py"
     done
-
-    echo "Migrations cleaned."
 }
 
 function run_django_migrations() {
@@ -2348,6 +2354,11 @@ function run_step() {
             run_django_migrations
             ;;
         seed_data)
+            # Loading the seed overwrites active_status, so an existing
+            # database is reloaded only when this step is asked for by name.
+            if [ "${#ONLY_STEPS[@]}" -eq 0 ] && [ "$STEP_START_FROM" != "seed_data" ]; then
+                force=0
+            fi
             load_seed_data "$force"
             ;;
         superuser)
