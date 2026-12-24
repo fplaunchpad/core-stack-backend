@@ -107,7 +107,9 @@ class Command(BaseCommand):
                     )
 
                     if not dry_run:
-                        planapp.save()
+                        # The savepoint keeps the other plans if this one fails.
+                        with transaction.atomic():
+                            planapp.save()
 
                     created_count += 1
 
