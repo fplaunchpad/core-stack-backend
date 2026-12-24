@@ -10,7 +10,7 @@ import json
 
 from datetime import datetime
 from shapely.geometry import Polygon, MultiPolygon, Point, LineString
-from shapely.ops import unary_union
+from shapely.ops import polygonize, unary_union
 from scipy.spatial.distance import jensenshannon
 
 from .models import Overpass_Block_Details
@@ -68,6 +68,29 @@ def create_gdf(feature_list):
     if not df.empty:
         df = gpd.GeoDataFrame(df, geometry="geometry", crs="EPSG:4326")
     return df
+
+
+def water_relation_shape(relation, ways, nodes):
+    """Area of a lake that OSM stores as a relation, or None if its outline is not in the reply.
+
+    A member has its own coordinates in a reply to `out geom`. Otherwise it refers to a way in
+    `ways` (by id), whose nodes are in `nodes`.
+    """
+    rings = {"outer": [], "inner": []}
+    for member in relation.get("members", []):
+        if member["type"] != "way":
+            continue
+        if member.get("geometry"):
+            coordinates = [(point["lon"], point["lat"]) for point in member["geometry"]]
+        else:
+            way = ways.get(member["ref"], {"nodes": []})
+            coordinates = [nodes[node] for node in way["nodes"] if node in nodes]
+        if len(coordinates) > 1:
+            role = "inner" if member.get("role") == "inner" else "outer"
+            rings[role].append(LineString(coordinates))
+    outline = unary_union(list(polygonize(rings["outer"])))
+    islands = unary_union(list(polygonize(rings["inner"])))
+    return None if outline.is_empty else outline.difference(islands)
 
 
 def filter_within_boundary(
@@ -385,6 +408,11 @@ def get_osm_data(state, district, block, uid):
             for element in response["elements"]:
                 if element["type"] == "node":
                     node_dict[element["id"]] = (element["lon"], element["lat"])
+        way_dict = {
+            element["id"]: element
+            for element in (response or {}).get("elements", [])
+            if element["type"] == "way" and "nodes" in element
+        }
 
         final_data = {
             "forests": [],
@@ -615,6 +643,28 @@ def get_osm_data(state, district, block, uid):
 
                         except KeyError:
                             pass
+
+                    elif element["type"] == "relation":  # Lakes made of several ways
+                        tags = element["tags"]
+                        shape = water_relation_shape(element, way_dict, node_dict)
+                        if (
+                            shape is not None
+                            and tags.get("natural") == "water"
+                            and tags.get("water") != "river"
+                        ):
+                            group = (
+                                reservoirs
+                                if tags.get("landuse") == "reservoir"
+                                else lakes
+                            )
+                            group.append(
+                                {
+                                    "geometry": shape,
+                                    "area": shape.area,
+                                    "tags": tags,
+                                    "name": element_name,
+                                }
+                            )
 
         # DataFrames for plotting
         forests_df = create_gdf(forests)
