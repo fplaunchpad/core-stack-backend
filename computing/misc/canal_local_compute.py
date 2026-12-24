@@ -3,6 +3,7 @@ import json
 import datetime
 import pandas as pd
 import geopandas as gpd
+from shapely.ops import unary_union
 from nrm_app.celery import app
 from utilities.gee_utils import valid_gee_text
 from computing.local_compute_helper import (
@@ -28,6 +29,20 @@ from computing.config_loader import (
 )
 
 GEOSERVER_WORKSPACE = "canal"
+
+
+def _line_part(geometry):
+    """The lines of a geometry. A canal that crosses a watershed and also touches its edge meets
+    it in a GeometryCollection of lines and points."""
+    if geometry.geom_type != "GeometryCollection":
+        return geometry
+    return unary_union(
+        [
+            part
+            for part in geometry.geoms
+            if part.geom_type in ("LineString", "MultiLineString")
+        ]
+    )
 
 
 def _compute_canal_properties_for_watersheds(watersheds_gdf, canals_gdf):
@@ -61,7 +76,7 @@ def _compute_canal_properties_for_watersheds(watersheds_gdf, canals_gdf):
     if not matched_joined.empty:
         def clip_matched(row):
             watershed_geom = watersheds_gdf.geometry.iloc[row.index_right]
-            return row.geometry.intersection(watershed_geom)
+            return _line_part(row.geometry.intersection(watershed_geom))
 
         matched_joined["geometry"] = matched_joined.apply(clip_matched, axis=1)
         # Keep only LineStrings
@@ -76,7 +91,7 @@ def _compute_canal_properties_for_watersheds(watersheds_gdf, canals_gdf):
         gap_canals["area_in_ha"] = ""
 
         def clip_gap(row):
-            return row.geometry.intersection(outer_boundary)
+            return _line_part(row.geometry.intersection(outer_boundary))
 
         gap_canals["geometry"] = gap_canals.apply(clip_gap, axis=1)
         gap_canals = gap_canals[
