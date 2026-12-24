@@ -68,7 +68,7 @@ from utilities.gee_utils import (
     make_asset_public,
     sync_vector_to_gcs,
 )
-from waterrejuvenation.utils import delete_asset_on_GEE
+from waterrejuvenation.utils import delete_asset_on_GEE, id_text
 
 logger = logging.getLogger(__name__)
 
@@ -495,6 +495,27 @@ def run_zoi_local(
     return local_path
 
 
+def _add_ndvi_columns(zoi_gdf, ndvi_gdf):
+    """zoi_gdf with the NDVI_<year> columns of ndvi_gdf, matched on UID.
+
+    ndvi_gdf comes from the ZOI layer on GEE, which can be older than zoi_gdf, so
+    every other column is taken from zoi_gdf.
+    """
+    ndvi = ndvi_gdf.assign(UID=ndvi_gdf["UID"].map(id_text))
+    ndvi = ndvi.dropna(subset=["UID"]).drop_duplicates("UID").set_index("UID")
+    uid = zoi_gdf["UID"].map(id_text)
+    missing = int((~uid.isin(ndvi.index)).sum())
+    if missing:
+        logger.warning(
+            "%s of %s ZOI features are not in the GEE ZOI layer and get no NDVI; "
+            "pass overwrite_gee_upload to upload the local layer again",
+            missing,
+            len(zoi_gdf),
+        )
+    columns = [column for column in ndvi.columns if column.startswith("NDVI_")]
+    return zoi_gdf.assign(**{column: uid.map(ndvi[column]) for column in columns})
+
+
 def sync_local_zoi_to_gee_and_run_ndvi(
     state,
     district,
@@ -601,7 +622,10 @@ def sync_local_zoi_to_gee_and_run_ndvi(
 
     make_asset_public(ndvi_asset_id)
 
-    ndvi_gdf = _fc_to_gdf(ee.FeatureCollection(ndvi_asset_id), layer_name)
+    ndvi_gdf = _add_ndvi_columns(
+        gpd.read_file(local_path),
+        _fc_to_gdf(ee.FeatureCollection(ndvi_asset_id), layer_name),
+    )
     misc = {
         "source_stage": "zoi3_ndvi",
         "start_year": start_date.split("-")[0],
