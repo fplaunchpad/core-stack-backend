@@ -356,6 +356,8 @@ def layer_exists_locally(name: str, location: Mapping[str, str]) -> bool:
     without a dataset mapping (or that write no Layer row) never count as
     existing, so they are always regenerated.
     """
+    if name == "generate_hydrology":
+        name = "hydrology_fortnightly"  # is_annual is False by default
     try:
         dataset_names, layer_name_prefix = get_layer_sync_filter(name)
     except ValueError:
@@ -385,6 +387,11 @@ def _required_dataset_groups(dataset_names):
     return groups
 
 
+# The local ZOI task saves the cropping intensity of the zones of influence under
+# "Cropping Intensity" too. No pipeline exists because of this layer alone.
+ZOI_CROPPING_INTENSITY_SUFFIX = "_intensity_ZOI"
+
+
 def datasets_exist_locally(
     dataset_names: tuple[str, ...],
     location: Mapping[str, str],
@@ -397,6 +404,8 @@ def datasets_exist_locally(
             state__state_name__iexact=location["state"],
             district__district_name__iexact=location["district"],
             block__tehsil_name__iexact=location["block"],
+        ).exclude(
+            layer_name__endswith=ZOI_CROPPING_INTENSITY_SUFFIX
         ).select_related("dataset")
         if layer_name_prefix:
             layers = layers.filter(layer_name__startswith=layer_name_prefix)
