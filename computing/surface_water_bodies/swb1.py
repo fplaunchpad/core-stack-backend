@@ -128,6 +128,20 @@ def vectorize_water_pixels(
             .getNumber(lulc_bandname)
         )
 
+        # Mean area of a pixel in square metres. Pixels in EPSG:4326 get
+        # narrower away from the equator.
+        pixel_area = (
+            ee.Image.pixelArea()
+            .reduceRegion(
+                reducer=ee.Reducer.mean(),
+                geometry=feature.geometry(),
+                crs=ored.projection(),
+                scale=10,
+                maxPixels=1e13,
+            )
+            .getNumber("area")
+        )
+
         # Calculate yearly statistics
         cnt_res = []
         ci = 0
@@ -232,7 +246,7 @@ def vectorize_water_pixels(
             j += 1
 
         # Set properties for the feature
-        area_ored = total_ored_area.multiply(100)
+        area_ored = total_ored_area.multiply(pixel_area)
         properties = {"area_ored": area_ored.multiply(0.0001)}
 
         # Categorize based on area ranges
@@ -257,7 +271,9 @@ def vectorize_water_pixels(
             year = f"{curr_start_date.year % 100}-{curr_start_date.year % 100 + 1}"
 
             # Store area and seasonal percentages
-            properties[f"area_{year}"] = cnt_res[i].multiply(100).multiply(0.0001)
+            properties[f"area_{year}"] = (
+                cnt_res[i].multiply(pixel_area).multiply(0.0001)
+            )
             properties[f"k_{year}"] = kharif_percentage[i]  # Kharif
             properties[f"kr_{year}"] = rabi_percentage[i]  # Kharif+Rabi
             properties[f"krz_{year}"] = zaid_percentage[i]  # Kharif+Rabi+Zaid
