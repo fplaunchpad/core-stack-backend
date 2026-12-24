@@ -145,8 +145,7 @@ def generate_lithology_layer(self, state):
         print("Loop Completed")
 
         output_path = os.path.join(LITHOLOGY_PATH + "output/", "_".join(state.split()))
-        if not os.path.exists(output_path):
-            os.mkdir(output_path)
+        os.makedirs(output_path, exist_ok=True)
 
         state_lith.to_file(f"{output_path}/{'_'.join(state.split())}.shp")
 
@@ -164,6 +163,4 @@ def generate_lithology_layer(self, state):
         if is_gee_asset_exists(asset_id):
             make_asset_public(asset_id)
 
-        path = output_path.split("/")[:-1]
-        path = os.path.join(*path)
-        shutil.rmtree(path)
+        shutil.rmtree(output_path)
