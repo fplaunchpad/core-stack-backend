@@ -158,6 +158,8 @@ def _sidecar(
         key_columns=(config["keys"]["source_join_key"],),
         sidecar_path=_repo_path(config["sources"]["sidecar_sqlite"]),
         source_columns=tuple(dict.fromkeys(source_columns)),
+        # "None" is an answer of the survey
+        na_values=("",),
     )
 
 
