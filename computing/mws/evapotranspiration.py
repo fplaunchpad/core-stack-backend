@@ -1,6 +1,8 @@
 import ee
 import datetime
 
+from dateutil.relativedelta import relativedelta
+
 from computing.mws.utils import get_last_date
 from computing.utils import get_layer_object
 from utilities.constants import GEE_PATHS
@@ -212,7 +214,9 @@ def et_fldas(
     s_year = f_start_date.date().year
     while f_start_date < end_date:
         if is_annual:
-            f_end_date = f_start_date + datetime.timedelta(days=363)
+            f_end_date = (
+                f_start_date + relativedelta(years=1) - datetime.timedelta(days=1)
+            )
             if f_end_date > end_date:
                 break
             image_path = (
@@ -307,13 +311,17 @@ def et_global_fldas(
 
     while f_start_date < end_date:
         if is_annual:
-            f_end_date = f_start_date + datetime.timedelta(days=363)
+            f_end_date = (
+                f_start_date + relativedelta(years=1) - datetime.timedelta(days=1)
+            )
             if f_end_date > end_date:
                 break
             img = ee.Image.constant(0).clip(shape)
             annual_start_date = f_start_date
             while annual_start_date <= f_end_date:
-                annual_end_date = annual_start_date + datetime.timedelta(days=13)
+                annual_end_date = min(
+                    annual_start_date + datetime.timedelta(days=13), f_end_date
+                )
                 if annual_start_date.month != annual_end_date.month:
                     """If fortnight falls in two months, we have to do separate calculation as FLDAS will give different
                     image for both months. So here we are getting number of days that falls in both months in that

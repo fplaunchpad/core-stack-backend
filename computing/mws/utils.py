@@ -1,6 +1,8 @@
 import ee
 import datetime
 
+from dateutil.relativedelta import relativedelta
+
 
 def get_last_date(asset_id, is_annual, layer_obj):
     if layer_obj:
@@ -14,7 +16,7 @@ def get_last_date(asset_id, is_annual, layer_obj):
         existing_end_date = datetime.datetime.strptime(filtered_col[-1], "%Y-%m-%d")
 
         if is_annual:
-            existing_end_date = existing_end_date + datetime.timedelta(days=364)
+            existing_end_date = existing_end_date + relativedelta(years=1)
         else:
             existing_end_date = existing_end_date + datetime.timedelta(days=14)
 

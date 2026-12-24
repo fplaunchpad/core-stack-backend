@@ -1,6 +1,8 @@
 import ee
 import datetime
 
+from dateutil.relativedelta import relativedelta
+
 from computing.mws.utils import get_last_date
 from computing.utils import create_chunk, merge_chunks, get_layer_object
 from gee_computing.models import GEEAccount
@@ -150,7 +152,7 @@ def _generate_layer(
                         filtered_col[-1], "%Y-%m-%d"
                     )
                     if is_annual:
-                        chunk_end_date = chunk_end_date + datetime.timedelta(days=364)
+                        chunk_end_date = chunk_end_date + relativedelta(years=1)
                     else:
                         chunk_end_date = chunk_end_date + datetime.timedelta(days=14)
 
@@ -210,11 +212,12 @@ def generate_run_off(roi, description, asset_id, start_date, end_date, is_annual
     end_date = datetime.datetime.strptime(end_date, "%Y-%m-%d")
     while f_start_date <= end_date:
         if is_annual:
-            f_end_date = f_start_date + datetime.timedelta(days=364)
+            f_end_date = f_start_date + relativedelta(years=1)
         else:
             f_end_date = f_start_date + datetime.timedelta(days=14)
 
-        if f_end_date > end_date:
+        # f_end_date is the day after the period
+        if f_end_date > end_date + datetime.timedelta(days=1):
             break
         lulc = lulc_img.filterDate(f_start_date, f_end_date)
         classification = lulc.select("label")
@@ -427,7 +430,9 @@ def generate_run_off(roi, description, asset_id, start_date, end_date, is_annual
             # // runoffs=runoffs.add(runoff);
             return runoff
 
-        ll = ee.List.sequence(0, 364 if is_annual else 14)
+        ll = ee.List.sequence(
+            0, (f_end_date - f_start_date).days - 1 if is_annual else 14
+        )
         runoffs = ll.map(ant)
         runoffs = ee.ImageCollection(runoffs)
         runoffTotal = runoffs.reduce(ee.Reducer.sum())

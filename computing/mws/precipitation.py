@@ -1,6 +1,8 @@
 import ee
 import datetime
 
+from dateutil.relativedelta import relativedelta
+
 from computing.mws.utils import get_last_date
 from computing.utils import get_layer_object
 from utilities.constants import GEE_PATHS, JAXA_PPT
@@ -88,11 +90,12 @@ def _generate_data(roi, asset_id, description, start_date, end_date, is_annual):
     # fn_index = 0
     while f_start_date <= end_date:
         if is_annual:
-            f_end_date = f_start_date + datetime.timedelta(days=364)
+            f_end_date = f_start_date + relativedelta(years=1)
         else:
             f_end_date = f_start_date + datetime.timedelta(days=14)
 
-        if f_end_date > end_date:
+        # f_end_date is the day after the period
+        if f_end_date > end_date + datetime.timedelta(days=1):
             break
 
         dataset = ee.ImageCollection(JAXA_PPT).filter(

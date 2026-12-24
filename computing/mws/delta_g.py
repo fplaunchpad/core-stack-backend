@@ -1,5 +1,8 @@
 import ee
 import datetime
+
+from dateutil.relativedelta import relativedelta
+
 from computing.utils import get_layer_object
 from utilities.constants import GEE_PATHS
 from utilities.gee_utils import (
@@ -163,7 +166,7 @@ def _generate_data(
 
     start_date = datetime.datetime.strptime(start_date, "%Y-%m-%d")
     if is_annual:
-        last_date = start_date + datetime.timedelta(days=364)
+        last_date = start_date + relativedelta(years=1)
     else:
         last_date = start_date + datetime.timedelta(days=14)
 
