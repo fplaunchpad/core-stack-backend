@@ -370,10 +370,9 @@ jurisdiction-wide difference.
 
 ## 6. Current implementation notes
 
-- `deforestation_area_estimation.py` presently selects the VP density map while selecting
-the T2--T3 observed map. For the VT0007 prediction test, change the active
-UDef-ARP prediction path to `Acre_Adjucted_Density_Map_CNF.tif`; VP should be
-retained for forward baseline reporting.
+- `deforestation_area_estimation.py` compares `Acre_Adjucted_Density_Map_CNF.tif`
+with the T2--T3 observed map. The VP density map holds hectares per year after T3
+and is for forward baseline reporting.
 - The current CNF quantity-adjustment loop only performs adjustment while
 `AR > 1.00001`. It should also apply the initial adjustment when `AR < 1`;
 otherwise an underprediction is left unadjusted.

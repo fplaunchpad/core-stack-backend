@@ -49,7 +49,7 @@ def get_deforestation_area_estimation(
         #     suffix = "ex_post"
 
         if cfg.udef_arp:
-            pred_tif = DATA_DIR + "/Acre_Adjucted_Density_Map_VP.tif"
+            pred_tif = DATA_DIR + "/Acre_Adjucted_Density_Map_CNF.tif"
 
         # elif cfg.counterfactual:
         #     pred_tif = PRED_DIR + f"counterfactual_prediction_FULL_{predict_year}_ex_{'ante' if cfg.ex_ante else 'post'}.tif"

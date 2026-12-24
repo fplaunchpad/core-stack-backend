@@ -424,7 +424,7 @@ class AllocationTool():
             self.replace_ref_system(municipality, out_fn2)
 
         else:
-            print("Maximum number of iterations reached. Please reset the maximum number of iterations.")
+            raise RuntimeError("Maximum number of iterations reached. Please reset the maximum number of iterations.")
 
         return id_difference , iteration_count
 
@@ -463,7 +463,7 @@ class AllocationTool():
             self.adjusted_prediction_density_map(selected_density_arr, risk30_vp, AR, out_fn2)
             self.replace_ref_system(municipality, out_fn2)
         else:
-            print("Maximum number of iterations reached. Please reset the maximum number of iterations.")
+            raise RuntimeError("Maximum number of iterations reached. Please reset the maximum number of iterations.")
 
         return id_difference, iteration_count
 
