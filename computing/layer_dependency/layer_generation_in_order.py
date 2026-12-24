@@ -784,6 +784,8 @@ def run_node_tree(
 
     if not status.get(node_func_name, False):
         # Only nodes depending on this one are affected; siblings keep running.
+        for skipped in flatten_map_nodes(node.get("children", [])):
+            status.setdefault(skipped["name"], False)
         return
 
     for child in node.get("children", []):
@@ -810,10 +812,10 @@ def run_layer_with_dependency(
         f"node={node_func_name}, state={state}, district={district}, block={block}"
     )
     for dep in deps:
-        if status.get(dep, False):
-            continue
-        checker = DependencyValidator.get_checker(dep, compute)
-        status[dep] = checker(district, block) if checker else False
+        if dep not in status:
+            # An existing layer counts only if this run has not tried to make it.
+            checker = DependencyValidator.get_checker(dep, compute)
+            status[dep] = checker(district, block) if checker else False
         if not status[dep]:
             logger.warning(
                 f"Skipping {node_func_name} because dependency {dep} failed or was not executed ({log_ctx})"
