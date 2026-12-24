@@ -69,9 +69,9 @@ def StartUserSession(
             logger.info(f"community check result {success}, {response_text}")
         except Exception as e:
             print(e)
-            success = False
-        a = True
-        if a:
+            success, response_json = False, {}
+        # The API answers 404 for a number that it does not know
+        if success or response_json.get("status_code") == 404:
             response_data = response_json.get("data", {})
             is_in_community = response_data.get("is_in_community", False)
 
