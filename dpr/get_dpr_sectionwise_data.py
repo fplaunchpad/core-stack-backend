@@ -11,7 +11,12 @@ from .gen_dpr import (
 )
 from .utils import to_utf8
 from collections import defaultdict
-from dpr.utils import ensure_str, format_text, get_waterbody_repair_activities
+from dpr.utils import (
+    ensure_str,
+    flatten_odk_multiselect,
+    format_text,
+    get_waterbody_repair_activities,
+)
 from .mapping import (
     populate_maintenance_from_waterbody,
     classify_demand_type_code,
@@ -1013,24 +1018,6 @@ def _resolve_repair_activity(
         repair_activities = data.get(fallback_key)
 
     return repair_activities
-
-
-def flatten_odk_multiselect(value):
-    parts = []
-
-    def _walk(v):
-        if v is None:
-            return
-        if isinstance(v, (list, tuple, set)):
-            for item in v:
-                _walk(item)
-            return
-        s = str(v).strip()
-        if s:
-            parts.append(s)
-
-    _walk(value)
-    return " ".join(parts) or None
 
 
 def get_livelihood_data(plan_id):
