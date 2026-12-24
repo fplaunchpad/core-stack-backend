@@ -463,24 +463,27 @@ def summarize_tehsil_payload(payload, uid_to_area=None):
     return out
 
 
+def _file_stamp(path):
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return st.st_mtime_ns, st.st_size
+
+
 def _get_cached_tehsil_sheet_summary(state_slug, district_slug, tehsil_slug, dataset_key):
     """
     Return ``(summary_obj, units_dict, agg_methods_dict)`` for one tehsil and one
-    canonical dataset key, cached in memory by ``(file_path, mtime_ns, size, dataset_key)``.
-    Returns ``None`` if the tehsil or dataset does not exist.
+    canonical dataset key, cached in memory by the time and size of the workbook
+    and of its JSON. Returns ``None`` if the tehsil or dataset does not exist.
     """
     file_path, exists = excel_file_exists(state_slug, district_slug, tehsil_slug)
     if not exists or not file_path:
         return None
 
     json_path = file_path.replace(".xlsx", ".json")
-    stat_target = json_path if os.path.exists(json_path) else file_path
-    cache_key = None
-    try:
-        st = os.stat(stat_target)
-        cache_key = (stat_target, st.st_mtime_ns, st.st_size, dataset_key)
-    except OSError:
-        cache_key = None
+    stamps = (_file_stamp(file_path), _file_stamp(json_path))
+    cache_key = (file_path, stamps, dataset_key) if any(stamps) else None
 
     if cache_key is not None:
         cached = _summary_cache_get(cache_key)
