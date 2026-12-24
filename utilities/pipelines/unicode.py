@@ -14,7 +14,8 @@ def normalize_unicode_text(value: str) -> str:
 
     Invalid surrogate code points become the Unicode replacement character.
     NUL and non-whitespace C0 control characters are removed because they are
-    invalid or unreliable in GeoPackage and JSON text fields.
+    invalid or unreliable in GeoPackage and JSON text fields. The zero width
+    joiner and non-joiner are kept, as they are part of Indic spelling.
     """
 
     safe = "".join(
@@ -25,7 +26,7 @@ def normalize_unicode_text(value: str) -> str:
     return "".join(
         character
         for character in normalized
-        if character in {"\t", "\n", "\r"}
+        if character in {"\t", "\n", "\r", "\u200c", "\u200d"}
         or not unicodedata.category(character).startswith("C")
     )
 
