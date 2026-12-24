@@ -465,21 +465,14 @@ def generate_mws_data_for_kyl_filters(
                         )
                     )
 
-                    total_kharif_precipitation_columns = (
-                        kharif_precipitation_columns.shape[1]
-                    )
-
-                    sum_kharif_precipitation = kharif_precipitation_columns.sum(
-                        axis=1
-                    ).sum()
-
+                    # Mean over the years that have a value
                     avg_kharif_rainfall = round(
-                        sum_kharif_precipitation / total_kharif_precipitation_columns, 4
+                        kharif_precipitation_columns.mean(axis=1).iloc[0], 4
                     )
                     kharif_annual_rainfall_ratio = (
                         round(avg_kharif_rainfall / avg_percipitation, 4)
                         if avg_percipitation not in (0, -9999)
-                        and avg_kharif_rainfall != -9999
+                        and pd.notna(avg_kharif_rainfall)
                         else -9999
                     )
 

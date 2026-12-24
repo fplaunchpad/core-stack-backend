@@ -3375,10 +3375,12 @@ def create_excel_seas_mws(processed_data, output_file, writer, start_year, end_y
                 for season in seasons:
                     end_to_year = year + 1
                     column_name = f"{variable}_{season}_in_mm_{year}-{end_to_year}"
-                    value = feature_data[variable].get(season, {}).get(year, 0.0)
+                    value = feature_data[variable].get(season, {}).get(year)
                     data[column_name].append(value)
 
     df = pd.DataFrame(data)
+    # A season that no watershed has data for gets no column.
+    df = df.drop(columns=[c for c in df.columns if c != "UID" and df[c].isna().all()])
     df = df.sort_values("UID")
 
     ## for roundoff all numeric value upto 2 decimal
