@@ -335,7 +335,8 @@ def main() -> int:
             if not isinstance(data, list) or not data:
                 failures.add(path, "data must be a non-empty list")
             else:
-                validate_waterbody_item(path + "[0]", data[0], failures)
+                for i, item in enumerate(data):
+                    validate_waterbody_item(f"{path}[{i}]", item, failures)
         elif kind == "active_locations":
             if not isinstance(data, dict) or "locations" not in data:
                 failures.add(path, "data.locations required")

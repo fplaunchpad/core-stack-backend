@@ -78,7 +78,13 @@ def download_stats_excel_file(request):
         state = valid_gee_text(request.query_params.get("state", "").lower())
         district = valid_gee_text(request.query_params.get("district", "").lower())
         block = valid_gee_text(request.query_params.get("block", "").lower())
-        compute = _compute_param(request)
+        try:
+            compute = _compute_param(request)
+        except ValueError as e:
+            return Response(
+                {"status": "error", "message": str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         return download_layers_excel_file(state, district, block, compute=compute)
 
@@ -100,7 +106,13 @@ def generate_stats_excel_file_data(request):
         block = valid_gee_text(request.query_params.get("block", "").lower())
         # Optional compute=local: build the layer sheets from locally generated
         # layers instead of GeoServer.
-        compute = _compute_param(request)
+        try:
+            compute = _compute_param(request)
+        except ValueError as e:
+            return Response(
+                {"status": "error", "message": str(e)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         return generate_stats_excel_file(state, district, block, compute=compute)
 

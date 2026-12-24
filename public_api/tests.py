@@ -1432,10 +1432,10 @@ class TehsilDataFilteringAndCompactTests(SimpleTestCase):
                         },
                         "annual_units": {
                             "time": "agricultural_year",
-                            "mild": "count",
-                            "moderate": "count",
-                            "severe": "count",
-                            "dry_spell": "count",
+                            "mild": "weeks",
+                            "moderate": "weeks",
+                            "severe": "weeks",
+                            "dry_spell": "weeks",
                         },
                     },
                     {
@@ -1450,10 +1450,10 @@ class TehsilDataFilteringAndCompactTests(SimpleTestCase):
                         },
                         "annual_units": {
                             "time": "agricultural_year",
-                            "mild": "count",
-                            "moderate": "count",
-                            "severe": "count",
-                            "dry_spell": "count",
+                            "mild": "weeks",
+                            "moderate": "weeks",
+                            "severe": "weeks",
+                            "dry_spell": "weeks",
                         },
                     },
                 ]
@@ -1463,10 +1463,10 @@ class TehsilDataFilteringAndCompactTests(SimpleTestCase):
                     "uid": "id",
                     "area": "ha",
                     "time": "agricultural_year",
-                    "mild": "count",
-                    "moderate": "count",
-                    "severe": "count",
-                    "dry_spell": "count",
+                    "mild": "weeks",
+                    "moderate": "weeks",
+                    "severe": "weeks",
+                    "dry_spell": "weeks",
                 }
             },
         }

@@ -31,7 +31,6 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         include_deleted = options["include_deleted"]
-        overall_summary = {}
 
         for model_path in MODELS_TO_CHECK:
             app_label, model_name = model_path.split(".")
@@ -67,15 +66,10 @@ class Command(BaseCommand):
                 )
             )
 
-            model_result = []
             for row in duplicate_uuids:
                 dup_uuid = row["uuid"]
                 count = row["cnt"]
                 pks = list(qs.filter(uuid=dup_uuid).values_list(pk_field, flat=True))
-                model_result.append({"uuid": dup_uuid, "count": count, "pks": pks})
                 self.stdout.write(f"  uuid={dup_uuid}  count={count}  pks={pks}")
 
-            overall_summary[model.__name__] = model_result
-
         self.stdout.write(self.style.SUCCESS("\nDone."))
-        return overall_summary

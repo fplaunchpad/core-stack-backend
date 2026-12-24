@@ -1538,9 +1538,9 @@ def get_districts_with_community(request):
             )
 
         # Get districts with communities for the state
-        district_ids = Location.objects.filter(state=state_obj).values_list(
-            "district_id", flat=True
-        )
+        district_ids = Location.objects.filter(
+            state=state_obj, communities__isnull=False
+        ).values_list("district_id", flat=True)
         districts = District.objects.filter(pk__in=district_ids).order_by(
             "district_name"
         )
@@ -1665,9 +1665,9 @@ def get_tehsils_with_community(request):
             )
 
         # Get tehsils with communities for the district
-        block_ids = Location.objects.filter(district=district_obj).values_list(
-            "block_id", flat=True
-        )
+        block_ids = Location.objects.filter(
+            district=district_obj, communities__isnull=False
+        ).values_list("block_id", flat=True)
         blocks = Block.objects.filter(pk__in=block_ids).order_by("block_name")
 
         blocks_data = [{"id": block.pk, "name": block.block_name} for block in blocks]

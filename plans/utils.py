@@ -149,7 +149,7 @@ def modify_response_list_well(res, block, plan_id):
         result["status_re"] = result["__system"]["reviewState"]
         result["well_id"] = result["well_id"]
 
-        well_usage_section = result.get("Well_usage", {})
+        well_usage_section = result.get("Well_usage") or {}
         try:
             result["ben_settlement"] = result.get("beneficiary_settlement", "") or "NA"
             result["owner"] = result.get("select_one_owns", "") or "NA"
