@@ -320,7 +320,7 @@ def drought_chunk(
 
         intersection_area = HMZs.map(inner_intersection_area)
         region_index = ee.Number(
-            ee.Array(intersection_area.aggregate_array("area")).gt(0).argmax().get(0)
+            ee.Array(intersection_area.aggregate_array("area")).argmax().get(0)
         )
 
         mapping = ee.Dictionary(
