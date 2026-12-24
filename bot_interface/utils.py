@@ -1438,6 +1438,7 @@ def check_user_community_status_http(
             return False, {
                 "success": False,
                 "message": f"HTTP error: {response.status_code}",
+                "status_code": response.status_code,
             }
 
     except requests.exceptions.Timeout:
