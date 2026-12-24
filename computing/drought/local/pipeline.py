@@ -69,6 +69,13 @@ def now():
     return dt.datetime.now().isoformat(timespec="seconds")
 
 
+def forget_classes(region, seasons):
+    """These seasons have new inputs: the region has to classify them again and remake their MWS layers."""
+    for season in seasons:
+        region.get("seasons", {}).pop(str(season), None)
+        region.get("mws", {}).get("seasons", {}).pop(str(season), None)
+
+
 def run_rain(paths, seasons, workers):
     runnable = [s for s in seasons if stage_can_run(paths, "rain", s)]
     skipped = sorted(set(seasons) - set(runnable))
@@ -85,11 +92,8 @@ def run_rain(paths, seasons, workers):
         for season in runnable:
             if str(season) not in seasons_done or season in summaries:
                 seasons_done[str(season)] = {"finished_at": now(), **summaries.get(season, {})}
-        # New rainfall results: every region has to classify these seasons again.
         for region in status.get("regions", {}).values():
-            for season in summaries:
-                region.get("seasons", {}).pop(str(season), None)
-                region.get("mws", {}).get("seasons", {}).pop(str(season), None)
+            forget_classes(region, summaries)
 
     update_status(paths, record)
 
@@ -104,7 +108,9 @@ def run_cropland(paths, seasons, workers, region):
     written = cropland.run(paths, runnable, region, workers)
 
     def record(status):
-        part = status.setdefault("regions", {}).setdefault(paths.region_key, {}).setdefault("cropland", {})
+        region_status = status.setdefault("regions", {}).setdefault(paths.region_key, {})
+        forget_classes(region_status, written)
+        part = region_status.setdefault("cropland", {})
         part.setdefault("normal", {"finished_at": now(), "years": "2017-2024"})
         done = part.setdefault("seasons", {})
         for season in runnable:
@@ -125,7 +131,9 @@ def run_region_stage(name, module, paths, seasons, workers, region):
     written = module.run(paths, runnable, region, workers)
 
     def record(status):
-        done = status.setdefault("regions", {}).setdefault(paths.region_key, {}).setdefault(name, {}).setdefault("seasons", {})
+        region_status = status.setdefault("regions", {}).setdefault(paths.region_key, {})
+        forget_classes(region_status, written)
+        done = region_status.setdefault(name, {}).setdefault("seasons", {})
         for season in runnable:
             if season in written or str(season) not in done:
                 done[str(season)] = {"finished_at": now()}
