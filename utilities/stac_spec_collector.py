@@ -49,7 +49,10 @@ def collect_generated_stac_specs(
     block_collection = _read_json(os.path.join(block_dir, "collection.json"))
 
     requested_item_ids = []
-    if layer_type == "raster" and str(start_year).strip() and str(end_year).strip():
+    has_year_range = (
+        layer_type == "raster" and str(start_year).strip() and str(end_year).strip()
+    )
+    if has_year_range:
         requested_item_ids = [
             build_stac_item_id(state, district, block, layer_name, str(y))
             for y in range(int(start_year), int(end_year) + 1)
@@ -67,7 +70,8 @@ def collect_generated_stac_specs(
 
     item_prefix = build_stac_item_id(state, district, block, layer_name, "")
     discovered_item_ids = []
-    if os.path.isdir(block_dir):
+    # A raster layer has one item for each year, so a year range names them all.
+    if not has_year_range and os.path.isdir(block_dir):
         for entry in os.listdir(block_dir):
             if entry.startswith(item_prefix) and os.path.isdir(
                 os.path.join(block_dir, entry)

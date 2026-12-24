@@ -265,12 +265,22 @@ def _ensure_stac_for_sync_layer_ids(layer_ids):
         )
 
 
+def _has_all_stac_items(target, items):
+    """True if a raster layer has an item for each requested year, or if any
+    item exists for a target without a year range."""
+    start_year = str(target.get("start_year", "") or "").strip()
+    end_year = str(target.get("end_year", "") or "").strip()
+    if target["layer_type"] == "raster" and start_year and end_year:
+        return len(items) >= int(end_year) - int(start_year) + 1
+    return bool(items)
+
+
 def _ensure_stac_for_layer_targets(layer_targets):
     from computing.STAC_specs.stac_collection import generate_stac_collection_task
 
     for target in layer_targets:
         existing = collect_generated_stac_specs(**target)
-        if existing.get("items"):
+        if _has_all_stac_items(target, existing.get("items") or []):
             record_sync_stac_layer(
                 state=target["state"],
                 district=target["district"],
