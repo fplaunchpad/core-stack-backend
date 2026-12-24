@@ -63,8 +63,8 @@ class KMLFile(models.Model):
 
     def save(self, *args, **kwargs):
         """Override save to calculate file hash before saving"""
-        if not self.kml_hash and self.file:
-            # Calculate hash for new file
+        # A file that is not committed is a new upload.
+        if self.file and (not self.kml_hash or not self.file._committed):
             self.file.seek(0)
             file_hash = hashlib.md5()
             for chunk in self.file.chunks():
