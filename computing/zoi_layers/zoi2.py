@@ -70,8 +70,6 @@ def generate_zoi_ci(
         end_year=end_year,
         gee_account_id=gee_account_id,
     )
-    start_date = "2017-07-01"
-    end_date = "2025-06-30"
     description_zoi_ci = f"cropping_intensity_zoi_{asset_suffix}"
 
     asset_id_zoi_ci = (
