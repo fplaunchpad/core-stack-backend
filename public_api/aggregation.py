@@ -231,12 +231,9 @@ def _aggregate_series_values(values_with_weights, method):
         if weighted:
             total_w = sum(w for _, w in weighted)
             if total_w > 0:
-                return round(sum(n * w for n, w in weighted) / total_w, 2)
+                return sum(n * w for n, w in weighted) / total_w
     # Fallback arithmetic mean
-    return round(
-        sum(n for n, _ in nums_and_weights) / len(nums_and_weights),
-        2,
-    )
+    return sum(n for n, _ in nums_and_weights) / len(nums_and_weights)
 
 
 def aggregate_sheet_rows_to_tehsil(rows, sheet_units=None, uid_to_area=None):
