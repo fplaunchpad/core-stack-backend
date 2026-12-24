@@ -134,7 +134,9 @@ SELECT pl.*, 'C - Social, Economic and Ecological', 'mgnrega', 'settlement', s.s
        jsonb_build_object(
            'Settlement''s Name', s.settlement_name,
            'Total Households - applied - have NREGA job cards in previous y',
-               CASE WHEN s.nrega_job_card = 0 THEN NULL ELSE s.nrega_job_card END,
+               CASE WHEN s.nrega_job_applied <> 0 OR s.nrega_job_card <> 0
+                    THEN 'applied: ' || coalesce(nullif(s.nrega_job_applied, 0)::text, 'NA')
+                         || ', having: ' || coalesce(nullif(s.nrega_job_card, 0)::text, 'NA') END,
            'Total work days in previous year',
                CASE WHEN s.nrega_work_days = 0 THEN NULL ELSE s.nrega_work_days END,
            'Work demands made in previous year', nullif(s.nrega_past_work, ''),
