@@ -2339,7 +2339,7 @@ def get_mining_presence_data(state, district, block):
         for index, row in df_area.iterrows():
             uid = row["UID"]
             if uid in matched_uids:
-                area = row["sum_area_in_ha"]
+                area = row["area_in_ha"]
                 if pd.notna(area):
                     total_matched_area += float(area)
 
