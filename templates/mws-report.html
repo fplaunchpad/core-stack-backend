@@ -2315,7 +2315,7 @@
         </section>
         {% endif %}
 
-        {% if land_degrad or tree_degrad or tree_gain %}
+        {% if land_degrad or tree_degrad or tree_gain or restore_desc %}
         <section class="section">
             {% if land_degrad %}
             <h3>Cropping degradation</h3>
@@ -2409,7 +2409,10 @@
             <p class="legend-note">Note: The reduction in tree cover is computed using the IndiaSAT Land Use Land Cover
                 outputs. Transitions from tree cover to barren land, shrubs, human settlements (built-up) or farmland
                 are computed.</p>
+            {% endif %}
 
+            {% if restore_desc %}
+            <h3>Restoration and protection of tree cover</h3>
             <p>{{restore_desc}}</p>
             {% endif %}
 
