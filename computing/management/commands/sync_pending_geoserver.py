@@ -70,11 +70,35 @@ class Command(BaseCommand):
             "--schedule",
             type=int,
             metavar="MINUTES",
-            help="Register a Celery Beat task running every MINUTES, then exit.",
+            help=(
+                "Register a Celery Beat task running every MINUTES, then exit. The "
+                "task pushes the unsynced layers of all active tehsils, so filters "
+                "and --dry-run cannot be given."
+            ),
         )
 
     def handle(self, *args, **options):
         if options["schedule"]:
+            given = [
+                f"--{name.replace('_', '-')}"
+                for name in (
+                    "state",
+                    "district",
+                    "block",
+                    "layer_type",
+                    "gee_account_id",
+                    "force",
+                    "skip_boundaries",
+                    "with_stac",
+                    "swap_stac",
+                    "dry_run",
+                )
+                if options[name]
+            ]
+            if options["source"] != "all":
+                given.append("--source")
+            if given:
+                raise CommandError(f"--schedule cannot be combined with {', '.join(given)}.")
             self._schedule(options["schedule"])
             return
         if options["force"] and not (options["dry_run"] or options["yes"]):
