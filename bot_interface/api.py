@@ -154,6 +154,7 @@ def whatsapp_webhook(request):
     #         return Response({"status": message_status}, status=status.HTTP_200_OK)
 
     # If no statuses, use messages to get message ID and mark as read
+    message_id = None
     if "messages" in entry[0]["changes"][0]["value"]:
         message_id = entry[0]["changes"][0]["value"]["messages"][0]["id"]
         if message_id in processed_message_ids:
@@ -164,34 +165,39 @@ def whatsapp_webhook(request):
         mark_message_as_read(bot.id, message_id)
         Response({"success": True}, status=status.HTTP_200_OK)
 
-    print("Flating user data")
-    event = ""
-    # create event packet
-    factoryInterface = bot_interface.models.FactoryInterface()
-    print("Factory Interface created :", bot.app_type)
-    interface = factoryInterface.build_interface(app_type=bot.app_type)
+    try:
+        print("Flating user data")
+        event = ""
+        # create event packet
+        factoryInterface = bot_interface.models.FactoryInterface()
+        print("Factory Interface created :", bot.app_type)
+        interface = factoryInterface.build_interface(app_type=bot.app_type)
 
-    print("START TIME FOR CREATE EVENT PACKET= ", datetime.now())
+        print("START TIME FOR CREATE EVENT PACKET= ", datetime.now())
 
-    # Convert entry to JSON string as the create_event_packet expects a JSON string
-    entry_json = json.dumps(entry)
-    event_packet = interface.create_event_packet(
-        json_obj=entry_json, bot_id=bot.id, event=event
-    )
-    print("EVENT PACKET= ", event_packet)
+        # Convert entry to JSON string as the create_event_packet expects a JSON string
+        entry_json = json.dumps(entry)
+        event_packet = interface.create_event_packet(
+            json_obj=entry_json, bot_id=bot.id, event=event
+        )
+        print("EVENT PACKET= ", event_packet)
 
-    # if not request.data.get('contacts') and event_packet['type'] == 'button':
-    #     set_message_id = True
+        # if not request.data.get('contacts') and event_packet['type'] == 'button':
+        #     set_message_id = True
 
-    bot_interface.tasks.StartUserSession.apply_async(
-        kwargs={
-            "event_packet": event_packet,  # converted
-            "event": event,
-            "bot_id": bot.id,
-            "app_type": app_type,
-        },
-        queue="whatsapp",
-    )
+        bot_interface.tasks.StartUserSession.apply_async(
+            kwargs={
+                "event_packet": event_packet,  # converted
+                "event": event,
+                "bot_id": bot.id,
+                "app_type": app_type,
+            },
+            queue="whatsapp",
+        )
+    except Exception:
+        # WhatsApp delivers the message again after an error
+        processed_message_ids.discard(message_id)
+        raise
 
     print("END")
     # WhatsappUserSession.create_session(whatsapp_user, json_obj)
