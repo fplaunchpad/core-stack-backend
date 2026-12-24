@@ -233,7 +233,16 @@ def generate_lulc_v3_tehsil(
         )
 
     def process_conditions(
-        before, middle, after, zero_image, th1, th2, i, length, L1_asset_new
+        before,
+        middle,
+        after,
+        zero_image,
+        th1,
+        th2,
+        i,
+        length,
+        L1_asset_new,
+        skip_third_year=False,
     ):
 
         cond1 = (
@@ -342,7 +351,7 @@ def generate_lulc_v3_tehsil(
             )
         )
 
-        if i != 2:
+        if not (skip_third_year and i == 2):
             middle = middle.where(cond1, 12)
             middle = middle.where(cond2, 7)
             middle = middle.where(cond3, 6)
@@ -389,7 +398,16 @@ def generate_lulc_v3_tehsil(
         after = l1_asset_new[i + 1]
 
         updated_images = process_conditions(
-            before, middle, after, zero_image, 2, length - 4, i, length, l1_asset_new
+            before,
+            middle,
+            after,
+            zero_image,
+            2,
+            length - 4,
+            i,
+            length,
+            l1_asset_new,
+            skip_third_year=True,
         )
 
         l1_asset_new[i - 1] = updated_images["before"]
