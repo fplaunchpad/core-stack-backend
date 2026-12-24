@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Mapping
 
 import geopandas as gpd
+import numpy as np
 import pandas as pd
 from django.conf import settings
 from scipy.spatial import cKDTree
@@ -67,7 +68,7 @@ from utilities.pipelines import api_request_payload
 
 CONFIG_PATH = Path(__file__).with_name("facilities_pipeline.yaml")
 ALGORITHM = "local-facilities-live-proximity"
-ALGORITHM_VERSION = "2.1"
+ALGORITHM_VERSION = "2.2"
 SOURCE_DEFAULTS = {
     "admin_gpkg": ADMIN_BOUNDARY_GPKG,
     "facilities_gpkg": FACILITIES_GPKG,
@@ -321,28 +322,65 @@ def _haversine_km(lat1, lon1, lat2, lon2, radius_km: float) -> float:
     return 2 * radius_km * math.asin(math.sqrt(a))
 
 
+def _unit_vectors(latitudes, longitudes) -> np.ndarray:
+    """Points on the unit sphere. Their straight-line order is the great-circle order."""
+
+    lat = np.radians(np.asarray(latitudes, dtype=float))
+    lon = np.radians(np.asarray(longitudes, dtype=float))
+    return np.column_stack(
+        (np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat))
+    )
+
+
+def _query_nearest(candidates: pd.DataFrame, village_points: pd.DataFrame):
+    """Angle in radians to the nearest candidate of each village, and its position."""
+
+    tree = cKDTree(_unit_vectors(candidates["latitude"], candidates["longitude"]))
+    chords, indexes = tree.query(
+        _unit_vectors(village_points["_village_lat"], village_points["_village_lon"]),
+        k=1,
+    )
+    return 2 * np.arcsin(chords / 2), indexes
+
+
+def _classes_settled_by_base(
+    base: pd.DataFrame, village_points: pd.DataFrame, margin_degrees: float
+) -> set[str]:
+    """Classes whose nearest facility to every village is certain to be in the base
+    box, because it is closer than the edge of the box can be."""
+
+    if base.empty or village_points.empty:
+        return set()
+    max_lat = math.radians(village_points["_village_lat"].abs().max())
+    margin = math.asin(math.cos(max_lat) * math.sin(math.radians(margin_degrees)))
+    return {
+        str(class_l3)
+        for class_l3, candidates in base.groupby("class_l3_facility_class")
+        if _query_nearest(candidates, village_points)[0].max() <= margin
+    }
+
+
 def _candidate_pool(
     config: Mapping[str, Any],
     bbox: tuple[float, float, float, float],
     taxonomy: pd.DataFrame,
+    village_points: pd.DataFrame,
 ) -> tuple[gpd.GeoDataFrame, dict[str, Any]]:
     search = config["search"]
     base = _read_facilities_bbox(
         config, bbox, expansion_degrees=float(search["base_expansion_degrees"])
     )
     required = taxonomy["class_l3_facility_class"].dropna().astype(str).tolist()
-    covered = (
-        set(base["class_l3_facility_class"].dropna().astype(str))
-        if not base.empty
-        else set()
+    settled = _classes_settled_by_base(
+        base, village_points, float(search["base_expansion_degrees"])
     )
-    missing = [value for value in required if value not in covered]
+    unsettled = [value for value in required if value not in settled]
     supplemental = gpd.GeoDataFrame(pd.DataFrame(), geometry=[], crs="EPSG:4326")
-    if missing:
+    if unsettled:
         supplemental = _read_facilities_bbox(
             config,
             bbox,
-            class_l3_values=missing,
+            class_l3_values=unsettled,
             expansion_degrees=float(search["supplemental_expansion_degrees"]),
         )
     frames = [
@@ -387,7 +425,6 @@ def _nearest(
             pd.DataFrame(),
         )
     nearest_rows: list[dict[str, Any]] = []
-    point_xy = village_points[["_village_lon", "_village_lat"]].to_numpy()
     for tax in taxonomy.itertuples(index=False):
         class_l3 = str(tax.class_l3_facility_class)
         candidates = pool[pool["class_l3_facility_class"] == class_l3].reset_index(
@@ -395,8 +432,7 @@ def _nearest(
         )
         if candidates.empty:
             continue
-        tree = cKDTree(candidates[["longitude", "latitude"]].to_numpy())
-        distances, indexes = tree.query(point_xy, k=1)
+        _, indexes = _query_nearest(candidates, village_points)
         for village_idx, candidate_idx in enumerate(indexes):
             village = village_points.iloc[village_idx]
             facility = candidates.iloc[int(candidate_idx)]
@@ -1090,7 +1126,9 @@ def run_facilities_pipeline(
     timings["read_inventory_seconds"] = round(time.perf_counter() - t0, 3)
 
     t0 = time.perf_counter()
-    pool, pool_metadata = _candidate_pool(config, bounds, taxonomy)
+    pool, pool_metadata = _candidate_pool(
+        config, bounds, taxonomy, village_points
+    )
     nearest, village_service = _nearest(
         pool,
         village_points,
