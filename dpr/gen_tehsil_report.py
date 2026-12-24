@@ -1999,7 +1999,7 @@ def get_agri_low_yield_data(state, district, block):
         # Define weights for each indicator
         indicator_weights = {
             "indicator1": 0.5,  # Farm to barren/scrub land > 30 ha
-            "indicator2": 0.5,  # Total crop intensity change > 30 ha
+            "indicator2": 0.5,  # Fall in crop intensity > 30 ha
         }
 
         # Indicator 1: Farm to barren/scrub land > 30 ha
@@ -2017,14 +2017,20 @@ def get_agri_low_yield_data(state, district, block):
                 if total_sum > 30:
                     indicator1_uids.add(uid)
 
-        # Indicator 2: Total crop intensity change > 30 ha
+        # Indicator 2: Fall in crop intensity > 30 ha
         indicator2_uids = set()
 
         for index, row in df_cropIntensity.iterrows():
             uid = row["UID"]
-            value = row["total_change_crop_intensity_area_in_ha"]
+            lost = row[
+                [
+                    "double_to_single_area_in_ha",
+                    "triple_to_single_area_in_ha",
+                    "triple_to_double_area_in_ha",
+                ]
+            ]
 
-            if pd.notna(value) and float(value) > 30:
+            if lost.notna().all() and lost.sum() > 30:
                 indicator2_uids.add(uid)
 
         # Calculate intensity for each MWS

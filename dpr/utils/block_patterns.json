@@ -68,8 +68,8 @@
                 },
                 {
                     "sheet_name" : "change_detection_cropintensity",
-                    "type" : 2,
-                    "column" : "total_change_crop_intensity_area_in_ha",
+                    "type" : 5,
+                    "column" : ["double_to_single_area_in_ha","triple_to_single_area_in_ha","triple_to_double_area_in_ha"],
                     "comparison" : 30,
                     "comp_type" : 3                
                 }
