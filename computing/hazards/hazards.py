@@ -37,7 +37,7 @@ def generate_spei_pipeline(
 ):
     ee_initialize(gee_account_id)
     if aez is None:
-        for aez in range(20):
+        for aez in range(1, 21):
             compute_spei(aez, end_year, overwrite, start_year)
         for spei_type in [1, 3, 12]:
             merge_SPEI_rasters(spei_type)
