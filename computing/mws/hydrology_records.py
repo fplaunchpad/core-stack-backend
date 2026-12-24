@@ -116,14 +116,28 @@ def lulc_path_for_year(year, lulc_dir=None, lulc_version=None):
     return lulc_dir / f"lulc_{lulc_version or LULC_VERSION}_{year}_{year + 1}.tif"
 
 
+def _sample_checksum(path, blocks=32, block_size=65536):
+    """Checksum of blocks spread evenly over the file: quick for a raster of many GB. A change
+    that falls between the blocks and keeps the size is not seen."""
+    size = Path(path).stat().st_size
+    last_start = max(size - block_size, 0)
+    checksum = hashlib.sha1()
+    with open(path, "rb") as file:
+        for start in sorted({last_start * i // (blocks - 1) for i in range(blocks)}):
+            file.seek(start)
+            checksum.update(file.read(block_size))
+    return checksum.hexdigest()[:16]
+
+
 def file_identity(path):
-    """Name and size: survives copying to another machine, changes when the file is remade."""
+    """Name, size and checksum of a sample of the contents: survives copying to another machine,
+    changes when the file is remade."""
     path = Path(path)
-    return {"file": path.name, "size": path.stat().st_size}
+    return {"file": path.name, "size": path.stat().st_size, "checksum": _sample_checksum(path)}
 
 
 def lulc_identity(path, year, lulc_version=None):
-    """LULC version, name and size, plus status (final/provisional) and write time when the
+    """LULC version, name, size and checksum, plus status (final/provisional) and write time when the
     temporal-correction manifest next to the file lists it."""
     path = Path(path)
     identity = {"version": lulc_version or LULC_VERSION, **file_identity(path)}
@@ -299,6 +313,8 @@ def check_runoff_record(year_dir, year, *, lulc_path=None, slope_path=RUNOFF_SLO
         current["soil"] = file_identity(soil_path)
     for name, identity in current.items():
         recorded = record.get(name) or {}
+        if "checksum" not in recorded:  # a record that has only the name and size
+            identity.pop("checksum")
         if recorded != identity:
             problems.append(f"{name} was {_describe(recorded)}, now {_describe(identity)}")
 
