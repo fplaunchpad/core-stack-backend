@@ -29,9 +29,22 @@ def generate_terrain_clusters(self, state, district, block, gee_account_id):
     )
 
     asset_id = get_gee_asset_path(state, district, block) + asset_name
-    layer_id = None
     if not is_gee_asset_exists(asset_id):
-        layer_id = compute_on_gee(state, district, block, asset_id, asset_name)
+        compute_on_gee(state, district, block, asset_id, asset_name)
+
+    layer_id = None
+    if is_gee_asset_exists(asset_id):
+        layer_id = save_layer_info_to_db(
+            state,
+            district,
+            block,
+            layer_name=f"{valid_gee_text(district.lower())}_{valid_gee_text(block.lower())}_cluster",
+            asset_id=asset_id,
+            dataset_name="Terrain Vector",
+            algorithm="FABDEM",
+            algorithm_version="2.0",
+        )
+        make_asset_public(asset_id)
 
     layer_at_geoserver = sync_to_geoserver(state, district, block, asset_id, layer_id)
     return layer_at_geoserver
@@ -366,21 +379,6 @@ def compute_on_gee(state, district, block, asset_id, asset_name):
     # Export an ee.FeatureCollection as an Earth Engine asset.
     task = export_vector_asset_to_gee(fc, asset_name, asset_id)
     check_task_status([task])
-
-    layer_id = None
-    if is_gee_asset_exists(asset_id):
-        layer_id = save_layer_info_to_db(
-            state,
-            district,
-            block,
-            layer_name=f"{valid_gee_text(district.lower())}_{valid_gee_text(block.lower())}_cluster",
-            asset_id=asset_id,
-            dataset_name="Terrain Vector",
-            algorithm="FABDEM",
-            algorithm_version="2.0",
-        )
-        make_asset_public(asset_id)
-    return layer_id
 
 
 def sync_to_geoserver(state, district, block, asset_id, layer_id):
