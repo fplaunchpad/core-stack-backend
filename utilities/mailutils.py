@@ -33,6 +33,7 @@ def send_email(
 ):
     """
     Send email via SMTP (supports HTML + plain text + attachments).
+    A failure is logged and raised.
 
     Args:
         subject (str): Email subject
@@ -84,7 +85,10 @@ def send_email(
 
     except socket.error as e:
         logger.error(f"Socket error: {e}")
+        raise
     except ssl.SSLError as e:
         logger.error(f"SSL error: {e}")
+        raise
     except Exception as e:
         logger.error(f"Failed to send email: {e}")
+        raise
