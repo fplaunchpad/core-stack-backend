@@ -75,7 +75,14 @@ def sync_fc_to_gee(fc, description, asset_id):
 
 # inspired from https://github.com/core-stack-org/core-stack-backend-onprem/blob/latest_common_download/compute/layers/utils.py
 def export_gdf_to_gee_in_chunks(
-    gdf, output_suffix, ee_assets_prefix, description, state, district, block
+    gdf,
+    output_suffix,
+    ee_assets_prefix,
+    description,
+    state,
+    district,
+    block,
+    gee_account_id="default",
 ):
     df_size = gdf.shape[0]
     chunk_size = 1000
@@ -106,7 +113,7 @@ def export_gdf_to_gee_in_chunks(
 
         final_asset = ee.FeatureCollection(assets).flatten()
 
-        ee_initialize()
+        ee_initialize(gee_account_id)
         asset_id = (
             get_gee_asset_path(state, district, block, ee_assets_prefix) + output_suffix
         )
@@ -128,12 +135,14 @@ def merge_swb_ponds(
     ee_assets_prefix=GEE_ASSET_PATH,
     output_suffix="_merged_swb_ponds",
     target_crs=CRS_4326,
+    gee_account_id=None,
 ):
     """
     module to merge swb and ponds layer
     """
     # ee.Initialize()
-    ee_initialize()
+    gee_account_id = gee_account_id or "default"
+    ee_initialize(gee_account_id)
 
     state = state.lower()
     district = district.lower()
@@ -393,6 +402,7 @@ def merge_swb_ponds(
         state=state,
         district=district,
         block=block,
+        gee_account_id=gee_account_id,
     )
 
 
