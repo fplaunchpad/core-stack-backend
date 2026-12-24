@@ -1,4 +1,5 @@
 import ee
+from computing.et_downscale.gpp import _mask_landsat_l2_sr
 from computing.et_downscale.helper import (
     build_classifier,
     crop_year_start_date,
@@ -162,8 +163,8 @@ def calc_landsat_indices(img: ee.Image) -> ee.Image:
 def predict_daily_et(
     ls_img: ee.Image, region: ee.Geometry, classifier: ee.Classifier
 ) -> ee.Image:
-    """Predict ET for one Landsat observation, or return an empty ET band."""
-    idx = calc_landsat_indices(ls_img)
+    """Predict ET for the clear pixels of one Landsat observation."""
+    idx = calc_landsat_indices(_mask_landsat_l2_sr(ls_img))
     gldas = (
         ee.ImageCollection(GLDAS_COLLECTION)
         .filterBounds(region)
