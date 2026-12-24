@@ -778,7 +778,9 @@ def _has_timeseries_keys(payload):
 
 
 def _decode_fortnight_series(value):
-    """Decode a {date: value} timeseries from dict/JSON-string payloads."""
+    """Decode a {date: value} timeseries from dict, JSON-string or time/values payloads."""
+    if isinstance(value, dict) and set(value) == {"time", "values"}:
+        return dict(zip(value["time"], value["values"]))
     decoded = _safe_json_dict(value) if not isinstance(value, dict) else value
     if not isinstance(decoded, dict):
         return None
@@ -983,7 +985,7 @@ def annual_structure_from_dict(item):
 
     annual = {"time": periods}
     annual_units = {"time": "agricultural_year"}
-    fortnight = {"time": []}
+    fortnight_series = {}
     fortnight_units = {"time": "iso8601", "time_step": "14_days"}
 
     for metric in metric_names:
@@ -995,17 +997,14 @@ def annual_structure_from_dict(item):
             series is not None or raw is None
             for series, raw in zip(decoded_series, values)
         ):
-            flat_points = []
-            for series in decoded_series:
-                if not series:
-                    continue
-                for date_key, metric_value in series.items():
-                    flat_points.append((date_key, metric_value))
-            flat_points.sort(key=lambda x: x[0])
-
-            fortnight["time"].extend([point[0] for point in flat_points])
-            fortnight[metric] = [point[1] for point in flat_points]
-            fortnight_units[metric] = metric_units.get(metric) or _infer_unit(metric)
+            fortnight_series[metric] = {
+                date_key: metric_value
+                for series in decoded_series
+                for date_key, metric_value in (series or {}).items()
+            }
+            fortnight_units[metric] = metric_units.pop(metric, None) or _infer_unit(metric)
+            metric_units.pop(f"{metric}.time", None)
+            metric_units.pop(f"{metric}.values", None)
             continue
 
         annual[metric] = values
@@ -1029,8 +1028,15 @@ def annual_structure_from_dict(item):
         "annual": annual,
         "annual_units": annual_units,
     }
-    if len(fortnight["time"]) > 0:
-        response["fortnight"] = fortnight
+    fortnight_time = sorted({day for series in fortnight_series.values() for day in series})
+    if fortnight_time:
+        response["fortnight"] = {
+            "time": fortnight_time,
+            **{
+                metric: [series.get(day) for day in fortnight_time]
+                for metric, series in fortnight_series.items()
+            },
+        }
         response["fortnight_units"] = fortnight_units
 
     return _finalize_openmeteo_block(response)

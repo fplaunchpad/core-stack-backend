@@ -164,6 +164,29 @@ class WaterbodyStructureTests(SimpleTestCase):
         self.assertEqual(units["zoi_area"], "ha")
         self.assertEqual(units["MWS_UID"], "id")
 
+    def test_dated_zoi_series_share_one_fortnight_axis(self):
+        inner = waterbody_structure_from_dict(
+            {
+                "UID": UID,
+                "area_17-18": 1.2,
+                "zoi_properties": {
+                    "NDVI_2017": '{"2017-07-01": 0.31, "2017-07-15": 0.42}',
+                    "NDVI_2018": '{"2018-07-01": 0.33}',
+                    "NDMI_2017": '{"2017-07-01": 0.1}',
+                },
+            }
+        )
+        self.assertEqual(
+            inner["fortnight"],
+            {
+                "time": ["2017-07-01", "2017-07-15", "2018-07-01"],
+                "ndmi": [0.1, None, None],
+                "ndvi": [0.31, 0.42, 0.33],
+            },
+        )
+        self.assertEqual(inner["fortnight_units"]["ndvi"], "index")
+        self.assertNotIn("ndvi", inner["annual"])
+
     def test_waterbody_geometries_named_urls(self):
         self.assertEqual(
             reverse("get-waterbody-geometries"), "/api/v1/get_waterbody_geometries/"
