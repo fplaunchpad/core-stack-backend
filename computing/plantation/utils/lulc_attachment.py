@@ -149,6 +149,7 @@ def process_lulc_by_feature(feature, annual_lulc, year, label):
     lulc_histogram = annual_lulc.reduceRegion(
         reducer=ee.Reducer.frequencyHistogram(),
         geometry=feature.geometry(),
+        crs="EPSG:6933",  # equal-area, every pixel is 100 square meters
         scale=10,  # 10-meter resolution
         bestEffort=True,  # Helps with processing large or complex geometries
     )
