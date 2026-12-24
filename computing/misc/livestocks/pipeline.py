@@ -53,7 +53,7 @@ from utilities.pipelines import api_request_payload
 
 CONFIG_PATH = Path(__file__).with_name("livestocks_pipeline.yaml")
 ALGORITHM = "local-livestock-csv-admin-join"
-ALGORITHM_VERSION = "2.1"
+ALGORITHM_VERSION = "2.2"
 SOURCE_DEFAULTS = {
     "admin_gpkg": ADMIN_BOUNDARY_GPKG,
     "csv": LIVESTOCK_CENSUS_20_CSV,
@@ -129,6 +129,12 @@ def _schema(config: Mapping[str, Any]) -> dict[str, Any]:
     return load_config(_repo_path(path)) if path else {}
 
 
+def _sum_counts(frame: pd.DataFrame, columns: list[str]) -> pd.Series:
+    """Add up the counts of each row. A row without any count is null."""
+
+    return frame[columns].apply(pd.to_numeric, errors="coerce").sum(axis=1, min_count=1)
+
+
 def _derive_livestock_metrics(
     frame: pd.DataFrame, schema: Mapping[str, Any]
 ) -> pd.DataFrame:
@@ -139,16 +145,11 @@ def _derive_livestock_metrics(
             female = fields.get("female")
             total = fields.get("total")
             if male in derived.columns and female in derived.columns and total:
-                derived[total] = pd.to_numeric(derived[male], errors="coerce").fillna(
-                    0
-                ) + pd.to_numeric(derived[female], errors="coerce").fillna(0)
+                derived[total] = _sum_counts(derived, [male, female])
     for metric, spec in schema.get("derived_metrics", {}).items():
         sources = spec.get("sources", [])
         if sources and all(source in derived.columns for source in sources):
-            derived[metric] = sum(
-                pd.to_numeric(derived[source], errors="coerce").fillna(0)
-                for source in sources
-            )
+            derived[metric] = _sum_counts(derived, sources)
     return derived
 
 
