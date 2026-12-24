@@ -127,6 +127,10 @@ def generate_ltp_stp_local(self, start_year, end_year, scale=25):
             )
             lulc_sources = [rasterio.open(lulc_path) for lulc_path in lulc_paths]
 
+            # The merge reads every raster in this folder, so start with it empty
+            for old_tiff in glob(os.path.join(output_dir, "*.tif")):
+                os.remove(old_tiff)
+
             # Generate LTP/STP rasters for each district in the ACZ
             generate_district_tiff(
                 acronym,
