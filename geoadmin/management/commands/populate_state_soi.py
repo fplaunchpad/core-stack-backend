@@ -62,7 +62,9 @@ class Command(BaseCommand):
                     continue
 
                 state_obj, created = StateSOI.objects.get_or_create(
-                    state_name=state_name, defaults={"active_status": active_status}
+                    state_name=state_name,
+                    # populate_district_soi looks up the states by this id
+                    defaults={"id": item.get("pk"), "active_status": active_status},
                 )
 
                 if created:
