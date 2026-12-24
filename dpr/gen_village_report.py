@@ -596,6 +596,8 @@ def get_block_development_data(state, district, block, df=None, df_facilities=No
     """
     Returns the 10-element spider chart scores for the whole block (Tehsil average)
     by calling each section function per village and averaging composite_scores.
+    Villages without a score for a section are left out of its average. A section
+    without any score is None.
     """
     try:
         if df is None or df_facilities is None or df_nrega is None:
@@ -655,11 +657,12 @@ def get_block_development_data(state, district, block, df=None, df_facilities=No
             ]
 
             for i, score in enumerate(per_village):
-                section_scores[i].append(score)
+                if pd.notna(score):
+                    section_scores[i].append(score)
 
         # Average each section across all villages
         return [
-            round(sum(s) / len(s), 4) if s else 0.33
+            round(sum(s) / len(s), 4) if s else None
             for s in section_scores
         ]
 
