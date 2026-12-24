@@ -6,6 +6,7 @@ from django.http import FileResponse, HttpResponse, JsonResponse
 from rest_framework.renderers import JSONRenderer
 from rest_framework.response import Response
 from rest_framework import status
+from computing.models import Layer
 from utilities.gee_utils import (
     valid_gee_text,
 )
@@ -187,6 +188,25 @@ def _mongo_mws_v2_key(state_norm, district_l, tehsil_l, mws_id):
     }
 
 
+def _is_older_than_fortnight_layer(saved_at, district_l, tehsil_l):
+    """
+    True when the fortnight hydrology layer was saved or pushed after
+    ``saved_at``, which is a naive UTC time as returned by pymongo.
+    """
+    layer_updated_at = (
+        Layer.objects.filter(
+            dataset__name="Hydrology",
+            layer_name=f"deltaG_fortnight_{district_l}_{tehsil_l}",
+        )
+        .order_by("-updated_at")
+        .values_list("updated_at", flat=True)
+        .first()
+    )
+    if layer_updated_at is None:
+        return False
+    return saved_at is None or saved_at.replace(tzinfo=timezone.utc) < layer_updated_at
+
+
 def _load_mws_v2_from_mongo(state_norm, district_l, tehsil_l, mws_id):
     client, collection = _get_mongo_collection_public_api_v2()
     if collection is None:
@@ -194,9 +214,13 @@ def _load_mws_v2_from_mongo(state_norm, district_l, tehsil_l, mws_id):
     try:
         doc = collection.find_one(
             _mongo_mws_v2_key(state_norm, district_l, tehsil_l, mws_id),
-            {"_id": 0, "payload": 1},
+            {"_id": 0, "payload": 1, "updated_at": 1},
         )
-        return doc.get("payload") if doc else None
+        if not doc or _is_older_than_fortnight_layer(
+            doc.get("updated_at"), district_l, tehsil_l
+        ):
+            return None
+        return doc.get("payload")
     except Exception as exc:
         print(f"Public API v2 Mongo read failed: {exc}")
         return None
