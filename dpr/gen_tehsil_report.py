@@ -237,7 +237,8 @@ def get_tehsil_data(state, district, block):
             location=f"{district}_{block}"
         ).first()
 
-        if block_detail:
+        # Overpass answers a query that timed out with a remark and status 200
+        if block_detail and "remark" not in (block_detail.overpass_response or {}):
             logger.info(f"Using cached response for location: {district}_{block}")
             response = block_detail.overpass_response
         else:
@@ -249,10 +250,20 @@ def get_tehsil_data(state, district, block):
                 response = requests.get(OVERPASS_URL, params={"data": overpass_query})
                 response = response.json()
 
-                block_detail = Overpass_Block_Details.objects.create(
-                    location=f"{district}_{block}", overpass_response=response
-                )
-                logger.info(f"Response saved to DB for location: {district}_{block}")
+                if "remark" in response:
+                    logger.error(
+                        f"Overpass API error for {district}_{block}: {response['remark']}"
+                    )
+                else:
+                    Overpass_Block_Details.objects.filter(
+                        location=f"{district}_{block}"
+                    ).delete()
+                    block_detail = Overpass_Block_Details.objects.create(
+                        location=f"{district}_{block}", overpass_response=response
+                    )
+                    logger.info(
+                        f"Response saved to DB for location: {district}_{block}"
+                    )
 
             except Exception as e:
                 logger.info("Not able to fetch the Overpass API Info", e)
