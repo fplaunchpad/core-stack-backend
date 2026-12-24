@@ -63,6 +63,11 @@ def _waterbody_asset(folder, name):
     )
 
 
+def _wait_for_export(task, asset_id):
+    if not wait_for_task_completion(task):
+        raise RuntimeError(f"Earth Engine export did not complete: {asset_id}")
+
+
 def _layer_exists(asset_id, label):
     if is_gee_asset_exists(asset_id):
         logger.info("%s already exists, skipping export: %s", label, asset_id)
@@ -782,7 +787,7 @@ def Generate_lulc_mws(
             )
             filter_mws_task.start()
             logger.info("MWS task started for given lat long")
-            wait_for_task_completion(filter_mws_task)
+            _wait_for_export(filter_mws_task, mws_asset_id)
             logger.info("MWS task completed")
 
         logger.info(f"is lulc required: {is_lulc_required}")
@@ -800,7 +805,7 @@ def Generate_lulc_mws(
             logger.info("luc Task finished for lulc")
     except Exception as e:
         logger.error(f"Error in Generating Lulc and mws layer: {str(e)}")
-        return
+        raise
     Generate_water_balance_indicator(
         mws_asset_id,
         proj_id=proj_obj.id,
@@ -818,8 +823,9 @@ def Generate_lulc_mws(
     mws_layer_id = _waterbody_asset(
         asset_folder, f"waterbodies_mws_{asset_suffix}".lower()
     )
+    mws_layer = None
     if not _layer_exists(mws_layer_id, "MWS layer"):
-        BuildMWSLayer(
+        mws_layer = BuildMWSLayer(
             gee_account_id=gee_account_id,
             proj_id=proj_obj.id,
             app_type="WATERBODY",
@@ -844,6 +850,8 @@ def Generate_lulc_mws(
             start_date=start_date,
             end_date=end_date,
         )
+    if mws_layer and mws_layer["status"] == "FAILED":
+        raise RuntimeError(f"MWS layer was not generated: {mws_layer['message']}")
 
 
 @shared_task()
@@ -1121,7 +1129,7 @@ def BuildDesiltingLayer(
         assetId=asset_id_desilt,
     )
     point_tasks.start()
-    wait_for_task_completion(point_tasks)
+    _wait_for_export(point_tasks, asset_id_desilt)
 
 
 def BuildMWSLayer(
@@ -1364,7 +1372,7 @@ def BuildMWSLayer(
         logger.info("Started export task %s -> %s", task.id, asset_id_wb_mws)
 
         # Wait for completion (uses your helper)
-        wait_for_task_completion(task)
+        _wait_for_export(task, asset_id_wb_mws)
 
         # After export, optionally refresh or get info
         try:
@@ -1502,7 +1510,7 @@ def BuildWaterBodyLayer(
             assetId=matched_asset_id,
         )
         export_matched.start()
-        wait_for_task_completion(export_matched)
+        _wait_for_export(export_matched, matched_asset_id)
     else:
         logger.warning(
             "No matched desilting polygons for project %s; skipping matched export.",
