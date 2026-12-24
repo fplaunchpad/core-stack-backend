@@ -25,7 +25,7 @@ category2keyword = {
                                      ],
 
 
-    'Plantation': ['plantation', 'palantation', 'plantaion', 'वृक्षारोपण', 'वक्षारोपण', 'briksha', 'vriksharopan', 'brixaropan', 'brakharopn', 'वृक्षा',  'tree',
+    'Plantation': ['plantation', 'palantation', 'plantaion', 'वृक्षारोपण', 'वक्षारोपण', 'briksha', 'vriksharopan', 'brixaropan', 'brakharopn', 'वृक्षा',  'tree-street',
                    'forestry', 'nursery', 'forest', 'grass', 'farm forestri',
                    'afforestation', 'farm forestry', 'silvipasture', 'shelter belt', 'horticulture', 'sericulture'],
     
