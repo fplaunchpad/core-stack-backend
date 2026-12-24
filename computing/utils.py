@@ -14,6 +14,7 @@ import geopandas as gpd
 import requests
 from django.conf import settings
 from django.core.mail import EmailMessage
+from django.db.models import Q
 from shapely.geometry import shape
 from shapely.validation import explain_validity
 
@@ -729,6 +730,11 @@ def get_existing_end_year(dataset_name, layer_name):
 
 
 def get_layer_object(state, district, block, layer_name, dataset_name):
+    """
+    Newest row written by the GEE pipeline. Its misc holds the end year or date
+    of the GEE asset. The local pipeline can write rows with the same name and
+    dataset, which say nothing about the asset.
+    """
     state_obj = StateSOI.objects.get(state_name__iexact=state)
     district_obj = DistrictSOI.objects.get(
         district_name__iexact=district, state=state_obj
@@ -741,6 +747,11 @@ def get_layer_object(state, district, block, layer_name, dataset_name):
             block=block_obj,
             layer_name=layer_name,
             dataset__name=dataset_name,
+        )
+        # Rows without the key match only the isnull part.
+        .filter(
+            ~Q(misc__is_generated_locally=True)
+            | Q(misc__is_generated_locally__isnull=True)
         )
         .order_by("-layer_version")
         .first()
