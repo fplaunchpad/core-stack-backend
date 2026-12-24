@@ -43,6 +43,7 @@ _CACHE_LOCK = threading.Lock()
 _DIMENSION_RE = re.compile(
     r'<dimension\s+ref="([A-Z]+)(\d+)(?::([A-Z]+)(\d+))?"', re.IGNORECASE
 )
+_FILLED_CELL_RE = re.compile(rb"<[vt]\b[^>]*>[^<]")
 _XML_MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 _XML_REL_NS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 
@@ -94,10 +95,36 @@ def _file_cache_key(path):
         return None
 
 
+def rows_are_blank(rows):
+    """
+    True if there are rows and none has a value besides the watershed ID.
+    The stats writer adds such sheets for layers that are not available.
+    """
+    has_rows = False
+    for row in rows:
+        values = row.values() if isinstance(row, dict) else row
+        if sum(value not in (None, "") for value in values) > 1:
+            return False
+        has_rows = True
+    return has_rows
+
+
+def _iter_xlsx_rows(sheet_file):
+    """Yield the filled cells of each row below the header of a sheet XML."""
+    rest = b""
+    is_header = True
+    while chunk := sheet_file.read(65536):
+        *rows, rest = (rest + chunk).split(b"</row>")
+        for row in rows:
+            if not is_header:
+                yield _FILLED_CELL_RE.findall(row)
+            is_header = False
+
+
 def _inspect_xlsx_metadata(xlsx_path):
     """
-    Read sheet names and row counts directly from an ``.xlsx`` ZIP archive
-    without parsing cell values.
+    Read sheet names and row counts directly from an ``.xlsx`` ZIP archive.
+    Cells are read only up to the first row that has data.
 
     Returns ``(frozenset_of_available_canonical_sheets, mws_count_or_None)``.
     """
@@ -151,8 +178,10 @@ def _inspect_xlsx_metadata(xlsx_path):
                     continue
 
                 if end_row is not None and end_row >= 2:
-                    available_sheets.add(canon)
                     sheet_row_counts[canon] = end_row - 1
+                    with zf.open(target) as sf:
+                        if not rows_are_blank(_iter_xlsx_rows(sf)):
+                            available_sheets.add(canon)
     except (OSError, zipfile.BadZipFile, ET.ParseError, ValueError):
         return frozenset(), None
 
@@ -187,7 +216,7 @@ def _inspect_json_workbook_metadata(json_path):
             data = json.load(f)
         if isinstance(data, dict):
             for key, rows in data.items():
-                if isinstance(rows, list) and len(rows) > 0:
+                if isinstance(rows, list) and rows and not rows_are_blank(rows):
                     available_sheets.add(canonical_tehsil_data_token(key))
                 elif isinstance(rows, dict) and rows:
                     available_sheets.add(canonical_tehsil_data_token(key))
