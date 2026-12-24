@@ -271,6 +271,8 @@ class LocalFileMetadataReader:
         "INTEGER": "int64",
         "INT": "int64",
         "BIGINT": "int64",
+        "MEDIUMINT": "int64",
+        "TINYINT": "int64",
         "SMALLINT": "int64",
         "REAL": "float64",
         "DOUBLE": "float64",
