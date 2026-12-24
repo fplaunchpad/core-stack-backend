@@ -47,6 +47,8 @@ def merge_drought_layers_chunks(
         )
         if is_gee_asset_exists(src_asset_id):
             assets.append(ee.FeatureCollection(src_asset_id))
+        elif start < size:
+            raise RuntimeError(f"Drought chunk {src_asset_id} was not generated")
 
     asset = ee.FeatureCollection(assets).flatten()
     task_id = export_vector_asset_to_gee(asset, dst_filename, asset_id)
