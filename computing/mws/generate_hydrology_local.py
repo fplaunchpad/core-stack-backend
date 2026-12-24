@@ -2680,6 +2680,23 @@ def _read_base_layer_rows(
     return base_frame, copy_columns
 
 
+def _accumulate_g(result_gdf, period_columns):
+    """Set G to the running sum of DeltaG over all periods, for each watershed.
+
+    A base layer covers one year, and its G starts from 0 in that year.
+    """
+    totals = [0.0] * len(result_gdf)
+    for column in period_columns:
+        values = [json.loads(value) for value in result_gdf[column]]
+        for index, value in enumerate(values):
+            totals[index] += value["DeltaG"]
+            value["G"] = totals[index]
+        result_gdf[column] = [
+            json.dumps(value, separators=(",", ":")) for value in values
+        ]
+    return result_gdf
+
+
 def _run_clip_hydrology_area_from_base_layers(
     *,
     state,
@@ -2771,6 +2788,7 @@ def _run_clip_hydrology_area_from_base_layers(
             }
         )
 
+    result_gdf = _accumulate_g(result_gdf, period_columns)
     if is_annual:
         result_gdf = _add_annual_net_columns(result_gdf, period_columns)
 
