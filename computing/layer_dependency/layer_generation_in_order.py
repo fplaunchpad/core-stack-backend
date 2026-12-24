@@ -499,6 +499,7 @@ def layer_generate_map(
     logger.info(f"Starting layer generation ({log_ctx})")
     task_registry = TASK_REGISTRIES[compute]
     skip_token = _SKIP_EXISTING.set(bool(skip_existing) and compute == "local")
+    failed_runs = set()
     try:
         for func in map_config:
             run_node_tree(
@@ -511,6 +512,7 @@ def layer_generate_map(
                 global_args=global_args,
                 gee_account_id=gee_account_id,
                 status=status,
+                failed_runs=failed_runs,
             )
     finally:
         _SKIP_EXISTING.reset(skip_token)
@@ -643,12 +645,16 @@ class DependencyValidator:
 
     @staticmethod
     def clip_lulc_v3(district, block):
-        return (
-            Layer.objects.filter(
-                layer_name__icontains=f"{valid_gee_text(district)}_{valid_gee_text(block)}_level_"
-            ).count()
-            == 24
-        )
+        # Three levels for each year from 2017-18 to 2024-25. The GEE and the local
+        # pipelines can both have a row for the same layer name.
+        tehsil = f"{valid_gee_text(district.lower())}_{valid_gee_text(block.lower())}"
+        layer_names = {
+            f"LULC_{year}_{year + 1}_{tehsil}_level_{level}"
+            for year in range(17, 25)
+            for level in (1, 2, 3)
+        }
+        existing = Layer.objects.filter(layer_name__in=layer_names)
+        return set(existing.values_list("layer_name", flat=True)) == layer_names
 
     @staticmethod
     def terrain_raster(district, block):
@@ -760,6 +766,7 @@ def run_node_tree(
     global_args,
     gee_account_id,
     status,
+    failed_runs,
 ):
     node_func_name = node["name"]
     node_func_obj = task_registry[node_func_name]
@@ -782,7 +789,14 @@ def run_node_tree(
         status=status,
     )
 
-    if not status.get(node_func_name, False):
+    succeeded = status.get(node_func_name, False)
+    # A map can run the same node twice, e.g. the annual and the fortnightly hydrology.
+    # The node has failed if either run failed.
+    if not succeeded:
+        failed_runs.add(node_func_name)
+    status[node_func_name] = node_func_name not in failed_runs
+
+    if not succeeded:
         # Only nodes depending on this one are affected; siblings keep running.
         return
 
@@ -797,6 +811,7 @@ def run_node_tree(
             global_args=global_args,
             gee_account_id=gee_account_id,
             status=status,
+            failed_runs=failed_runs,
         )
 
 
@@ -833,7 +848,7 @@ def run_layer_with_dependency(
             end_year_rules = load_end_year_rules(compute=compute)
             if node_func_name in end_year_rules:
                 args["end_year"] = end_year_rules[node_func_name]
-            if node_func_name == "site_suitability":
+            if node_func_name in ("site_suitability", "plantation_site_suitability"):
                 args["project_id"] = None
             logger.info(
                 f"Running {node_func_name} with args={args}, depends_on={deps} ({log_ctx})"
