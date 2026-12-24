@@ -774,7 +774,10 @@ def generate_mws_data_for_kyl_filters(
                         }
                         sum_of_values = sum(sum_moderate_severe.values())
                         drought_category = None
-                        if sum_of_values >= 2:
+                        if pd.isna(max_drought_weeks):
+                            # No year has weekly drought classes
+                            drought_category = -9999
+                        elif sum_of_values >= 2:
                             drought_category = 2
                         else:
                             drought_category = sum_of_values
@@ -800,6 +803,11 @@ def generate_mws_data_for_kyl_filters(
 
                         max_drought_weeks = (
                             max_drought_weeks_severe + max_drought_weeks_moderate
+                        )
+                        max_drought_weeks = (
+                            -9999
+                            if pd.isna(max_drought_weeks)
+                            else int(max_drought_weeks)
                         )
 
                     except Exception as e:

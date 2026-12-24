@@ -2135,6 +2135,8 @@ def get_cropping_intensity(state, district, block, uid):
 
             for index, item in enumerate(mws_drought_moderate):
                 drought_check = mws_drought_moderate[index] + mws_drought_severe[index]
+                if pd.isna(drought_check):
+                    continue  # the year has no weekly drought classes
                 match_exp = re.search(r"\d{4}", selected_columns_severe[index])
                 if drought_check >= 5:
                     if match_exp:
@@ -2638,6 +2640,8 @@ def get_surface_Water_bodies_data(state, district, block, uid):
 
             for index, item in enumerate(mws_drought_moderate):
                 drought_check = mws_drought_moderate[index] + mws_drought_severe[index]
+                if pd.isna(drought_check):
+                    continue  # the year has no weekly drought classes
                 match_exp = re.search(r"\d{4}", selected_columns_severe[index])
                 if match_exp:
                     if drought_check >= 5:
@@ -3103,6 +3107,8 @@ def get_water_balance_data(state, district, block, uid):
 
         for index, item in enumerate(mws_drought_moderate):
             drought_check = mws_drought_moderate[index] + mws_drought_severe[index]
+            if pd.isna(drought_check):
+                continue  # the year has no weekly drought classes
             match_exp = re.search(r"\d{4}", selected_columns_severe[index])
             if drought_check >= 5:
                 if match_exp:
@@ -3950,7 +3956,9 @@ def get_drought_data(state, district, block, uid):
                 + 2 * mws_drought_moderate[index]
                 + 3 * mws_drought_severe[index]
             ) / 6
-            drought_weeks.append(drought_week)
+            drought_weeks.append(None if pd.isna(drought_week) else drought_week)
+            if pd.isna(drought_check):
+                continue  # the year has no weekly drought classes
 
             if drought_check >= 5:
                 match_exp = re.search(r"\d{4}", selected_columns_severe[index])
@@ -4040,8 +4048,8 @@ def get_drought_data(state, district, block, uid):
         return (
             parameter_drought,
             drought_weeks,
-            mws_drought_moderate,
-            mws_drought_severe,
+            [None if pd.isna(weeks) else int(weeks) for weeks in mws_drought_moderate],
+            [None if pd.isna(weeks) else int(weeks) for weeks in mws_drought_severe],
             filtered_df_drysp_all,
             current_years,
         )

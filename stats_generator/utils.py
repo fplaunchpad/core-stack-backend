@@ -3204,10 +3204,17 @@ def create_excel_crop_drou(data, output_file, writer, start_year, end_year):
 
             # Get drought levels (drought_labels) and count occurrences
             drlb_value = value("drought_labels", "drlb", "") or ""
-            row[f"No_Drought_in_weeks_{year}"] = drlb_value.count("0")
-            row[f"Mild_in_weeks_{year}"] = drlb_value.count("1")
-            row[f"Moderate_in_weeks_{year}"] = drlb_value.count("2")
-            row[f"Severe_in_weeks_{year}"] = drlb_value.count("3")
+            # Without labels ("[]" or no value) the watershed was not assessed, and the cells are empty
+            assessed = drlb_value not in ("", "[]")
+            for column, label in (
+                ("No_Drought", "0"),
+                ("Mild", "1"),
+                ("Moderate", "2"),
+                ("Severe", "3"),
+            ):
+                row[f"{column}_in_weeks_{year}"] = (
+                    drlb_value.count(label) if assessed else None
+                )
 
             # Add other properties
             row[f"drysp_unit_4_weeks_{year}"] = value("dryspell_length", "drysp")
