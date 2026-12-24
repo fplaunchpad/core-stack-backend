@@ -25,6 +25,13 @@ reset_local_migrations() {
     find . -path "*/migrations/*.pyc" -delete
 }
 
+# The marker is on the host and the database in a Docker volume, so the marker
+# can outlive the data.
+database_seeded() {
+    [ -f "$SEED_MARKER" ] && python manage.py shell -c \
+        "from geoadmin.models import StateSOI; raise SystemExit(not StateSOI.objects.exists())" >/dev/null
+}
+
 if [ "${RESET_LOCAL_MIGRATIONS:-0}" = "1" ]; then
     reset_local_migrations
 fi
@@ -45,13 +52,15 @@ python manage.py collectstatic --noinput --clear --skip-checks
 
 if [ "${SKIP_SEED_DATA:-0}" = "1" ]; then
     echo "Skipping seed data (SKIP_SEED_DATA=1)."
-elif [ "${FORCE_SEED_DATA:-0}" = "1" ] || [ ! -f "$SEED_MARKER" ]; then
+elif [ "${FORCE_SEED_DATA:-0}" = "1" ] || ! database_seeded; then
     if [ -f "$SEED_FILE" ]; then
         echo "Loading seed data..."
         python manage.py loaddata --skip-checks "$SEED_FILE"
         python manage.py seed_default_plantation --skip-checks
+        date -u +"%Y-%m-%dT%H:%M:%SZ" > "$SEED_MARKER"
+    else
+        echo "WARNING: $SEED_FILE is missing; no seed data loaded."
     fi
-    date -u +"%Y-%m-%dT%H:%M:%SZ" > "$SEED_MARKER"
 else
     echo "Seed data already loaded; use FORCE_SEED_DATA=1 to load it again."
 fi
