@@ -34,7 +34,6 @@ from computing.drought.local.weeks import season_window_starts, vci_composites, 
 
 log = logging.getLogger(__name__)
 
-REFLECTANCE_NODATA = -28672
 STATE_NODATA = 65535
 WINDOW_STARTS = list(season_window_starts(ONSET_FIRST_WEEK))
 BLOCK_PX = 512
@@ -71,10 +70,11 @@ def clear_mask(state):
 
 
 def normalized_difference(a, b):
-    """(a - b) / (a + b) from scaled reflectance; NaN where either is no-data or the sum is 0."""
+    """(a - b) / (a + b) from scaled reflectance; NaN where either is negative (no-data included),
+    as in Earth Engine's normalizedDifference, or both are 0. The result lies in -1..1."""
     a = np.asarray(a, dtype=np.float32)
     b = np.asarray(b, dtype=np.float32)
-    bad = (a == REFLECTANCE_NODATA) | (b == REFLECTANCE_NODATA) | (a + b == 0)
+    bad = (a < 0) | (b < 0) | (a + b == 0)
     with np.errstate(divide="ignore", invalid="ignore"):
         out = (a - b) / (a + b)
     out[bad] = np.nan
