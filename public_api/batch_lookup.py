@@ -28,6 +28,7 @@ import math
 import os
 from pathlib import Path
 import threading
+import time
 
 from django.conf import settings
 from shapely.geometry import Point, box, shape
@@ -69,6 +70,7 @@ _WFS_MULTIPOINT_CHUNK = 50
 _MAX_MWS_TREE_CACHE = 128
 _MAX_VILLAGE_TREE_CACHE = 64
 _MAX_WB_TREE_CACHE = 64
+_LAYER_CACHE_SECONDS = 3600
 
 _SOI_LOCK = threading.Lock()
 _SOI_CACHE = None  # (path_str, mtime_ns, size, STRtree, geoms, records)
@@ -115,6 +117,12 @@ def _lru_set(cache: OrderedDict, lock: threading.Lock, key, val, max_size: int):
         cache.move_to_end(key)
         while len(cache) > max_size:
             cache.popitem(last=False)
+
+
+def _layer_cache_key(kind: str, state_slug: str, district_slug: str, tehsil_slug: str):
+    """Key for a tehsil layer from GeoServer; it changes every ``_LAYER_CACHE_SECONDS``."""
+    period = int(time.time() // _LAYER_CACHE_SECONDS)
+    return (kind, state_slug, district_slug, tehsil_slug, period)
 
 
 def _file_sig(path: str):
@@ -656,7 +664,7 @@ def _lookup_mws_bucket_from_pan_india_fgb(bucket_points: list[dict]) -> dict | N
 
 def _get_remote_tehsil_mws_tree(state_slug: str, district_slug: str, tehsil_slug: str):
     """Fallback when neither local ``tehsil_mws`` nor Pan-India FGB is present on disk."""
-    cache_key = ("wfs_mws", state_slug, district_slug, tehsil_slug)
+    cache_key = _layer_cache_key("wfs_mws", state_slug, district_slug, tehsil_slug)
     cached = _lru_get(_MWS_TREE_CACHE, _MWS_LOCK, cache_key)
     if cached is not None:
         return cached
@@ -763,7 +771,7 @@ def _get_tehsil_village_tree(state_slug: str, district_slug: str, tehsil_slug: s
     boundaries via ``get_village_geometries_data`` (GeoServer WFS + LC
     ``local_layer_serving`` fallback).
     """
-    cache_key = ("village", state_slug, district_slug, tehsil_slug)
+    cache_key = _layer_cache_key("village", state_slug, district_slug, tehsil_slug)
     cached = _lru_get(_VILLAGE_TREE_CACHE, _VILLAGE_LOCK, cache_key)
     if cached is not None:
         return cached
@@ -799,7 +807,9 @@ def _get_tehsil_village_tree(state_slug: str, district_slug: str, tehsil_slug: s
             }
         )
 
-    built = (STRtree(geoms), geoms, records) if geoms else (None, [], [])
+    if not geoms:
+        return None, [], []
+    built = (STRtree(geoms), geoms, records)
     _lru_set(_VILLAGE_TREE_CACHE, _VILLAGE_LOCK, cache_key, built, _MAX_VILLAGE_TREE_CACHE)
     return built
 
@@ -891,7 +901,7 @@ def _get_tehsil_waterbody_tree(state_name: str, district_name: str, tehsil_name:
     """Load and LRU-cache ``(STRtree, geoms, records)`` for a tehsil's waterbodies."""
     from waterrejuvenation.utils import get_waterbody_geometries_data
 
-    cache_key = (
+    cache_key = _layer_cache_key(
         "wb",
         valid_gee_text(state_name.lower()),
         valid_gee_text(district_name.lower()),
@@ -945,7 +955,9 @@ def _get_tehsil_waterbody_tree(state_name: str, district_name: str, tehsil_name:
         geoms.append(g)
         records.append(rec)
 
-    built = (STRtree(geoms), geoms, records) if geoms else (None, [], [])
+    if not geoms:
+        return None, [], []
+    built = (STRtree(geoms), geoms, records)
     _lru_set(_WB_TREE_CACHE, _WB_LOCK, cache_key, built, _MAX_WB_TREE_CACHE)
     return built
 
