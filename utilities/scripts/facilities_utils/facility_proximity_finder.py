@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import logging
 import sqlite3
 from pathlib import Path
@@ -17,6 +18,8 @@ from facility_utils import find_repo_root, read_yaml, resolve_path, setup_loggin
 
 
 EARTH_RADIUS_KM = 6371.0088
+# Facilities that each stored L3 class was computed from.
+L3_FINGERPRINT_TABLE = "proximity_l3_fingerprints"
 log = logging.getLogger("facilities")
 
 INTEGER_VILLAGE_COLUMNS = {
@@ -111,6 +114,38 @@ def output_village_count(output_gpkg: Path, village_layer: str) -> Optional[int]
         return None
 
 
+def village_columns(config: Dict[str, Any], villages: Any) -> List[str]:
+    columns = [
+        config["proximity"]["village_id_col"],
+        *(config["proximity"].get("village_context_cols") or []),
+        "_village_latitude",
+        "_village_longitude",
+    ]
+    return [col for col in columns if col in villages.columns]
+
+
+def comparable_text(frame: pd.DataFrame) -> pd.DataFrame:
+    return pd.DataFrame({col: frame[col].astype("string").fillna("").to_numpy() for col in frame.columns})
+
+
+def output_has_villages(output_gpkg: Path, village_layer: str, villages: Any, config: Dict[str, Any]) -> bool:
+    """True if the output holds these villages, with the same names and positions."""
+    if output_village_count(output_gpkg, village_layer) != len(villages):
+        return False
+    columns = village_columns(config, villages)
+    try:
+        with sqlite3.connect(output_gpkg) as con:
+            stored = pd.read_sql_query(
+                f"select {', '.join(sql_ident(col) for col in columns)} from {sql_ident(village_layer)} order by rowid",
+                con,
+            )
+    except (sqlite3.Error, pd.errors.DatabaseError):
+        return False
+    for col in INTEGER_VILLAGE_COLUMNS.intersection(columns):
+        stored[col] = pd.to_numeric(stored[col], errors="coerce").astype("Int64")
+    return comparable_text(stored).equals(comparable_text(villages[columns]))
+
+
 def village_context_table(config: Dict[str, Any]) -> str:
     tables = config["proximity"]["tables"]
     return tables.get("village_shapes", "village_shapes")
@@ -119,20 +154,12 @@ def village_context_table(config: Dict[str, Any]) -> str:
 def prepare_output_gpkg(output_gpkg: Path, villages: Any, config: Dict[str, Any], force_full: bool) -> None:
     tables = config["proximity"]["tables"]
     village_layer = village_shapes_table(config)
-    existing_villages = output_village_count(output_gpkg, village_layer)
-    if output_gpkg.exists() and not force_full and existing_villages == len(villages):
+    if output_gpkg.exists() and not force_full and output_has_villages(output_gpkg, village_layer, villages, config):
         log.info("Resuming existing proximity GeoPackage: %s", output_gpkg)
         return
     if output_gpkg.exists():
         output_gpkg.unlink()
-    village_cols = [
-        config["proximity"]["village_id_col"],
-        *(config["proximity"].get("village_context_cols") or []),
-        "_village_latitude",
-        "_village_longitude",
-        "geometry",
-    ]
-    village_cols = [col for col in village_cols if col in villages.columns]
+    village_cols = [*village_columns(config, villages), "geometry"]
     villages[village_cols].to_file(output_gpkg, layer=village_layer, driver="GPKG", engine="pyogrio")
     with sqlite3.connect(output_gpkg) as con:
         con.execute(f"drop table if exists {sql_ident(tables['l3'])}")
@@ -167,6 +194,30 @@ def completed_l3_classes(output_gpkg: Path, config: Dict[str, Any], expected_vil
         return {row[0] for row in rows}
     except sqlite3.Error:
         return set()
+
+
+def points_fingerprint(points: pd.DataFrame) -> str:
+    rows = comparable_text(points)
+    rows = rows.sort_values(list(rows.columns))
+    return hashlib.sha256(pd.util.hash_pandas_object(rows, index=False).to_numpy().tobytes()).hexdigest()
+
+
+def l3_class_fingerprints(output_gpkg: Path) -> Dict[str, str]:
+    with sqlite3.connect(output_gpkg) as con:
+        if not table_exists(con, L3_FINGERPRINT_TABLE):
+            return {}
+        return dict(con.execute(f"select class_l3_facility_class, facilities_sha256 from {L3_FINGERPRINT_TABLE}"))
+
+
+def save_l3_class_fingerprint(output_gpkg: Path, facility_class: str, fingerprint: str) -> None:
+    with sqlite3.connect(output_gpkg) as con:
+        con.execute(
+            f"create table if not exists {L3_FINGERPRINT_TABLE} "
+            "(class_l3_facility_class text primary key, facilities_sha256 text not null)"
+        )
+        con.execute(f"insert or replace into {L3_FINGERPRINT_TABLE} values (?, ?)", (facility_class, fingerprint))
+        register_attribute_table(con, L3_FINGERPRINT_TABLE)
+        con.commit()
 
 
 def load_l3_facility_points(config: Dict[str, Any], facilities_gpkg: Path, facility_class: str) -> pd.DataFrame:
@@ -234,7 +285,7 @@ def append_nearest_lookup(output_gpkg: Path, config: Dict[str, Any], nearest: pd
         ensure_nearest_lookup_table(con, config)
         con.executemany(
             f"""
-            insert or ignore into {sql_ident(table)}
+            insert or replace into {sql_ident(table)}
             (facility_uid, facility_name, facility_code, latitude, longitude, class_l4_facility_subtype)
             values (?, ?, ?, ?, ?, ?)
             """,
@@ -257,6 +308,7 @@ def nearest_lookup_missing(output_gpkg: Path, config: Dict[str, Any]) -> bool:
 
 
 def rebuild_nearest_lookup(output_gpkg: Path, config: Dict[str, Any], facilities_gpkg: Path, batch_size: int = 900) -> None:
+    lookup_table = nearest_lookup_table(config)
     l3_table = config["proximity"]["tables"]["l3"]
     with sqlite3.connect(output_gpkg) as out_con:
         if not table_exists(out_con, l3_table):
@@ -879,18 +931,23 @@ def run_proximity(
 
     groups = l3_groups(config, facilities_gpkg, class_filter, sample_classes)
     done = completed_l3_classes(out_gpkg, config, len(villages))
+    fingerprints = l3_class_fingerprints(out_gpkg)
     log.info("Prepared %d L3 proximity groups; %d already complete", len(groups), len(done))
     written = 0
     completed_now = 0
     for group in groups:
         facility_class = group["class_l3_facility_class"]
-        if facility_class in done:
-            continue
         points = load_l3_facility_points(config, facilities_gpkg, facility_class)
+        fingerprint = points_fingerprint(points)
+        if facility_class in done and fingerprints.get(facility_class) == fingerprint:
+            continue
+        delete_l3_classes(out_gpkg, config, [facility_class])
         if points.empty:
             log.warning("No facility points for %s", facility_class)
             continue
         rows = build_l3_for_group(out_gpkg, config, villages, group, points, village_chunksize)
+        save_l3_class_fingerprint(out_gpkg, facility_class, fingerprint)
+        fingerprints[facility_class] = fingerprint
         written += rows
         completed_now += 1
         log.info("Wrote L3 proximity for %s (%d facilities, %d rows)", facility_class, len(points), rows)
