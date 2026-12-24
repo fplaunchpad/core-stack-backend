@@ -938,11 +938,19 @@ def _load_catalog(gpkg_path=None) -> dict:
     return catalog
 
 
+def _place_key(name: str) -> str:
+    """
+    Slug of a place with ``-`` written as ``_``: the tehsil_mws folders spell
+    hyphenated places either way (see ``tehsil_file_candidates``).
+    """
+    return valid_gee_text(str(name or "").lower()).replace("-", "_")
+
+
 def _build_soi_slug_maps(state_obj=None, district_obj=None):
     """Build slug-to-SOI lookups for mapping GeoPackage slugs to exact SOI names/IDs."""
     state_map = {}
     for st in StateSOI.objects.all():
-        state_map[valid_gee_text(st.state_name.lower())] = st.state_name
+        state_map[_place_key(st.state_name)] = st.state_name
 
     tehsils_qs = TehsilSOI.objects.select_related("district", "district__state")
     if state_obj is not None:
@@ -953,17 +961,17 @@ def _build_soi_slug_maps(state_obj=None, district_obj=None):
     tehsil_map = {}
     for t_obj in tehsils_qs:
         key = (
-            valid_gee_text(t_obj.district.state.state_name.lower()),
-            valid_gee_text(t_obj.district.district_name.lower()),
-            valid_gee_text(t_obj.tehsil_name.lower()),
+            _place_key(t_obj.district.state.state_name),
+            _place_key(t_obj.district.district_name),
+            _place_key(t_obj.tehsil_name),
         )
         tehsil_map[key] = t_obj
     return state_map, tehsil_map
 
 
 def _slug_to_display(slug: str, state_map: dict = None) -> str:
-    if state_map and slug in state_map:
-        return state_map[slug]
+    if state_map and _place_key(slug) in state_map:
+        return state_map[_place_key(slug)]
     return " ".join(part.capitalize() for part in str(slug or "").split("_") if part)
 
 
@@ -1066,7 +1074,7 @@ def list_basins_inventory(
     """
     catalog = _load_catalog(gpkg_path)
     state_map = {
-        valid_gee_text(st.state_name.lower()): st.state_name
+        _place_key(st.state_name): st.state_name
         for st in StateSOI.objects.all()
     }
 
@@ -1139,9 +1147,9 @@ def describe_basin_inventory(
     district_slug_filter = None
     if state_name:
         state_obj, district_obj = _resolve_state_and_district(state_name, district_name)
-        state_slug_filter = valid_gee_text(state_obj.state_name.lower())
+        state_slug_filter = _place_key(state_obj.state_name)
         if district_obj is not None:
-            district_slug_filter = valid_gee_text(district_obj.district_name.lower())
+            district_slug_filter = _place_key(district_obj.district_name)
 
     matched_basin, matched_sub, match_info = resolve_basin_and_subbasin(
         basin_query, sub_basin_query, gpkg_path=gpkg_path
@@ -1163,10 +1171,10 @@ def describe_basin_inventory(
             where_clauses.append("sbcode = ?")
             params.append(sbcode)
         if state_slug_filter:
-            where_clauses.append("state_slug = ?")
+            where_clauses.append("REPLACE(state_slug, '-', '_') = ?")
             params.append(state_slug_filter)
         if district_slug_filter:
-            where_clauses.append("district_slug = ?")
+            where_clauses.append("REPLACE(district_slug, '-', '_') = ?")
             params.append(district_slug_filter)
         where_sql = " AND ".join(where_clauses)
 
@@ -1261,7 +1269,10 @@ def describe_basin_inventory(
     if want_datasets:
         for row in raw_tehsil_rows:
             t_obj = tehsil_map.get(
-                (row["state_slug"], row["district_slug"], row["tehsil_slug"])
+                tuple(
+                    _place_key(row[c])
+                    for c in ("state_slug", "district_slug", "tehsil_slug")
+                )
             )
             if t_obj is not None:
                 matched_tehsil_ids.append(t_obj.id)
@@ -1282,7 +1293,9 @@ def describe_basin_inventory(
         st_slug = row["state_slug"]
         dist_slug = row["district_slug"]
         teh_slug = row["tehsil_slug"]
-        t_obj = tehsil_map.get((st_slug, dist_slug, teh_slug))
+        t_obj = tehsil_map.get(
+            (_place_key(st_slug), _place_key(dist_slug), _place_key(teh_slug))
+        )
 
         if t_obj is not None:
             states_present.add(t_obj.district.state.state_name)
