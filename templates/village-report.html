@@ -2536,19 +2536,19 @@
         try {
             climateResilianceData = JSON.parse('{{ climate_resiliance_data|escapejs }}');
             
-            if (climateResilianceData && Array.isArray(climateResilianceData) && climateResilianceData.length >= 4) {
+            if (climateResilianceData && Array.isArray(climateResilianceData) && climateResilianceData.length >= 6) {
                 const yearRangeObj = climateResilianceData[0];
                 
                 // Handle both old (string) and new (object) year range formats
                 if (typeof yearRangeObj === 'string') {
                     yearRange = yearRangeObj;
-                } else if (typeof yearRangeObj === 'object' && yearRangeObj.from_year && yearRangeObj.to_year) {
+                } else if (yearRangeObj && yearRangeObj.from_year && yearRangeObj.to_year) {
                     yearRange = yearRangeObj.from_year + '-' + yearRangeObj.to_year;
                 }
                 
                 mgnregaData = climateResilianceData[1] || {};
-                organicFarmingScore = climateResilianceData[2];
-                organicFarmingColor = climateResilianceData[3];
+                organicFarmingScore = climateResilianceData[4];
+                organicFarmingColor = climateResilianceData[5];
                 
                 // Calculate total MGNREGA count
                 totalMgnregaCount = Object.values(mgnregaData).reduce((sum, val) => sum + (typeof val === 'number' ? val : 0), 0);
