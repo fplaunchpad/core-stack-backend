@@ -1187,17 +1187,23 @@ function select_reachable_geoserver_url() {
     local user="$2"
     local pass="$3"
     local -n selected_url_ref="$4"
+    local local_urls=(
+        "$GEOSERVER_DEFAULT_URL"
+        "http://geoserver:8080/geoserver"
+        "http://host.docker.internal:8080/geoserver"
+        "http://localhost:8080/geoserver"
+    )
     local candidate_urls=()
     local seen=""
     local candidate=""
 
     selected_url_ref=""
 
-    candidate_urls+=("$preferred_url")
-    candidate_urls+=("$GEOSERVER_DEFAULT_URL")
-    candidate_urls+=("http://geoserver:8080/geoserver")
-    candidate_urls+=("http://host.docker.internal:8080/geoserver")
-    candidate_urls+=("http://localhost:8080/geoserver")
+    candidate_urls=("$preferred_url")
+    # The local GeoServer has a different address inside and outside Docker.
+    if array_contains "$preferred_url" "${local_urls[@]}"; then
+        candidate_urls+=("${local_urls[@]}")
+    fi
 
     for candidate in "${candidate_urls[@]}"; do
         candidate="$(trim "$candidate")"
@@ -1334,7 +1340,6 @@ function configure_geoserver() {
     geoserver_config_log_phase "connect to GeoServer REST API"
     if ! select_reachable_geoserver_url "$geoserver_url" "$geoserver_user" "$geoserver_pass" selected_geoserver_url; then
         echo "ERROR: Could not connect to GeoServer REST with the provided credentials."
-        echo "Tried URL candidates: $geoserver_url, $GEOSERVER_DEFAULT_URL, http://geoserver:8080/geoserver, http://host.docker.internal:8080/geoserver, http://localhost:8080/geoserver"
         return 1
     fi
 
@@ -1348,6 +1353,9 @@ function configure_geoserver() {
         echo "ERROR: GeoServer style sync failed."
         return 1
     fi
+
+    # Later steps write GEOSERVER_URL_ARG to .env.
+    GEOSERVER_URL_ARG="$selected_geoserver_url/"
 
     if [ -f "$APP_ENV_FILE" ]; then
         set_env_value "$APP_ENV_FILE" "GEOSERVER_URL" "$selected_geoserver_url/"
@@ -2001,6 +2009,7 @@ function optional_configure_gee_account() {
         mark_step_complete "gee_configuration"
     else
         POST_INSTALL_REQUIRE_GEE="$had_existing_account"
+        POST_INSTALL_INITIALISATION_FAILED=1
         echo "GEE account setup did not complete."
     fi
 }
@@ -2022,7 +2031,7 @@ function optional_configure_gcs_bucket() {
         return
     fi
 
-    if [ "$force" -ne 1 ] && [ "$had_existing_bucket" -eq 1 ]; then
+    if [ "$force" -ne 1 ] && [ "$had_existing_bucket" -eq 1 ] && [ -z "$GCS_BUCKET_NAME_ARG" ]; then
         echo "Existing GCS bucket configuration detected. Keeping it."
         mark_step_complete "gcs_bucket_configuration"
         return
@@ -2056,6 +2065,7 @@ function optional_configure_gcs_bucket() {
     if apply_gcs_bucket_settings; then
         mark_step_complete "gcs_bucket_configuration"
     else
+        POST_INSTALL_INITIALISATION_FAILED=1
         echo "GCS bucket setup did not complete."
     fi
 }
@@ -2228,7 +2238,6 @@ function run_post_install_initialisation_check() {
     fi
 
     if python computing/misc/internal_api_initialisation_test.py "${initialisation_args[@]}"; then
-        POST_INSTALL_INITIALISATION_FAILED=0
         echo "Internal API initialisation test passed."
     else
         POST_INSTALL_INITIALISATION_FAILED=1
