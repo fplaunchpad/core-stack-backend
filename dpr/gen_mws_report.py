@@ -1703,26 +1703,33 @@ def get_change_detection_data(state, district, block, uid):
         avg = df_defo["total_deforestation_area_in_ha"].mean()
 
         if reduction >= 20:
-            degradation_area = 0
+            degradation_clause = ""
             try:
                 df_tree_change = read_excel_sheet(excel_path, "overall_tree_change")
-                df_tree_change["degradation_area_in_ha"] = df_tree_change[
-                    "degradation_area_in_ha"
-                ].apply(pd.to_numeric, errors="coerce")
-                degradation_area = df_tree_change.loc[
-                    df_tree_change["UID"] == uid, "degradation_area_in_ha"
-                ].iloc[0]
-            except Exception:
-                degradation_area = 0
-
-            if not degradation_area:
-                degradation_clause = (
-                    "but the reduction in Canopy density has been zero during 2017-24."
+                tree_change = pd.to_numeric(
+                    df_tree_change.loc[
+                        df_tree_change["UID"] == uid,
+                        [
+                            "deforestation_area_in_ha",
+                            "degradation_area_in_ha",
+                            "no_change_area_in_ha",
+                            "improvement_area_in_ha",
+                            "afforestation_area_in_ha",
+                            "partially_degraded_area_in_ha",
+                        ],
+                    ].iloc[0],
+                    errors="coerce",
                 )
-            else:
-                degradation_clause = f"while reduction in canopy density and/or height of tree cover has been noted at about {round(degradation_area, 2)} hectares during 2017-24."
+                degradation_area = tree_change["degradation_area_in_ha"]
+                # A watershed without tree data has 0 in every class.
+                if tree_change.sum() > 0 and degradation_area == 0:
+                    degradation_clause = ", but the reduction in Canopy density has been zero during 2017-24"
+                elif degradation_area > 0:
+                    degradation_clause = f", while reduction in canopy density and/or height of tree cover has been noted at about {round(degradation_area, 2)} hectares during 2017-24"
+            except Exception as e:
+                logger.info(f"No tree change data for {uid}: {e}")
 
-            parameter_tree += f"In about {round(reduction, 2)} hectares of area, there has been a total loss of tree cover, {degradation_clause}"
+            parameter_tree += f"In about {round(reduction, 2)} hectares of area, there has been a total loss of tree cover{degradation_clause}."
 
             try:
                 df_soil_health = read_excel_sheet(excel_path, "soil_health")
