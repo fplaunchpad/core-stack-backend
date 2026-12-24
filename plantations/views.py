@@ -3,7 +3,7 @@ import hashlib
 from django.conf import settings
 from django.shortcuts import get_object_or_404
 from django.db import IntegrityError
-from rest_framework import viewsets, permissions, status
+from rest_framework import serializers, viewsets, permissions, status
 from rest_framework.response import Response
 from rest_framework.decorators import action, schema
 from rest_framework.parsers import MultiPartParser, FormParser, FileUploadParser
@@ -169,6 +169,15 @@ class KMLFileViewSet(viewsets.ModelViewSet):
         )
 
         return Response(response_data, status=status_code)
+
+    def perform_update(self, serializer):
+        """Reply with a validation error if the new file is already uploaded"""
+        try:
+            serializer.save()
+        except IntegrityError:
+            raise serializers.ValidationError(
+                {"file": "This file has already been uploaded."}
+            )
 
     def perform_destroy(self, instance):
         """Override destroy to update project GeoJSON after deletion"""

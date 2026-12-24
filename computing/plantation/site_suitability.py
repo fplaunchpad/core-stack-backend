@@ -135,14 +135,15 @@ def site_suitability(
 
 def merge_new_kmls(asset_id, description, project_name, kml_files_obj, have_new_sites):
     """
-    Merge new KML files into an existing Google Earth Engine asset.
+    Merge new KML files into an existing Google Earth Engine asset, and drop the
+    sites whose KML file is deleted or replaced.
 
     Args:
         asset_id: Existing asset identifier
         description: Project description
         project_name: Project name
         kml_files_obj: Queryset of KML_Files model
-        have_new_sites: Flag to indicate if new sites are added
+        have_new_sites: Flag to indicate if sites are added or dropped
     """
     # Combine KML files into a GeoDataFrame
     gdf = combine_kmls(kml_files_obj)
@@ -151,11 +152,15 @@ def merge_new_kmls(asset_id, description, project_name, kml_files_obj, have_new_
     roi = ee.FeatureCollection(asset_id)
     roi = gpd.GeoDataFrame.from_features(roi.getInfo())
 
+    # Drop the saved sites that have no KML file
+    saved_count = len(roi)
+    roi = roi[roi["uid"].isin([kml_file.kml_hash for kml_file in kml_files_obj])]
+
     # Remove duplicate entries based on 'uid'
     gdf = gdf[~gdf["uid"].isin(roi["uid"])]
 
-    # If new entries exist, update the asset
-    if gdf.shape[0] > 0:
+    # If entries are added or dropped, update the asset
+    if gdf.shape[0] > 0 or len(roi) < saved_count:
         ee.data.deleteAsset(asset_id)
         have_new_sites = True
         roi = gdf_to_ee_fc(roi)
