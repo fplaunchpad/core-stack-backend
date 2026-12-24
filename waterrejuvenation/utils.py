@@ -80,8 +80,10 @@ def wait_for_task_completion(task):
     while task.active():
         print(f"  Task state: {task.state}")
         time.sleep(30)  # Wait 30 seconds before checking again
-    print(f"  Final task state: {task.state}")
-    return task.state == "COMPLETED"
+    # task.state keeps the value it had when the task was created.
+    state = task.status()["state"]
+    print(f"  Final task state: {state}")
+    return state == "COMPLETED"
 
 
 def get_nearest_waterbody(lat, lon, waterbodies_asset_id):
