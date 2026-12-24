@@ -2089,7 +2089,7 @@ class WhatsAppInterface(bot_interface.interface.generic.GenericInterface):
 
             # Prepare API payload
             payload = {
-                "item_type": "Asset_Demand",
+                "item_type": "ASSET_DEMAND",
                 "coordinates": json.dumps(coordinates) if coordinates else "",
                 "number": contact_number,
                 "community_id": community_id,
@@ -2339,7 +2339,7 @@ class WhatsAppInterface(bot_interface.interface.generic.GenericInterface):
 
             # Prepare API payload
             payload = {
-                "item_type": "Story",
+                "item_type": "STORY",
                 "coordinates": json.dumps(coordinates) if coordinates else "",
                 "number": contact_number,
                 "community_id": community_id,
@@ -2498,7 +2498,7 @@ class WhatsAppInterface(bot_interface.interface.generic.GenericInterface):
                 "number": contact_number,
                 "bot_id": bot_instance_id,
                 # 'community_id': str(community_id),
-                "work_demand_only": "true",
+                "asset_demand_only": "true",
             }
 
             print(

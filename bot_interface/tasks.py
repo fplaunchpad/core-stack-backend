@@ -772,9 +772,9 @@ def process_and_submit_work_demand(self, user_log_id):
         # ----------------------------
 
         if user_log.value1 == "work_demand":
-            item_type = "Asset_Demand"
+            item_type = "ASSET_DEMAND"
         if user_log.value1 == "story":
-            item_type = "Story"
+            item_type = "STORY"
         payload = {
             "item_type": item_type,
             "coordinates": json.dumps(coordinates) if coordinates else "",
@@ -782,7 +782,6 @@ def process_and_submit_work_demand(self, user_log_id):
             "community_id": community_id,
             "source": "BOT",
             "bot_id": user_log.bot.id,
-            "title": "Asset_Demand",
             "transcript": flow_data.get("description", ""),
         }
 
