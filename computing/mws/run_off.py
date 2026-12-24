@@ -2,7 +2,7 @@ import ee
 import datetime
 
 from computing.mws.utils import get_last_date
-from computing.utils import create_chunk, merge_chunks, get_layer_object
+from computing.utils import create_chunk, merge_chunks
 from gee_computing.models import GEEAccount
 from utilities.constants import (
     GEE_PATHS,
@@ -41,21 +41,7 @@ def run_off(
     asset_id = get_gee_dir_path(asset_folder_list) + description
     if is_gee_asset_exists(asset_id):
         print("inside run off ")
-        layer_obj = None
-        try:
-            layer_name_suffix = "annual" if is_annual else "fortnight"
-            layer_obj = get_layer_object(
-                asset_folder_list[0],
-                asset_folder_list[1],
-                asset_folder_list[2],
-                layer_name=f"{asset_suffix}_run_off_{layer_name_suffix}",
-                dataset_name="Hydrology Run Off",
-            )
-        except Exception as e:
-            print(
-                "layer not found for run_off. So, reading the column name from asset_id."
-            )
-        existing_end_date = get_last_date(asset_id, is_annual, layer_obj)
+        existing_end_date = get_last_date(asset_id, is_annual)
 
         end_date = datetime.datetime.strptime(end_date, "%Y-%m-%d")
         print("existing_end_date", existing_end_date)
@@ -86,6 +72,7 @@ def run_off(
             # Check if data for new year is generated, if yes then merge it in existing asset
             if is_gee_asset_exists(new_asset_id):
                 merge_fc_into_existing_fc(asset_id, description, new_asset_id)
+            last_date = str(get_last_date(asset_id, is_annual).date())
         return None, asset_id, last_date
     else:
         return _generate_layer(

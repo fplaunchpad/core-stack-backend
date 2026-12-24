@@ -2,7 +2,6 @@ import ee
 import datetime
 
 from computing.mws.utils import get_last_date
-from computing.utils import get_layer_object
 from utilities.constants import GEE_PATHS
 from utilities.gee_utils import (
     check_task_status,
@@ -41,21 +40,7 @@ def evapotranspiration(
     )
 
     if is_gee_asset_exists(asset_id):
-        layer_obj = None
-        try:
-            layer_name_suffix = "annual" if is_annual else "fortnight"
-            layer_obj = get_layer_object(
-                asset_folder_list[0],
-                asset_folder_list[1],
-                asset_folder_list[2],
-                layer_name=f"{asset_suffix}_evapotranspiration_{layer_name_suffix}",
-                dataset_name="Hydrology Evapotranspiration",
-            )
-        except Exception as e:
-            print(
-                "layer not found for evapotranspiration. So, reading the column name from asset_id."
-            )
-        existing_end_date = get_last_date(asset_id, is_annual, layer_obj)
+        existing_end_date = get_last_date(asset_id, is_annual)
 
         end_date = datetime.datetime.strptime(end_date, "%Y-%m-%d")
         print("existing_end_date", existing_end_date)
@@ -83,6 +68,7 @@ def evapotranspiration(
             # Check if data for new year is generated, if yes then merge it in existing asset
             if is_gee_asset_exists(new_asset_id):
                 merge_fc_into_existing_fc(asset_id, description, new_asset_id)
+            last_date = str(get_last_date(asset_id, is_annual).date())
         return None, asset_id, last_date
 
     return _generate_data(roi, asset_id, description, start_date, end_date, is_annual)

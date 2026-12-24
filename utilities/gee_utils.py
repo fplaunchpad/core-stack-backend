@@ -963,6 +963,7 @@ def upload_shp_to_gee(
 
 
 def merge_fc_into_existing_fc(asset_id, description, new_asset_id, join_on="id"):
+    """Add the columns of the new asset to the existing one. True if it was merged."""
     print("Asset ID:", asset_id)
     print("New Asset ID:", new_asset_id)
     # Join on 'id'
@@ -994,6 +995,8 @@ def merge_fc_into_existing_fc(asset_id, description, new_asset_id, join_on="id")
         time.sleep(10)
         # Delete new asset
         ee.data.deleteAsset(f"{asset_id}_merge")
+        return True
+    return False
 
 
 def build_gee_helper_paths(app_type, helper_project):

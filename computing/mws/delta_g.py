@@ -83,8 +83,11 @@ def delta_g(
                     print("DeltaG new year data generated.")
 
                 # Check if data for new year is generated, if yes then merge it in existing asset
-                if is_gee_asset_exists(new_asset_id):
-                    merge_fc_into_existing_fc(asset_id, description, new_asset_id)
+                merged = is_gee_asset_exists(
+                    new_asset_id
+                ) and merge_fc_into_existing_fc(asset_id, description, new_asset_id)
+                if not merged:
+                    last_date = str(existing_end_date.date())
             return None, asset_id, last_date
         else:
             ee.data.deleteAsset(asset_id)
