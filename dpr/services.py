@@ -1,4 +1,4 @@
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from .mapping import (
     IRRIGATION_STRUCTURE_REVERSE_MAPPING,
@@ -796,54 +796,95 @@ ALL_TYPE_MAP = {**RESOURCE_TYPE_MAP, **DEMAND_TYPE_MAP}
 VALID_DEMAND_STATUSES = {c[0] for c in DEMAND_STATUS_CHOICES}
 
 
+# A livelihood form carries all four livelihood statuses. It holds a demand of a
+# type when the answer at one of these paths is "yes".
+LIVELIHOOD_DEMAND_ANSWERS = {
+    "livelihood_livestock": (
+        ("Livestock", "is_demand_livestock"),
+        ("select_one_demand_promoting_livestock",),
+    ),
+    "livelihood_fisheries": (
+        ("fisheries", "is_demand_fisheris"),
+        ("select_one_demand_promoting_fisheries",),
+    ),
+    "livelihood_kitchen_garden": (("kitchen_gardens", "assets_kg"), ("indi_assets",)),
+    "livelihood_plantation": (
+        ("plantations", "select_plantation_demands"),
+        ("select_one_demand_plantation",),
+    ),
+}
+
+
+def _has_livelihood_demand(data, type_name):
+    for path in LIVELIHOOD_DEMAND_ANSWERS[type_name]:
+        answer = data
+        for key in path:
+            answer = (answer or {}).get(key)
+        if ensure_str(answer).lower() == "yes":
+            return True
+    return False
+
+
+def count_by_plan_and_status(type_name, qs):
+    """
+    Returns {(plan_id, status): count} for the records in qs, a queryset on the
+    model of type_name. A livelihood form counts only for the types it demands;
+    its answers are read in Python because the data columns may be text.
+    """
+    from django.db.models import Count
+
+    _model, pk_field, demand_field = ALL_TYPE_MAP[type_name]
+    if type_name in LIVELIHOOD_DEMAND_ANSWERS:
+        rows = qs.values_list("plan_id", demand_field, "data_livelihood")
+        return Counter(
+            (plan_id, status)
+            for plan_id, status, data in rows
+            if _has_livelihood_demand(data, type_name)
+        )
+    rows = qs.values_list("plan_id", demand_field).annotate(count=Count(pk_field))
+    return Counter({(plan_id, status): count for plan_id, status, count in rows})
+
+
 def _count_by_status(type_map, plan_id, target_status):
     pid = str(plan_id)
     total = 0
-    for _model, _pk, demand_field in type_map.values():
-        total += (
-            _model.objects.filter(plan_id=pid, **{demand_field: target_status})
-            .exclude(is_deleted=True)
-            .count()
-        )
+    for type_name, (model, _pk, demand_field) in type_map.items():
+        qs = model.objects.filter(
+            plan_id=pid, **{demand_field: target_status}
+        ).exclude(is_deleted=True)
+        total += sum(count_by_plan_and_status(type_name, qs).values())
     return total
 
 
 def _build_global_status_totals(type_map, plan_ids=None):
     """
     Returns {status: count} aggregated across all plans and all models in type_map.
-    Runs one GROUP BY query per model — O(models), not O(plans).
+    Runs one query per model — O(models), not O(plans).
     """
-    from django.db.models import Count
-
     totals = defaultdict(int)
-    for model, pk_field, demand_field in type_map.values():
+    for type_name, (model, _pk, _field) in type_map.items():
         qs = model.objects.exclude(is_deleted=True)
         if plan_ids is not None:
             qs = qs.filter(plan_id__in=plan_ids)
-        rows = qs.values(demand_field).annotate(count=Count(pk_field))
-        for row in rows:
-            totals[row[demand_field]] += row["count"]
+        for (_plan_id, status), count in count_by_plan_and_status(
+            type_name, qs
+        ).items():
+            totals[status] += count
     return totals
 
 
 def _build_per_plan_status_totals(type_map, plan_ids):
     """
     Returns {plan_id (str): {status: count}} aggregated per plan for all models
-    in type_map. Runs one GROUP BY (plan_id, status) query per model —
-    O(models), not O(plans).
+    in type_map. Runs one query per model — O(models), not O(plans).
     """
-    from django.db.models import Count
-
     totals = defaultdict(lambda: defaultdict(int))
-    for model, pk_field, demand_field in type_map.values():
-        rows = (
-            model.objects.exclude(is_deleted=True)
-            .filter(plan_id__in=plan_ids)
-            .values("plan_id", demand_field)
-            .annotate(count=Count(pk_field))
-        )
-        for row in rows:
-            totals[row["plan_id"]][row[demand_field]] += row["count"]
+    for type_name, (model, _pk, _field) in type_map.items():
+        qs = model.objects.exclude(is_deleted=True).filter(plan_id__in=plan_ids)
+        for (plan_id, status), count in count_by_plan_and_status(
+            type_name, qs
+        ).items():
+            totals[plan_id][status] += count
     return totals
 
 
@@ -885,14 +926,13 @@ def _filtered_plan_queryset(filters):
 def _narrow_plan_ids_by_status(plan_ids, status_filter):
     """Keeps only plan_ids that have >=1 resource/demand record in status_filter."""
     matching_ids = set()
-    for model, pk_field, demand_field in ALL_TYPE_MAP.values():
-        ids = (
-            model.objects.exclude(is_deleted=True)
-            .filter(plan_id__in=plan_ids, **{demand_field: status_filter})
-            .values_list("plan_id", flat=True)
-            .distinct()
+    for type_name, (model, _pk, demand_field) in ALL_TYPE_MAP.items():
+        qs = model.objects.exclude(is_deleted=True).filter(
+            plan_id__in=plan_ids, **{demand_field: status_filter}
         )
-        matching_ids.update(str(i) for i in ids)
+        matching_ids.update(
+            str(plan_id) for plan_id, _ in count_by_plan_and_status(type_name, qs)
+        )
     return [pid for pid in plan_ids if str(pid) in matching_ids]
 
 
