@@ -1259,6 +1259,11 @@ def get_terrain_data(state, district, block, uid):
             block_single_area = sum(
                 df_plain["single_kharif_area_percent"] * df_plain["area_in_ha"] / 100
             )
+            block_non_kh_area = sum(
+                df_plain["single_non_kharif_area_percent"]
+                * df_plain["area_in_ha"]
+                / 100
+            )
             block_double_area = sum(
                 df_plain["double_cropping_area_percent"] * df_plain["area_in_ha"] / 100
             )
@@ -1270,7 +1275,12 @@ def get_terrain_data(state, district, block, uid):
             block_lulc_area_plain[1] += (block_barren_area / total_block_area) * 100
             block_lulc_area_plain[2] += (block_tree_area / total_block_area) * 100
             block_lulc_area_plain[3] += (
-                (block_single_area + block_double_area + block_triple_area)
+                (
+                    block_single_area
+                    + block_non_kh_area
+                    + block_double_area
+                    + block_triple_area
+                )
                 / total_block_area
             ) * 100
 
@@ -1282,6 +1292,7 @@ def get_terrain_data(state, district, block, uid):
                     shrub_percent,
                     tree_percent,
                     single_crop,
+                    single_crop_non_kh,
                     double_crop,
                     triple_crop,
                 ) = df_plain.loc[
@@ -1292,6 +1303,7 @@ def get_terrain_data(state, district, block, uid):
                         "shrub_scrubs_area_percent",
                         "forests_area_percent",
                         "single_kharif_area_percent",
+                        "single_non_kharif_area_percent",
                         "double_cropping_area_percent",
                         "triple_cropping_area_percent",
                     ],
@@ -1306,10 +1318,13 @@ def get_terrain_data(state, district, block, uid):
                 mws_lulc_area_plain[2] += float(tree_percent)
 
                 single_area = (area * (single_crop)) / 100
+                single_area_non_kh = (area * single_crop_non_kh) / 100
                 double_area = (area * double_crop) / 100
                 triple_area = (area * triple_crop) / 100
 
-                farmland_area = (single_area) + (double_area) + (triple_area)
+                farmland_area = (
+                    single_area + single_area_non_kh + double_area + triple_area
+                )
 
                 farmland_area_percent = (farmland_area / area) * 100
 
