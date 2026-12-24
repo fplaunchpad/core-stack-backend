@@ -42,7 +42,6 @@ def api_security_check(auth_type="JWT", allowed_methods="GET", required_headers=
                             content_type = getattr(request, 'content_type', '').lower()
 
                             if 'application/json' in content_type:
-                                import json
                                 request.data = json.loads(request.body.decode('utf-8')) if request.body else {}
                             elif 'application/x-www-form-urlencoded' in content_type or 'multipart/form-data' in content_type:
                                 request.data = dict(request.POST)
