@@ -1,3 +1,5 @@
+from urllib.parse import urlencode
+
 from django.templatetags.i18n import language
 from django.utils import timezone
 from nrm_app.celery import app
@@ -82,9 +84,17 @@ def generate_dpr_task(
 
     for ids in mws_Ids:
         try:
+            query = urlencode(
+                {
+                    "report_type": "mws",
+                    "state": state,
+                    "district": district,
+                    "block": block,
+                    "uid": ids,
+                }
+            )
             report_url = (
-                f"https://geoserver.core-stack.org/api/v1/download_report/"
-                f"?report_type=mws&state={state}&district={district}&block={block}&uid={ids}"
+                f"https://geoserver.core-stack.org/api/v1/download_report/?{query}"
             )
             mws_reports.append(report_url)
             successful_mws_ids.append(ids)
@@ -92,11 +102,21 @@ def generate_dpr_task(
             logger.error(f"Failed to generate MWS report for ID {ids}: {e}")
 
     # Fetch Resource Report PDF
-    resource_report_base_url = (
-        f"https://geoserver.core-stack.org/api/v1/download_report/"
-        f"?report_type=resource&district={district}&block={block}&plan_id={plan_id}&plan_name={plan.plan}"
+    query = urlencode(
+        {
+            "report_type": "resource",
+            "district": district,
+            "block": block,
+            "plan_id": plan_id,
+            "plan_name": plan.plan,
+        }
     )
-    resource_report_view_url = f"https://geoserver.core-stack.org/api/v1/generate_resource_report/?report_type=resource&district={district}&block={block}&plan_id={plan_id}&plan_name={plan.plan}"
+    resource_report_base_url = (
+        f"https://geoserver.core-stack.org/api/v1/download_report/?{query}"
+    )
+    resource_report_view_url = (
+        f"https://geoserver.core-stack.org/api/v1/generate_resource_report/?{query}"
+    )
     resource_report_download_url = f"{resource_report_base_url}"
     send_dpr_email(
         email_id=email_id,
