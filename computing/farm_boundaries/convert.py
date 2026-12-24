@@ -315,7 +315,8 @@ def convert_to_geoparquet(
     state, district, block : str
         Lower-cased administrative names.
     overwrite : bool
-        If False (default), skip any structure whose parquet already exists.
+        If False (default), skip any structure whose parquet is at least as
+        new as the manifest of fetched cells.
         If True, regenerate all parquets.
 
     Returns
@@ -348,14 +349,18 @@ def convert_to_geoparquet(
     all_results = {}
     for alu_type, parquet_name in ALU_TYPE_TO_PARQUET.items():
         out_path = os.path.join(out_dir, parquet_name)
-        if not overwrite and os.path.exists(out_path):
-            logger.info("  [%s] Already exists at %s — skipping.", alu_type, out_path)
+        # The manifest is written whenever cells are fetched.
+        up_to_date = os.path.exists(out_path) and os.path.getmtime(
+            out_path
+        ) >= os.path.getmtime(manifest_file)
+        if not overwrite and up_to_date:
+            logger.info("  [%s] Up to date at %s — skipping.", alu_type, out_path)
             all_results[alu_type] = {"path": out_path, "skipped": True}
         else:
             structures_to_process[alu_type] = out_path
 
     if not structures_to_process:
-        logger.info("All structure parquets already exist. Use overwrite=True to regenerate.")
+        logger.info("All structure parquets are up to date. Use overwrite=True to regenerate.")
         # Backward compatibility: return path to farm_boundaries.parquet
         farm_path = os.path.join(out_dir, ALU_TYPE_TO_PARQUET["field"])
         return {"path": farm_path, "skipped": True, "all_structures": all_results}

@@ -107,7 +107,7 @@ def build_farm_boundary_map(
             state=state,
             district=district,
             block=block,
-            overwrite=False,  # skip if parquet already exists
+            overwrite=False,  # skip if parquet is up to date
         )
         logger.info("Phase 3 done: %s", phase2_summary)
 

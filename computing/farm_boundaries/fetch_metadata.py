@@ -231,7 +231,9 @@ def fetch_farm_metadata(
     manifest_file = _manifest_path(state, district, block)
     manifest = _load_manifest(manifest_file)
 
-    already_done = set(manifest["fetched"] + manifest["empty"] + manifest["errors"])
+    # Failed cells are fetched again, so they are not counted as done.
+    manifest["errors"] = []
+    already_done = set(manifest["fetched"] + manifest["empty"])
 
     # 4. Determine which cells still need fetching ---------------------------
     if resume:
