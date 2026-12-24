@@ -55,7 +55,7 @@ def vectorise_change_detection(
         "CropIntensity",
         "ShrubChange",
     ]
-    layer_at_geoserver = False
+    layers_at_geoserver = 0
     for param in param_list:
         description = f"change_vector_{valid_gee_text(district)}_{valid_gee_text(block)}_{param}_{start_year}_{end_year}"
         asset_id = get_gee_asset_path(state, district, block) + description
@@ -69,11 +69,14 @@ def vectorise_change_detection(
                 dataset_name="Change Detection Vector",
             )
             make_asset_public(asset_id)
-            layer_at_geoserver = sync_change_to_geoserver(
+            if sync_change_to_geoserver(
                 block, district, state, asset_id, param, layer_id
-            )
+            ):
+                layers_at_geoserver += 1
+        else:
+            print(f"{asset_id} doesn't exist")
 
-    return layer_at_geoserver
+    return layers_at_geoserver == len(param_list)
 
 
 # Afforestation
