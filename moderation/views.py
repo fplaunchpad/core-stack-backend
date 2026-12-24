@@ -367,10 +367,13 @@ def compute_stream_order(lat: float, lon: float) -> int:
     return int(round(float(v or 0)))
 
 
+DRAINAGE_SEARCH_RADIUS_M = 10000
+
+
 def compute_drainage_distance_m(lat: float, lon: float, scale: int = 30) -> float:
     """
     Vector -> distance image -> reduceRegion(min) at point.
-    Returns distance in meters.
+    Returns distance in meters, at most DRAINAGE_SEARCH_RADIUS_M.
     """
     if not EE_AVAILABLE:
         return 0.0
@@ -378,14 +381,18 @@ def compute_drainage_distance_m(lat: float, lon: float, scale: int = 30) -> floa
     pt = ee.Geometry.Point([lon, lat])
     drainage = ee.FeatureCollection(DRAINAGE_LINES_ASSET)
 
-    dist_img = drainage.distance(searchRadius=10000, maxError=1)
+    dist_img = drainage.distance(
+        searchRadius=DRAINAGE_SEARCH_RADIUS_M, maxError=1
+    )
 
     stats = dist_img.reduceRegion(
         reducer=ee.Reducer.min(), geometry=pt, scale=scale, maxPixels=1e9
     )
 
     d = stats.get("distance").getInfo()  # band name is "distance"
-    return round(float(d or 0.0), 2)
+    if d is None:  # no drainage line within the search radius
+        d = DRAINAGE_SEARCH_RADIUS_M
+    return round(float(d), 2)
 
 
 from django.conf import settings as django_settings
@@ -873,7 +880,7 @@ class DemandValidator:
                 "catchment_max_30m": ca_range["max"],
                 "stream_order": stream_order,
                 "drainage_distance": drainage_distance,
-                "lulc_class": lulc_class,
+                "lulc_class": lulc,
                 "lulc_mode": LULC_MODE_BY_STRUCTURE.get(structure_type, "point"),
             },
             "evaluation": evaluation,
