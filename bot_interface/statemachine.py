@@ -2,6 +2,17 @@ import json
 from datetime import datetime
 
 
+# preAction functions that ask the user something. Their "success" means that the
+# question was sent, so the state waits for the reply.
+ASK_USER_FUNCTIONS = {
+    "send_location_request",
+    "send_states",
+    "send_districts",
+    "send_community_by_location",
+    "send_community_by_state_district",
+}
+
+
 class StateMapData(object):
     smj_id = ""
     app_type = ""
@@ -250,7 +261,12 @@ class StateMapData(object):
                             current_function_index == len(pre_action_list) - 1
                         )
 
-                        if is_last_function:
+                        if (
+                            function_result == "success"
+                            and pre_action.get("function") in ASK_USER_FUNCTIONS
+                        ):
+                            print(f"Waiting for the user in state '{current_state}'")
+                        elif is_last_function:
                             # Only return early for the last function
                             print(
                                 f"Last function '{pre_action.get('function')}' returned '{function_result}' - valid transition event for state '{current_state}'"
