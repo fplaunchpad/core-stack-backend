@@ -99,6 +99,10 @@ def ndvi_timeseries(
                 f"ndvi_timeseries layer not found in DB. So, reading the column name from asset_id."
             )
         existing_end_date = get_last_date(f"{asset_id}_shrub", layer_obj)
+        if layer_obj:
+            start_date = datetime.datetime.strptime(
+                layer_obj.misc["start_date"], "%Y-%m-%d"
+            )
 
         print("existing_end_date", existing_end_date)
         print("end_date", end_date)
