@@ -61,7 +61,10 @@ def net_value(
     )
     shape = ee.FeatureCollection(well_depth_fc)
 
-    start_date = datetime.datetime.strptime(start_date, "%Y-%m-%d")
+    # The windows start at the first year in the layer, which can be before start_date
+    col_names = shape.first().propertyNames().getInfo()
+    first_year = min(int(col[:4]) for col in col_names if col.startswith("20"))
+    start_date = datetime.datetime(first_year, 7, 1)
 
     while start_date.year + 4 < end_date.year:
         f_start_date = start_date
