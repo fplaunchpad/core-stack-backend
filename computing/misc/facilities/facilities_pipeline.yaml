@@ -10,6 +10,7 @@ sources:
   admin_layer: cs_admin_standard
   # facilities_gpkg: data/tests/fixtures/cs_pan_india_facilities.gpkg
   facilities_layer: facilities
+  memberships_table: facility_memberships
   taxonomy_table: facility_taxonomy
   classification_yaml: computing/misc/facilities/facility_classifications.yaml
 
