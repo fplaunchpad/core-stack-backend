@@ -60,10 +60,15 @@ def generate_pet(cfg, region):
 
 def _prepare_pet_image(img: ee.Image, proj: ee.Projection) -> ee.Image:
     """Convert one 8-day PET composite to a 30 m daily-rate image."""
+    start = ee.Image(img).date()
+    next_year = ee.Date.fromYMD(start.get("year"), 1, 1).advance(1, "year")
+    # The last composite of a year ends on 31 December, after 5 or 6 days.
+    days = next_year.difference(start, "day").min(MODIS_COMPOSITE_DAYS)
+
     pet = ee.Image(img).select("PET").float()
     pet = pet.updateMask(pet.gte(0)).updateMask(pet.lte(MODIS_VALID_MAX))
     return (
-        pet.divide(MODIS_COMPOSITE_DAYS)
+        pet.divide(ee.Image.constant(days))
         .resample("bilinear")
         .reproject(crs=proj, scale=30)
         .rename("PET_daily")
@@ -109,7 +114,7 @@ def build_pet_stack(
 ) -> ee.Image:
     """
     12-band PET stack PET_01...PET_12 (0.1 mm/day) at 30 m.
-    MOD16A2 is 8-day composite; divide by 8 for daily rate.
+    MOD16A2 is 8-day composite; divide by its number of days for daily rate.
     500 m MODIS pixel bilinearly resampled to the 30 m Landsat grid.
     Months with no MODIS composites are filled by the shared helper.
     """
