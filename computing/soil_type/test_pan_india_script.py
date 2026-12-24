@@ -115,8 +115,10 @@ class PanIndiaSoilTypeScriptTests(TestCase):
 
         result = gpd.read_file(output_path, layer=VECTOR_LAYER_NAME)
         self.assertEqual(len(result), 2)
-        self.assertEqual(set(result["available_water_capacity"]), {125, 150})
-        self.assertEqual(set(result["uid"]), {"mws_left", "mws_right"})
+        self.assertEqual(
+            dict(zip(result["uid"], result["available_water_capacity"])),
+            {"mws_left": 150, "mws_right": 125},
+        )
         for spec in SOIL_PROPERTY_SPECS:
             self.assertIn(spec["column"], result.columns)
         with sqlite3.connect(output_path) as connection:

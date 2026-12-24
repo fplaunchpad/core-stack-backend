@@ -43,8 +43,8 @@ def generate_afforestation_mask(district_name, start_year, mid_pt, end_year, dir
 
             """
             Change matrix:
-            1 -> Deforestation (Forest to Non-forest)
-            -1 -> Afforestation (Non-forest to Forest)
+            1 -> Afforestation (Non-forest to Forest)
+            -1 -> Deforestation (Forest to Non-forest)
             0 -> No change (Forest to Forest or Non-forest to Non-forest)
             """
             change = np.zeros_like(data0, dtype=np.int8)
