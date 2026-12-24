@@ -2639,7 +2639,7 @@ def get_surface_Water_bodies_data(state, district, block, uid):
             for index, item in enumerate(mws_drought_moderate):
                 drought_check = mws_drought_moderate[index] + mws_drought_severe[index]
                 match_exp = re.search(r"\d{4}", selected_columns_severe[index])
-                if match_exp:
+                if match_exp and match_exp.group(0) in current_years:
                     if drought_check >= 5:
                         drought_years.append(match_exp.group(0))
                     else:
@@ -3105,10 +3105,10 @@ def get_water_balance_data(state, district, block, uid):
             drought_check = mws_drought_moderate[index] + mws_drought_severe[index]
             match_exp = re.search(r"\d{4}", selected_columns_severe[index])
             if drought_check >= 5:
-                if match_exp:
+                if match_exp and match_exp.group(0) in current_years:
                     drought_years.append(match_exp.group(0))
             else:
-                if match_exp:
+                if match_exp and match_exp.group(0) in current_years:
                     non_drought_years.append(match_exp.group(0))
 
         # ? Good Rainfall Years
