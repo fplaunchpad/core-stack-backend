@@ -3810,7 +3810,7 @@
     "variables": {
       "direction": {
         "type": "integer",
-        "description": "numerical code indicating the flow (1=North, 2=Northeast, 3=East, 4=Southeast, 5=South, 6=Southwest, 7=West, 8=Northwest) showing which way the water exists from mws"
+        "description": "numerical code indicating the flow (1=Northeast, 2=North, 3=Northwest, 4=West, 5=Southwest, 6=South, 7=Southeast, 8=East) showing which way the water exists from mws"
       },
       "downstream_mws": {
         "type": "string",

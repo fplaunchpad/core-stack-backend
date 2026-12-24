@@ -1607,13 +1607,13 @@ def create_excel_for_mws_connectivity(data, writer):
     direction_map = {
                       '0': 'No Direction',
                       '1': 'North-East',
-                      '2': 'East',
-                      '3': 'South-East',
-                      '4': 'South',
+                      '2': 'North',
+                      '3': 'North-West',
+                      '4': 'West',
                       '5': 'South-West',
-                      '6': 'West',
-                      '7': 'North-West',
-                      '8': 'North'
+                      '6': 'South',
+                      '7': 'South-East',
+                      '8': 'East'
                     }
     """
     df_data = []
