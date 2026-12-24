@@ -2735,6 +2735,9 @@ class STACCollectionGenerator:
                 is_local = asset_source == "local" or "/download_local_layer/" in href
                 if not is_local:
                     already_geoserver += 1
+                    # An earlier swap may have been written here but not uploaded.
+                    if upload_to_s3 and not dry_run:
+                        touched_paths.append(item_path)
                     continue
 
                 ws = props.get("corestack:geoserver_workspace")
