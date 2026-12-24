@@ -73,6 +73,7 @@ CACHE_ET_SOURCE_SIGNATURE_COLUMN = "et_source_signature"
 CACHE_ET_ERROR_COLUMN = "et_error"
 # A cache without yield_known_share was made by the old whole-watershed average; it is rebuilt.
 AQUIFER_CACHE_COLUMNS = ["weighted_avg_yeild", "yield_known_share"]
+CACHE_AQUIFER_SIGNATURE_COLUMN = "aquifer_source_signature"
 # Well depth is left empty unless at least this share of the watershed has a yield in the
 # aquifer map; below it the yield would rest on a sliver of the watershed.
 MIN_KNOWN_YIELD_SHARE = 0.5
@@ -708,12 +709,20 @@ def _ensure_pan_india_aquifer_cache(
     area_limit=None,
 ):
     cache_path = _aquifer_cache_path(output_base_dir)
+    source_signature = hydrology_records.files_digest([aquifer_vector_path])
     cached = _read_complete_uid_cache(
         cache_path,
         required_uids,
-        AQUIFER_CACHE_COLUMNS,
+        [*AQUIFER_CACHE_COLUMNS, CACHE_AQUIFER_SIGNATURE_COLUMN],
     )
-    if cached is not None:
+    # Without the map on this machine there is nothing to compare the cache with.
+    if (
+        cached is not None
+        and source_signature is not None
+        and set(cached[CACHE_AQUIFER_SIGNATURE_COLUMN]) != {source_signature}
+    ):
+        print(f"Ignoring aquifer cache made from another aquifer map: {cache_path}")
+    elif cached is not None:
         print(f"Using Pan-India aquifer cache: {cache_path}")
         return cached.set_index(CACHE_UID_COLUMN), cache_path
 
@@ -745,6 +754,7 @@ def _ensure_pan_india_aquifer_cache(
         raise ValueError("No watershed records were available for aquifer caching")
 
     cache_frame = pd.concat(records, ignore_index=True)
+    cache_frame[CACHE_AQUIFER_SIGNATURE_COLUMN] = source_signature
     cache_frame = cache_frame.drop_duplicates(
         CACHE_UID_COLUMN,
         keep="last",
@@ -979,6 +989,22 @@ def _et_source_signature(et_roots_by_year):
     )
 
 
+def _et_files_digest(et_roots_by_year):
+    """Fingerprint of the daily and monthly ET rasters that the ET of these years is read from."""
+    roots = {
+        *_daily_roots_by_year(et_roots_by_year).values(),
+        *_monthly_roots_by_year(et_roots_by_year).values(),
+    }
+    return hydrology_records.files_digest(path for root in roots for path in root.glob("*.tif"))
+
+
+def _base_layer_input_digests(et_roots_by_year, is_annual, aquifer_vector_path):
+    digests = {"ET": _et_files_digest(et_roots_by_year)}
+    if is_annual:
+        digests["aquifer"] = hydrology_records.files_digest([aquifer_vector_path])
+    return digests
+
+
 def _daily_roots_by_year(et_roots_by_year):
     return {
         source_year: _preferred_et_source_root(
@@ -1139,8 +1165,6 @@ def _write_integrated_flux_raster(
     output_path,
 ):
     output_path = Path(output_path)
-    if output_path.exists():
-        return output_path
     if not weighted_rasters:
         return None
 
@@ -1363,7 +1387,9 @@ def _ensure_pan_india_et_cache(
         _year_key(source_year) for source_year in sorted(et_roots_by_year)
     )
     cache_path = _et_cache_path(output_base_dir, year, is_annual)
-    source_signature = _et_source_signature(et_roots_by_year)
+    source_signature = (
+        f"{_et_source_signature(et_roots_by_year)}|files={_et_files_digest(et_roots_by_year)}"
+    )
     expected_cache_sources = set(
         _et_source_names_from_roots(_daily_roots_by_year(et_roots_by_year))
     ) | set(_et_source_names_from_roots(_monthly_roots_by_year(et_roots_by_year)))
@@ -2110,10 +2136,11 @@ def base_layer_already_done(
     is_annual,
     hydrology_output_root=HYDROLOGY_OUTPUT_ROOT,
     output_base_dir=HYDROLOGY_BASE_LAYER_ROOT,
+    aquifer_vector_path=AQUIFER_VECTOR_PATH,
 ):
     """The result to return when this pan-India base layer is already built, by this version,
-    from the current runoff of every year it needs; None when it has to be built (also when its
-    runoff is missing or out of date: building it then says why)."""
+    from the current runoff, ET and aquifer map of every year it needs; None when it has to be
+    built (also when its runoff is missing or out of date: building it then says why)."""
     year, _ = _resolve_base_layer_year_bounds(year=year, start_year=start_year, end_year=end_year)
     output_path = _base_layer_path(output_base_dir, year, is_annual)
     if not output_path.is_file():
@@ -2130,8 +2157,14 @@ def base_layer_already_done(
         ]
     except (FileNotFoundError, hydrology_records.StaleInputError):
         return None
+    input_digests = _base_layer_input_digests(
+        {y: source_inputs[y][1] for y in source_inputs}, is_annual, aquifer_vector_path
+    )
     if hydrology_records.base_layer_problem(
-        output_path, algorithm_version=LOCAL_ALGORITHM_VERSION, runoff_records=runoff_records
+        output_path,
+        algorithm_version=LOCAL_ALGORITHM_VERSION,
+        runoff_records=runoff_records,
+        input_digests=input_digests,
     ):
         return None
     return _base_layer_done_result(output_path, year, is_annual)
@@ -2177,13 +2210,21 @@ def _run_generate_hydrology_base_layer_local(
         for source_year in source_years
     ]
 
-    # Skip only a base layer that was built, by this version, from exactly this runoff; one
-    # without a record (e.g. from the v3-era runoff) or from older runoff is rebuilt.
+    et_roots_by_year = {
+        source_year: source_inputs[source_year][1]
+        for source_year in source_years
+    }
+    input_digests = _base_layer_input_digests(et_roots_by_year, is_annual, aquifer_vector_path)
+
+    # Skip only a base layer that was built, by this version, from exactly this runoff, ET and
+    # aquifer map; one without a record (e.g. from the v3-era runoff) or from other inputs is
+    # rebuilt.
     rebuild_reason = "overwrite requested" if overwrite else (
         hydrology_records.base_layer_problem(
             output_path,
             algorithm_version=LOCAL_ALGORITHM_VERSION,
             runoff_records=runoff_records,
+            input_digests=input_digests,
         )
     )
     if rebuild_reason is None:
@@ -2192,10 +2233,6 @@ def _run_generate_hydrology_base_layer_local(
     hydrology_records.remove_record(record_path)
 
     series_dirs = [source_inputs[source_year][0] for source_year in source_years]
-    et_roots_by_year = {
-        source_year: source_inputs[source_year][1]
-        for source_year in source_years
-    }
     watershed_root = ensure_runoff_tehsil_watersheds()
     matches, uid_to_watershed_id = _build_pan_india_uid_index(
         series_dirs=series_dirs,
@@ -2324,6 +2361,7 @@ def _run_generate_hydrology_base_layer_local(
     base_record = hydrology_records.base_layer_record(
         algorithm_version=LOCAL_ALGORITHM_VERSION,
         runoff_records=runoff_records,
+        input_digests=input_digests,
     )
     base_record["failed_partitions"] = failed_count
     hydrology_records.write_record(record_path, base_record)
