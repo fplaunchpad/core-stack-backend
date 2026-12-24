@@ -85,7 +85,7 @@ def calculate_drought(
                 app_type,
                 asset_folder_list,
                 asset_suffix,
-                existing_end_year,
+                start_year,
                 end_year,
                 gee_account_id,
                 roi,
