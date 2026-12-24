@@ -607,9 +607,9 @@ def generate_raster_item(
 
     # 8. generate thumbnail
     if start_year != "":
-        thumbnail_filename = f"{block}_{layer_name}_{start_year}.png"
+        thumbnail_filename = f"{state}_{district}_{block}_{layer_name}_{start_year}.png"
     else:
-        thumbnail_filename = f"{block}_{layer_name}.png"  # TODO:
+        thumbnail_filename = f"{state}_{district}_{block}_{layer_name}.png"  # TODO:
     THUMBNAIL_PATH = os.path.join(THUMBNAIL_DIR, thumbnail_filename)
 
     generate_raster_thumbnail(
@@ -1409,7 +1409,7 @@ def generate_vector_item(
     # if (start_year != ''):
     #     thumbnail_filename = f'{block}_{layer_name}_{start_year}.png'
     # else:
-    thumbnail_filename = f"{block}_{layer_name}.png"  # TODO:
+    thumbnail_filename = f"{state}_{district}_{block}_{layer_name}.png"  # TODO:
     THUMBNAIL_PATH = os.path.join(THUMBNAIL_DIR, thumbnail_filename)
 
     generate_vector_thumbnail(
