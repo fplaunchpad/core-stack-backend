@@ -48,6 +48,13 @@ def read_excel_sheet(path, sheet_name):
     return _get_excel_file(path).parse(sheet_name).copy()
 
 
+def latest_year_column(df, name):
+    """Return the column `name`, or `name_<year>` for the latest year if the
+    sheet has one column per year."""
+    pattern = re.compile(rf"{re.escape(name)}(_\d{{4}})?")
+    return max(col for col in df.columns if pattern.fullmatch(col))
+
+
 def display_name(name):
     """Convert an underscore/lowercase transformed name (e.g. 'west_bengal', from
     utils.transform_name) back to a human-readable display form (e.g. 'West Bengal')."""
@@ -3834,7 +3841,11 @@ def get_soge_data(state, district, block, uid):
         aquifer_class = df.loc[df["UID"] == uid, "aquifer_class"].values[0]
 
         if aquifer_class == "Alluvium":
-            soge_class = df_soge.loc[df_soge["UID"] == uid, "class_name"].values[0]
+            soge_class = df_soge.loc[
+                df_soge["UID"] == uid, latest_year_column(df_soge, "class_name")
+            ].values[0]
+            # SOGE layers spell a class with a space or a hyphen.
+            soge_class = str(soge_class).replace("-", " ")
 
             selected_column_g = [
                 col for col in df_hydro.columns if col.startswith("G_")
@@ -3857,7 +3868,7 @@ def get_soge_data(state, district, block, uid):
                 else:
                     parameter_soge += f" However, it requires close monitoring to check that the situation is not worsened."
 
-            elif soge_class == "Semi-Critical":
+            elif soge_class == "Semi Critical":
 
                 parameter_soge += f"Extraction is 70–90% of the recharge. The signs of stress have started to appear."
 
@@ -3875,7 +3886,7 @@ def get_soge_data(state, district, block, uid):
                 else:
                     parameter_soge += f" Policies for an immediate shift in cropping patterns might be required."
 
-            else:
+            elif soge_class == "Over Exploited":
 
                 parameter_soge += (
                     f"Extraction exceeds recharge; groundwater levels falling sharply."
