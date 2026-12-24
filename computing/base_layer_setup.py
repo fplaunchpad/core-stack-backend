@@ -324,14 +324,19 @@ def ensure_soi_tehsil():
         )
         response.raise_for_status()
     except requests.RequestException as e:
-        logger.error("Failed to download SOI tehsil layer: %s", e)
-        return
+        raise RuntimeError(f"Failed to download SOI tehsil layer: {e}") from e
 
     # Write to a temp file first so an interrupted download is never taken as complete.
     part_path = SOI_TEHSIL_PATH.with_name(SOI_TEHSIL_PATH.name + ".part")
     with open(part_path, "wb") as f:
         for chunk in response.iter_content(chunk_size=8192):
             f.write(chunk)
+    # GeoServer can send an error as an XML page with status 200.
+    with open(part_path, "rb") as f:
+        head = f.read(200)
+    if not head.lstrip().startswith(b"{"):
+        part_path.unlink()
+        raise RuntimeError(f"GeoServer did not send the SOI tehsil layer: {head!r}")
     part_path.replace(SOI_TEHSIL_PATH)
 
     logger.info("SOI tehsil layer saved to %s", SOI_TEHSIL_PATH)
@@ -382,8 +387,9 @@ def ensure_admin_boundary_data():
                 check=True,
             )
         except (subprocess.CalledProcessError, FileNotFoundError) as e:
-            logger.error("Failed to download admin boundary archive: %s", e)
-            return
+            raise RuntimeError(
+                f"Failed to download admin boundary archive: {e}"
+            ) from e
         part_path.replace(archive_path)
 
     extract_root = DATA_DIR / ".admin-boundary-extract"
@@ -393,31 +399,26 @@ def ensure_admin_boundary_data():
         _extract_archive(archive_path, extract_root)
         dataset_root = _find_admin_boundary_root(extract_root)
         if dataset_root is None:
-            logger.error(
-                "Could not find input/ or output/ in the admin boundary archive at %s",
-                archive_path,
+            raise RuntimeError(
+                "Could not find input/ or output/ in the admin boundary archive "
+                f"at {archive_path}"
             )
-            return
         _merge_move(dataset_root, ADMIN_BOUNDARY_DIR)
     except (subprocess.CalledProcessError, FileNotFoundError, zipfile.BadZipFile) as e:
-        logger.error(
-            "Failed to extract %s (%s). Delete it and rerun to download it again.",
-            archive_path,
-            e,
-        )
-        return
+        raise RuntimeError(
+            f"Failed to extract {archive_path} ({e}). Delete it and rerun to "
+            "download it again."
+        ) from e
     finally:
         shutil.rmtree(extract_root, ignore_errors=True)
 
     archive_path.unlink()
     ADMIN_BOUNDARY_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     if not SOI_TEHSIL_PATH.exists() or not any(ADMIN_BOUNDARY_INPUT_DIR.glob("*/*.geojson")):
-        logger.error(
-            "Admin boundary archive extracted, but %s or the state-wise district "
-            "files are missing.",
-            SOI_TEHSIL_PATH,
+        raise RuntimeError(
+            f"Admin boundary archive extracted, but {SOI_TEHSIL_PATH} or the "
+            "state-wise district files are missing."
         )
-        return
     logger.info("Admin boundary data ready at %s", ADMIN_BOUNDARY_DIR)
 
 
@@ -642,7 +643,9 @@ def ensure_tehsil_mws(force=False):
     has_files = any(TEHSIL_WATERSHEDS_DIR.rglob("*.geojson")) or any(
         TEHSIL_WATERSHEDS_DIR.rglob("*.gpkg")
     )
-    if has_files and not force:
+    # Exists while a download is running or after it broke off.
+    incomplete = TEHSIL_WATERSHEDS_DIR / ".incomplete"
+    if has_files and not incomplete.exists() and not force:
         logger.info("Tehsil MWS data already present at %s, skipping.", TEHSIL_WATERSHEDS_DIR)
         return
 
@@ -655,6 +658,7 @@ def ensure_tehsil_mws(force=False):
 
     folder_url = f"https://drive.google.com/drive/folders/{_GDRIVE_TEHSIL_MWS_FOLDER_ID}"
     logger.info("Downloading tehsil_mws from Google Drive into %s ...", TEHSIL_WATERSHEDS_DIR)
+    incomplete.touch()
     subprocess.run(
         [
             "gdown",
@@ -686,6 +690,7 @@ def ensure_tehsil_mws(force=False):
     macosx = TEHSIL_WATERSHEDS_DIR / "__MACOSX"
     if macosx.is_dir():
         shutil.rmtree(macosx, ignore_errors=True)
+    incomplete.unlink()
 
     logger.info("Tehsil MWS data ready at %s", TEHSIL_WATERSHEDS_DIR)
 
@@ -742,7 +747,12 @@ def with_base_layers(*layers):
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
-            setup_base_layers(*layers)
+            for layer in layers or DEFAULT_BASE_LAYERS:
+                try:
+                    setup_base_layers(layer)
+                except RuntimeError as e:
+                    # The task may find its boundaries elsewhere, e.g. on GEE.
+                    logger.error("Base layer %s is not set up: %s", layer, e)
             return func(*args, **kwargs)
 
         return wrapper
