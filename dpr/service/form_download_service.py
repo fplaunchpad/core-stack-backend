@@ -183,12 +183,14 @@ def generate_labels_json(form_path, output_path):
     return labels
 
 
+# "od" is a second code for Odia.
 LANGUAGE_MAP = {
     "en": "English",
     "hi": "Hindi",
     "gu": "Gujarati",
     "kn": "Kannada",
     "or": "Odia",
+    "od": "Odia",
 }
 
 
@@ -226,7 +228,7 @@ def translate_choice(labels, field_name, value, language="en"):
     )
 
     if translations:
-        return translations.get(language_name, value)
+        return translations.get(language_name) or translations.get("English") or value
 
     return value
 
