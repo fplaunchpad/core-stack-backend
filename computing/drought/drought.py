@@ -85,12 +85,12 @@ def calculate_drought(
         end_year = max(end_year, *asset_years)
         existing_end_year = get_last_date(asset_id, layer_obj)
 
-        if existing_end_year < end_year:
+        if existing_end_year < end_year or start_year < min(asset_years):
             generate_drought_yearly(
                 app_type,
                 asset_folder_list,
                 asset_suffix,
-                existing_end_year,
+                start_year,
                 end_year,
                 gee_account_id,
                 roi,
