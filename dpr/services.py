@@ -1104,13 +1104,13 @@ def get_dpr_report_status_summary(filters=None):
     """
     Returns counts of DPR_Report records grouped by status, with optional
     geo/org filtering through the related PlanApp.
-    Test/demo plans and the CFPT organisation are always excluded.
+    Disabled plans, test/demo plans and the CFPT organisation are always excluded.
     """
     from django.db.models import Count, Q
 
     filters = filters or {}
 
-    qs = DPR_Report.objects.exclude(
+    qs = DPR_Report.objects.filter(plan_id__enabled=True).exclude(
         Q(plan_id__plan__icontains="test") | Q(plan_id__plan__icontains="demo")
     ).exclude(plan_id__organization_id=CFPT_ORG_ID)
     if filters.get("state_id"):
