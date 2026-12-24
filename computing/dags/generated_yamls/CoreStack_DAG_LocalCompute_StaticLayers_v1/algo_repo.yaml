@@ -294,5 +294,5 @@ execution_modes:
   api:
     enabled: true
     priority: 1
-    url: http://core-stack:8000/api/v1/soil_type/
+    url: http://core-stack:8000/api/v1/generate_soil_type/
 

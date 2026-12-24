@@ -21,7 +21,7 @@ execution_modes:
   api:
     enabled: true
     priority: 1
-    url: http://core-stack:8000/api/v1/lulc_v3/
+    url: http://core-stack:8000/api/v1/lulc_clip/
 
 
 --- !Algorithm_Instance
@@ -151,7 +151,7 @@ execution_modes:
   api:
     enabled: true
     priority: 1
-    url: http://core-stack:8000/api/v1/generate_zoi/
+    url: http://core-stack:8000/api/v1/generate_zoi_data/
 
 
 --- !Algorithm_Instance
@@ -164,7 +164,7 @@ execution_modes:
   api:
     enabled: true
     priority: 1
-    url: http://core-stack:8000/api/v1/tree_health_ch_raster/
+    url: http://core-stack:8000/api/v1/tree_health_raster/
 
 
 --- !Algorithm_Instance
@@ -177,7 +177,7 @@ execution_modes:
   api:
     enabled: true
     priority: 1
-    url: http://core-stack:8000/api/v1/tree_health_ch_vector/
+    url: http://core-stack:8000/api/v1/tree_health_vector/
 
 
 --- !Algorithm_Instance
@@ -190,7 +190,7 @@ execution_modes:
   api:
     enabled: true
     priority: 1
-    url: http://core-stack:8000/api/v1/tree_health_ccd_raster/
+    url: http://core-stack:8000/api/v1/tree_health_raster/
 
 
 --- !Algorithm_Instance
@@ -203,7 +203,7 @@ execution_modes:
   api:
     enabled: true
     priority: 1
-    url: http://core-stack:8000/api/v1/tree_health_ccd_vector/
+    url: http://core-stack:8000/api/v1/tree_health_vector/
 
 
 --- !Algorithm_Instance
@@ -216,7 +216,7 @@ execution_modes:
   api:
     enabled: true
     priority: 1
-    url: http://core-stack:8000/api/v1/tree_health_overall_change_raster/
+    url: http://core-stack:8000/api/v1/tree_health_raster/
 
 
 --- !Algorithm_Instance
@@ -229,7 +229,7 @@ execution_modes:
   api:
     enabled: true
     priority: 1
-    url: http://core-stack:8000/api/v1/tree_health_overall_change_vector/
+    url: http://core-stack:8000/api/v1/tree_health_vector/
 
 
 --- !Algorithm_Instance
@@ -242,5 +242,5 @@ execution_modes:
   api:
     enabled: true
     priority: 1
-    url: http://core-stack:8000/api/v1/soil_health/
+    url: http://core-stack:8000/api/v1/generate_soil_health/
 
