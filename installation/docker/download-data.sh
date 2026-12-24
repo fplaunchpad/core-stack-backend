@@ -14,6 +14,7 @@ LEGACY_ARCHIVE="$DATA_DIR/dataset.7z"
 EXTRACT="$DATA_DIR/.admin-boundary-extract"
 FILE_ID="${ADMIN_BOUNDARY_GDRIVE_ID:-1nwImymR86Zl7gFauD_EtqTiD9txSQxLo}"
 TEHSIL_MWS_DIR="$DATA_DIR/base_layers/tehsil_mws"
+TEHSIL_MWS_PARTIAL="$TEHSIL_MWS_DIR/.incomplete"
 TEHSIL_MWS_FOLDER_ID="${TEHSIL_MWS_GDRIVE_FOLDER_ID:-1a88TsSH3wX16TXRgSnBNILyXj6DIuD6I}"
 GEOCODER_DB_PATH="${CORE_GEOCODER_DB_PATH:-$DATA_DIR/base_layers/geocoder/gazetteer.sqlite}"
 GEOCODER_GDRIVE_ID="${CORE_GEOCODER_GDRIVE_ID:-1x9Q3ru-hq572ANKdohkmlQ4rPS-_Pr51}"
@@ -23,8 +24,9 @@ admin_boundary_ready() {
         && find "$ADMIN_DIR/input" -mindepth 2 -name '*.geojson' -print -quit 2>/dev/null | grep -q .
 }
 
+# TEHSIL_MWS_PARTIAL exists while a download is running or after it broke off.
 tehsil_mws_ready() {
-    [ -d "$TEHSIL_MWS_DIR" ] \
+    [ -d "$TEHSIL_MWS_DIR" ] && [ ! -e "$TEHSIL_MWS_PARTIAL" ] \
         && find "$TEHSIL_MWS_DIR" -type f \( -name '*.geojson' -o -name '*.gpkg' \) -print -quit 2>/dev/null | grep -q .
 }
 
@@ -222,6 +224,7 @@ download_tehsil_mws() {
     fi
 
     echo "Downloading tehsil_mws base layers from Google Drive into $TEHSIL_MWS_DIR ..."
+    touch "$TEHSIL_MWS_PARTIAL"
     ensure_gdown
     gdown --folder "https://drive.google.com/drive/folders/${TEHSIL_MWS_FOLDER_ID}" -O "$TEHSIL_MWS_DIR" --remaining-ok
 
@@ -243,6 +246,7 @@ download_tehsil_mws() {
         rm -rf "$TEHSIL_MWS_DIR/tehsil_mws"
     fi
     rm -rf "$TEHSIL_MWS_DIR/__MACOSX"
+    rm -f "$TEHSIL_MWS_PARTIAL"
 
     echo "Tehsil MWS data ready at $TEHSIL_MWS_DIR"
 }
