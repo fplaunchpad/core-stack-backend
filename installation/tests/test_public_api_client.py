@@ -400,6 +400,26 @@ class PublicAPIClientTests(unittest.TestCase):
             )
             self.assertEqual(len(aggregated_geojson["features"]), 1)
 
+    def test_merge_feature_collections_keeps_villages_without_census_code(self) -> None:
+        def village(vill_id, name, x):
+            return {
+                "type": "Feature",
+                "properties": {"vill_ID": vill_id, "vill_name": name},
+                "geometry": {"type": "Point", "coordinates": [x, 0]},
+            }
+
+        shared = village(501, "Rampur", 0)
+        merged, _, duplicates = public_api_client.merge_feature_collections(
+            [
+                ({"tehsil": "Lakhipur"}, {"features": [shared, village(0, "Forest", 1), village(0.0, "River", 2)]}),
+                ({"tehsil": "Sonai"}, {"features": [shared, village(0, "Forest", 3)]}),
+            ],
+            preferred_keys=("vill_ID", "village_id", "id", "ID"),
+        )
+
+        self.assertEqual(len(merged["features"]), 4)
+        self.assertEqual(duplicates, 1)
+
 
 if __name__ == "__main__":
     unittest.main()
