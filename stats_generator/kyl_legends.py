@@ -85,9 +85,9 @@ SOIL_TEXTURE_LABEL_TO_CODE = {
     "Silt": 1,
     "Silt loam": 1,
     "Loam": 1,
-    "sandy loam": 0,
+    "Sandy loam": 0,
     "Loamy sand": 0,
-    "sand": 0,
+    "Sand": 0,
 }
 SOIL_TEXTURE_LEGEND = _group_labels_by_code(SOIL_TEXTURE_LABEL_TO_CODE)
 
