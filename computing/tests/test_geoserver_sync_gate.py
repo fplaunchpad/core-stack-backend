@@ -87,7 +87,9 @@ class ActiveSourceTests(SimpleTestCase):
         from computing.bulk_layer_generation import Location
 
         api.return_value = [Location(*LOCATION)]
-        gate._active_cache["fetched_at"] = 0.0
+        cache = patch.dict(gate._active_cache, {"fetched_at": 0.0})
+        cache.start()
+        self.addCleanup(cache.stop)
         self.assertTrue(gate.is_tehsil_active("maharashtra", "pune", "mulshi-paud"))
         self.assertFalse(gate.is_tehsil_active("maharashtra", "pune", "nowhere"))
         api.assert_called_once()
@@ -140,7 +142,7 @@ class BoundaryGateTests(SimpleTestCase):
 
 
 class SkipExistingTests(SimpleTestCase):
-    TASK = SimpleNamespace(name="computing.lulc.lulc_v3_local.clip_lulc_v3")
+    TASK = SimpleNamespace(name="computing.lulc.clip_lulc_local.clip_lulc_local")
 
     @patch("computing.bulk_layer_generation.datasets_exist_locally", return_value=True)
     def test_existing_layer_is_skipped_by_default(self, _exists):

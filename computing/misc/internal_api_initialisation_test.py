@@ -746,6 +746,8 @@ def run_first_computing_api_check(
         "district": sample.district,
         "block": sample.block,
         "gee_account_id": account_id,
+        # In sync mode the API answers 500 if the task returns False.
+        "layer_generation_mode": "sync",
     }
 
     previous_task_always_eager = app.conf.task_always_eager
