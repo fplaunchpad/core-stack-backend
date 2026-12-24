@@ -36,8 +36,8 @@
       },
       "avg_number_dry_spell": {
         "type": "number",
-        "description": "Average count of dry-spell events per year, calculated from the source layer’s four-week dry-spell fields.",
-        "unit": "count"
+        "description": "Average length of the longest dry spell of the year, over the available years.",
+        "unit": "weeks"
       },
       "avg_precipitation": {
         "type": "number",

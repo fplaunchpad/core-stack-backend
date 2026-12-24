@@ -1083,6 +1083,23 @@ class PublicApiSchemaDocsTests(SimpleTestCase):
         self.assertIn("2017-2024 normal", entry["unit"])
         self.assertIn("100%", entry["description"])
 
+    def test_groundwater_volumes_are_in_hectare_metres(self):
+        from utilities.openmeteo_format import tehsil_structure_from_dict
+
+        units = tehsil_structure_from_dict(
+            {
+                "soge_vector": [
+                    {
+                        "uid": "24_4565",
+                        "total_extraction_in_ham_2024": 9114.5,
+                        "groundwater_recharge_in_ham_2024": 13514.03,
+                    }
+                ]
+            }
+        )["tehsil_units"]["soge_vector"]
+        self.assertEqual(units["total_extraction_in_ham"], "ha m")
+        self.assertEqual(units["groundwater_recharge_in_ham"], "ha m")
+
     def test_tehsil_data_sorted_and_trailing_all_null_year_dropped(self):
         from utilities.openmeteo_format import tehsil_structure_from_dict
 

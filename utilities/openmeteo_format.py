@@ -135,6 +135,8 @@ def _infer_unit(metric_name):
         return "mm"
     if metric.endswith("_weeks") or metric == "total_weeks":
         return "weeks"
+    if metric.endswith("_in_ham"):
+        return "ha m"
     if "onset" in metric:
         return "iso8601"
     if "sqkm" in metric:
@@ -210,12 +212,15 @@ KYL_INDICATOR_UNIT_OVERRIDES = {
     "trend_water_surface_area_value": "ha/year",
     "trend_g": "code",
     "drought_category": "category",
-    "avg_number_dry_spell": "count",
+    # Average over the years of the longest dry spell of the year.
+    "avg_number_dry_spell": "weeks",
     "avg_runoff": "mm",
     "total_nrega_assets": "count",
     "mws_intersect_villages": "list",
     "degradation_land_area": "ha",
     "increase_in_tree_cover": "ha",
+    # 75% of total_deforestation_area_in_ha.
+    "tree_cover_gain_75_percent": "ha",
     "decrease_in_tree_cover": "ha",
     # Total area (ha) where cropping intensity changed between the first and
     # last 3-year composites: counts BOTH decreases (do->si, tr->si, tr->do)
