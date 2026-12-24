@@ -1006,6 +1006,28 @@ class RasterStyleResolutionTests(SimpleTestCase):
         self.assertEqual(geo.delete_raster_store.call_count, 2)
         geo.publish_style.assert_not_called()
 
+    def test_push_raster_keeps_store_when_layer_check_fails(self):
+        from unittest.mock import MagicMock
+
+        from computing.local_compute_helper import _push_raster_to_geoserver_instance
+        from utilities.geoserver_utils import GeoserverException
+
+        for error in (TimeoutError("timed out"), GeoserverException(503, b"busy")):
+            with self.subTest(error=error):
+                geo = MagicMock()
+                geo.create_coveragestore.return_value = {"status_code": 201}
+                geo.get_layer.side_effect = error
+
+                with self.assertRaises(type(error)):
+                    _push_raster_to_geoserver_instance(
+                        geo,
+                        "/tmp/kullu_kullu_terrain_raster.tif",
+                        "kullu_kullu_terrain_raster",
+                        "terrain",
+                        None,
+                    )
+                geo.delete_raster_store.assert_not_called()
+
     def test_push_raster_deletes_legacy_owning_coveragestore_on_http_500_collision(self):
         from unittest.mock import MagicMock
 
