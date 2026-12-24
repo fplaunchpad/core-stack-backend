@@ -1804,11 +1804,12 @@ def build_soge_df(data, year=None, layer_name=None):
             {
                 "UID": properties["uid"],
                 "area_in_ha": properties["area_in_ha"],
-                "state": properties["soge_state"],
-                "district": properties["soge_district"],
-                "block": properties["soge_block"],
-                "st_length": properties["st_length"],
-                "st_area": properties["st_area"],
+                # Not every SOGE layer has these five.
+                "state": properties.get("soge_state"),
+                "district": properties.get("soge_district"),
+                "block": properties.get("soge_block"),
+                "st_length": properties.get("st_length"),
+                "st_area": properties.get("st_area"),
                 f"soge_dev_percent{suffix}": properties["sgw_dev_pe"],
                 f"class_name{suffix}": properties["class"],
                 f"extraction_for_irrigation_in_ham{suffix}": properties["agwd_irr"],
@@ -1817,7 +1818,12 @@ def build_soge_df(data, year=None, layer_name=None):
                 ],
                 f"total_extraction_in_ham{suffix}": properties["agwd_tot"],
                 f"groundwater_recharge_in_ham{suffix}": properties["ar_gwr_tot"],
-                f"natural_discharge_in_ham{suffix}": properties["nat_discharge"],
+                # The Earth Engine layer has the shorter name.
+                f"natural_discharge_in_ham{suffix}": (
+                    properties["nat_discharge"]
+                    if "nat_discharge" in properties
+                    else properties["nat_discha"]
+                ),
                 f"groundwater_availability_in_ham{suffix}": properties["na_gwa"],
             }
         )
