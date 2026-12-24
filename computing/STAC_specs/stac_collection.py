@@ -41,6 +41,10 @@ def sanitize_text(text):
     return text.replace(" ", "_")
 
 
+def _utc_now():
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def _clean_csv_value(v, default=None):
     """Convert pandas NaN/NA to default so values are JSON-safe."""
     try:
@@ -2070,6 +2074,7 @@ class RasterSTACItemBuilder(BaseSTACItemBuilder):
             "description": description,
             "gsd": layer_map["gsd"],
             "keywords": [t for t in [layer_map["theme"]] if t],
+            "created": _utc_now(),
         }
         if start_year:
             sd = pd.to_datetime(f"{start_year}-{constants.AGRI_YEAR_START_DATE}")
@@ -2088,7 +2093,7 @@ class RasterSTACItemBuilder(BaseSTACItemBuilder):
             id=self._item_id(state, district, block, layer_name, start_year),
             geometry=footprint,
             bbox=bbox,
-            datetime=datetime.datetime.now(datetime.timezone.utc),
+            datetime=None,  # start_datetime and end_datetime give the period
             properties=props,
         )
 
@@ -2177,7 +2182,7 @@ class VectorSTACItemBuilder(BaseSTACItemBuilder):
             id=self._item_id(state, district, block, layer_name),
             geometry=footprint,
             bbox=bbox,
-            datetime=datetime.datetime.now(datetime.timezone.utc),
+            datetime=None,  # start_datetime and end_datetime give the period
             properties={
                 "title": layer_map["display_name"],
                 "description": description,
@@ -2188,6 +2193,7 @@ class VectorSTACItemBuilder(BaseSTACItemBuilder):
                     "%Y-%m-%dT%H:%M:%SZ"
                 ),
                 "keywords": [t for t in [layer_map["theme"]] if t],
+                "created": _utc_now(),
             },
         )
         return item
