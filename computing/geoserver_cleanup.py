@@ -6,6 +6,9 @@ Designed for low-overhead execution against an 8-core GeoServer EC2 host:
 - Protects all active locations AND loose punctuation/spelling variants
   (e.g. ``bengaluru_urban_bengaluru__south``, ``bid__parli-vai``) as well as
   unparsed or legacy block-only names.
+- Protects names that match no known tehsil: water rejuvenation projects
+  publish to the same workspaces, with ``{project name}_{project id}`` in place
+  of ``{district}_{block}``.
 - Deletes at the store level (``datastores`` / ``coveragestores`` with
   ``?recurse=true``) with configurable per-request delay, periodic batch
   pauses, adaptive latency/5xx backoff, and a resumable JSONL checkpoint.
@@ -130,6 +133,14 @@ def build_active_lookup(locations: Iterable) -> tuple[set[str], set[str], set[st
         loose_db.add(_loose_key(db))
         active_blocks.add(b_slug)
     return exact_db, loose_db, active_blocks
+
+
+def build_known_lookup(locations: Iterable) -> set[str]:
+    """Loose ``{district}_{block}`` keys of every tehsil, active or not."""
+    return {
+        _loose_key(f"{_norm_slug(loc.district)}_{_norm_slug(loc.block)}")
+        for loc in locations
+    }
 
 
 def extract_district_block(workspace: str, store_name: str) -> str | None:
@@ -314,9 +325,11 @@ def classify_store(
     exact_db: set[str],
     loose_db: set[str],
     active_blocks: set[str],
+    known_db: set[str],
 ) -> tuple[str, str | None]:
     """Classify a store as ``active``, ``protected_variant``, ``protected_block_only``,
-    ``unparsed``, or ``inactive``.
+    ``unparsed``, ``unknown``, or ``inactive``. Only a name that matches a tehsil in
+    ``known_db`` is ``inactive``.
     """
     db = extract_district_block(workspace, store_name)
     if not db:
@@ -327,6 +340,8 @@ def classify_store(
         return "protected_variant", db
     if "_" not in db and db in active_blocks:
         return "protected_block_only", db
+    if _loose_key(db) not in known_db:
+        return "unknown", db
     return "inactive", db
 
 
@@ -456,11 +471,16 @@ def plan_inactive_store_cleanup(
     client: ThrottledGeoServerClient,
     locations: Iterable,
     *,
+    all_locations: Iterable,
     workspaces: Iterable[str] | None = None,
     list_delay: float = 0.2,
 ) -> CleanupPlan:
-    """Build a conservative store-level deletion plan without modifying GeoServer."""
+    """Build a conservative store-level deletion plan without modifying GeoServer.
+
+    ``locations`` are the active tehsils and ``all_locations`` every tehsil.
+    """
     exact_db, loose_db, active_blocks = build_active_lookup(locations)
+    known_db = build_known_lookup(all_locations)
     selected_ws = list(workspaces) if workspaces else list(ALL_TEHSIL_WORKSPACES)
     invalid = [ws for ws in selected_ws if ws not in ALL_TEHSIL_WORKSPACES]
     if invalid:
@@ -475,6 +495,7 @@ def plan_inactive_store_cleanup(
             "protected_variant": 0,
             "protected_block_only": 0,
             "unparsed": 0,
+            "unknown": 0,
             "inactive": 0,
         }
         kinds = []
@@ -486,7 +507,9 @@ def plan_inactive_store_cleanup(
         for store_kind in kinds:
             stores = client.list_stores(ws, store_kind)
             for store_name in sorted(stores):
-                cls, db = classify_store(ws, store_name, exact_db, loose_db, active_blocks)
+                cls, db = classify_store(
+                    ws, store_name, exact_db, loose_db, active_blocks, known_db
+                )
                 counts[cls] += 1
                 if cls == "inactive" and db:
                     plan.candidates.append(

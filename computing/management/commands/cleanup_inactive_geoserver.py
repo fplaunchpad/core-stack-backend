@@ -6,6 +6,7 @@ from django.core.management.base import BaseCommand, CommandError
 from computing.bulk_layer_generation import (
     get_active_locations,
     get_active_locations_from_api,
+    get_all_locations,
 )
 from computing.geoserver_cleanup import (
     ALL_TEHSIL_WORKSPACES,
@@ -109,6 +110,7 @@ class Command(BaseCommand):
             plan = plan_inactive_store_cleanup(
                 client,
                 locations,
+                all_locations=get_all_locations(),
                 workspaces=options["workspaces"] or ALL_TEHSIL_WORKSPACES,
             )
         except ValueError as exc:
@@ -120,11 +122,12 @@ class Command(BaseCommand):
             f"workspaces={len(plan.workspaces)}, delete_candidates={len(plan.candidates)}"
         )
         for ws, counts in plan.per_workspace.items():
-            if counts["inactive"] or counts["protected_variant"]:
+            if counts["inactive"] or counts["protected_variant"] or counts["unknown"]:
                 self.stdout.write(
                     f"  {ws:30s} active={counts['active']:4d} "
                     f"protected_var={counts['protected_variant']:3d} "
                     f"unparsed={counts['unparsed']:4d} "
+                    f"unknown={counts['unknown']:4d} "
                     f"INACTIVE_DELETE={counts['inactive']:4d}"
                 )
 
