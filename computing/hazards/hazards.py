@@ -62,6 +62,14 @@ def compute_spei(aez, end_year, overwrite, start_year):
     run_spei(aez, start_year, end_year)
 
 
+def wait_for_asset(task_id, asset_id):
+    """Wait for the export and raise if the asset is missing afterwards."""
+    if task_id:
+        check_task_status([task_id])
+    if not is_gee_asset_exists(asset_id):
+        raise RuntimeError(f"Export failed, asset not found: {asset_id}")
+
+
 @app.task(bind=True)
 def run_drought_resistance_resilience(
     self, aez, start_year=None, end_year=None, gee_account_id=None
@@ -69,20 +77,16 @@ def run_drought_resistance_resilience(
     task_id, asset_id = generate_hybrid_tree_mask(
         aez, start_year=start_year, end_year=end_year, gee_account_id=gee_account_id
     )
-    if task_id:
-        check_task_status([task_id])
+    wait_for_asset(task_id, asset_id)
 
-    if is_gee_asset_exists(asset_id):
-        task_id, asset_id = generate_drought_resistance(
-            aez, start_year=2004, end_year=end_year, gee_account_id=gee_account_id
-        )
-        if task_id:
-            check_task_status([task_id])
+    task_id, asset_id = generate_drought_resistance(
+        aez, start_year=2004, end_year=end_year, gee_account_id=gee_account_id
+    )
+    wait_for_asset(task_id, asset_id)
 
-        if is_gee_asset_exists(asset_id):
-            classify_drought_metrics(
-                aez, start_year=2004, end_year=end_year, gee_account_id=gee_account_id
-            )
+    classify_drought_metrics(
+        aez, start_year=2004, end_year=end_year, gee_account_id=gee_account_id
+    )
 
 
 @app.task(bind=True)
@@ -98,20 +102,16 @@ def run_rainfall_resistance_resilience(
     task_id, asset_id = generate_hybrid_tree_mask(
         aez, start_year=start_year, end_year=end_year, gee_account_id=gee_account_id
     )
-    if task_id:
-        check_task_status([task_id])
+    wait_for_asset(task_id, asset_id)
 
-    if is_gee_asset_exists(asset_id):
-        task_id, asset_id = generate_rainfall_resilience(
-            aez, start_year=2004, end_year=end_year, gee_account_id=gee_account_id
-        )
-        if task_id:
-            check_task_status([task_id])
+    task_id, asset_id = generate_rainfall_resilience(
+        aez, start_year=2004, end_year=end_year, gee_account_id=gee_account_id
+    )
+    wait_for_asset(task_id, asset_id)
 
-        if is_gee_asset_exists(asset_id):
-            classify_rainfall_metrics(
-                aez, start_year=2004, end_year=end_year, gee_account_id=gee_account_id
-            )
+    classify_rainfall_metrics(
+        aez, start_year=2004, end_year=end_year, gee_account_id=gee_account_id
+    )
 
 
 @app.task(bind=True)
@@ -127,20 +127,16 @@ def run_forest_fire_resistance_resilience(
     task_id, asset_id = generate_hybrid_tree_mask(
         aez, start_year=start_year, end_year=end_year, gee_account_id=gee_account_id
     )
-    if task_id:
-        check_task_status([task_id])
+    wait_for_asset(task_id, asset_id)
 
-    if is_gee_asset_exists(asset_id):
-        task_id, asset_id = forest_fire_sensitivity(
-            aez, start_year=2004, end_year=end_year, gee_account_id=gee_account_id
-        )
-        if task_id:
-            check_task_status([task_id])
+    task_id, asset_id = forest_fire_sensitivity(
+        aez, start_year=2004, end_year=end_year, gee_account_id=gee_account_id
+    )
+    wait_for_asset(task_id, asset_id)
 
-        if is_gee_asset_exists(asset_id):
-            classify_fire_metrics(
-                aez, start_year=2004, end_year=end_year, gee_account_id=gee_account_id
-            )
+    classify_fire_metrics(
+        aez, start_year=2004, end_year=end_year, gee_account_id=gee_account_id
+    )
 
 
 @app.task(bind=True)
@@ -156,17 +152,13 @@ def run_high_wind_resistance_resilience(
     task_id, asset_id = generate_hybrid_tree_mask(
         aez, start_year=start_year, end_year=end_year, gee_account_id=gee_account_id
     )
-    if task_id:
-        check_task_status([task_id])
+    wait_for_asset(task_id, asset_id)
 
-    if is_gee_asset_exists(asset_id):
-        task_id, asset_id = high_wind_sensitivity(
-            aez, start_year=2004, end_year=end_year, gee_account_id=gee_account_id
-        )
-        if task_id:
-            check_task_status([task_id])
+    task_id, asset_id = high_wind_sensitivity(
+        aez, start_year=2004, end_year=end_year, gee_account_id=gee_account_id
+    )
+    wait_for_asset(task_id, asset_id)
 
-        if is_gee_asset_exists(asset_id):
-            classify_wind_metrics(
-                aez, start_year=2004, end_year=end_year, gee_account_id=gee_account_id
-            )
+    classify_wind_metrics(
+        aez, start_year=2004, end_year=end_year, gee_account_id=gee_account_id
+    )
