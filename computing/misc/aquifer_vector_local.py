@@ -84,6 +84,7 @@ PRINCIPAL_AQUIFERS = [
     "Alluvium",
     "None",
 ]
+NAMED_AQUIFERS = [name for name in PRINCIPAL_AQUIFERS if name != "None"]
 
 PRINCIPAL_AQUIFER_PERCENT_COLUMNS = [
     f"principle_aq_{aquifer_name}_percent"
@@ -150,10 +151,15 @@ def _build_aquifer_properties(watershed_row, area_in_ha, intersections_df):
         "percent_area_aquifer"
     ].sum()
 
-    for aquifer_name in PRINCIPAL_AQUIFERS:
+    for aquifer_name in NAMED_AQUIFERS:
         properties[f"principle_aq_{aquifer_name}_percent"] = float(
             pct_by_aquifer.get(aquifer_name, 0.0)
         )
+    # The part of the watershed with no named aquifer, as in aquifer_vector.py
+    properties["principle_aq_None_percent"] = max(
+        0.0,
+        100.0 - float(pct_by_aquifer.reindex(NAMED_AQUIFERS).sum()),
+    )
 
     principal_value = _safe_string(dominant_aquifer["Principal_"])
     properties.update(
@@ -185,7 +191,9 @@ def _build_aquifer_properties(watershed_row, area_in_ha, intersections_df):
     )
     return properties
 
-def _prepare_aquifers_for_intersection(aquifers_gdf):
+def _prepare_aquifers_for_intersection(aquifers_gdf, keep_named_without_yield=False):
+    """The aquifer polygons with a yield, in an equal-area projection. With
+    keep_named_without_yield also those that have a rock type but no yield (y_value is NaN)."""
     aquifers_gdf = validate_geometry(aquifers_gdf)
     if aquifers_gdf.empty:
         raise ValueError("Aquifer source file has no valid geometries.")
@@ -208,11 +216,12 @@ def _prepare_aquifers_for_intersection(aquifers_gdf):
     aquifers_with_yield["y_value"] = aquifers_with_yield["yeild__"].apply(
         _map_yield_value
     )
-    aquifers_with_yield = aquifers_with_yield.loc[
-        aquifers_with_yield["y_value"].notna()
-    ].copy()
-    if aquifers_with_yield.empty:
+    keep = aquifers_with_yield["y_value"].notna()
+    if not keep.any():
         raise ValueError("Aquifer source has no records with valid yield values.")
+    if keep_named_without_yield:
+        keep |= aquifers_with_yield["Principal_"].map(_safe_string).isin(NAMED_AQUIFERS)
+    aquifers_with_yield = aquifers_with_yield.loc[keep].copy()
 
     return aquifers_with_yield.to_crs("EPSG:6933")
 
@@ -230,7 +239,9 @@ def _compute_aquifer_properties_for_watersheds(
     if aquifers_projected is None:
         if aquifers_gdf is None:
             raise ValueError("Aquifer source is required for local processing.")
-        aquifers_projected = _prepare_aquifers_for_intersection(aquifers_gdf)
+        aquifers_projected = _prepare_aquifers_for_intersection(
+            aquifers_gdf, keep_named_without_yield=True
+        )
 
     watersheds_result = watersheds_gdf.copy()
     watersheds_result["area_in_ha"] = get_watershed_areas_in_hectares(
@@ -281,11 +292,14 @@ def _compute_aquifer_properties_for_watersheds(
                 continue
 
             fraction = intersection_area_m2 / watershed_area_m2
+            y_value = aquifer_row["y_value"]
             intersections.append(
                 {
                     "intersection_area_m2": intersection_area_m2,
                     "percent_area_aquifer": fraction * 100.0,
-                    "weighted_contribution": fraction * float(aquifer_row["y_value"]),
+                    "weighted_contribution": (
+                        fraction * float(y_value) if pd.notna(y_value) else 0.0
+                    ),
                     "principal_name": _normalize_principal_name(
                         aquifer_row["Principal_"]
                     ),
@@ -297,7 +311,7 @@ def _compute_aquifer_properties_for_watersheds(
                     "Recommende": aquifer_row["Recommende"],
                     "yeild__": aquifer_row["yeild__"],
                     "zone_m": aquifer_row["zone_m"],
-                    "y_value": aquifer_row["y_value"],
+                    "y_value": y_value,
                 }
             )
 
@@ -311,9 +325,9 @@ def _compute_aquifer_properties_for_watersheds(
                 )
             )
         else:
-            computed_rows.append(
-                _build_empty_aquifer_properties(watershed_row, area_in_ha)
-            )
+            properties = _build_empty_aquifer_properties(watershed_row, area_in_ha)
+            properties["principle_aq_None_percent"] = 100.0
+            computed_rows.append(properties)
 
         if index % 200 == 0 or index == total:
             print(f"Computed aquifer properties for {index}/{total} watersheds")

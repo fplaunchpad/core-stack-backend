@@ -106,9 +106,26 @@ def generate_aquifer_vector(self, state, district, block, gee_account_id):
         mapped_value = yield_dict.get(yield_val, "NA")
         return aquifer.set("y_value", mapped_value)
 
-    # Pre-filter aquifers with valid yields ONCE
-    aquifers_with_yield_value = aquifers_fc.map(map_yield).filter(
-        ee.Filter.neq("y_value", "NA")
+    def zero_if_no_yield(aquifer):
+        y_value = aquifer.get("y_value")
+        return aquifer.set(
+            "y_value",
+            ee.Algorithms.If(ee.Algorithms.IsEqual(y_value, "NA"), 0, y_value),
+        )
+
+    # Pre-filter ONCE to aquifers with a valid yield or a known rock type. A rock without a
+    # yield counts for the class and the shares, and adds nothing to the weighted yield.
+    aquifers_with_yield_value = (
+        aquifers_fc.map(map_yield)
+        .filter(
+            ee.Filter.Or(
+                ee.Filter.neq("y_value", "NA"),
+                ee.Filter.inList(
+                    "Principal_", [name for name in aquifers_lists if name != "None"]
+                ),
+            )
+        )
+        .map(zero_if_no_yield)
     )
 
     # Pre-clip aquifers to ROI bounding box ONCE to reduce per-feature filterBounds cost
