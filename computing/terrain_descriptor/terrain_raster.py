@@ -93,22 +93,23 @@ def terrain_raster(
                 + valid_gee_text(block.lower())
                 + "_terrain_raster"
             )
-            task_id = sync_raster_to_gcs(ee.Image(asset_id), 30, layer_name)
-
-            task_id_list = check_task_status([task_id])
-            print("task_id_list sync to gcs ", task_id_list)
-
             layer_id = save_layer_info_to_db(
                 state, district, block, layer_name, asset_id, "Terrain Raster"
             )
         else:
             layer_name = f"{asset_suffix}_terrain_raster"
+            layer_id = None
+
+        task_id = sync_raster_to_gcs(ee.Image(asset_id), 30, layer_name)
+        task_id_list = check_task_status([task_id])
+        print("task_id_list sync to gcs ", task_id_list)
 
         res = sync_raster_gcs_to_geoserver(
             "terrain", layer_name, layer_name, "terrain_raster"
         )
-        if res and layer_id:
-            update_layer_sync_status(layer_id=layer_id, sync_to_geoserver=True)
-            print("sync to geoserver flag is updated")
+        if res:
             layer_at_geoserver = True
+            if layer_id:
+                update_layer_sync_status(layer_id=layer_id, sync_to_geoserver=True)
+                print("sync to geoserver flag is updated")
     return layer_at_geoserver

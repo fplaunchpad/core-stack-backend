@@ -142,7 +142,7 @@ def clip_lulc(
         if asset_exists and not refresh_recent:
             continue
         if asset_exists and refresh_recent:
-            ee.data.copyAsset(asset_id, f"{asset_id}_old")
+            ee.data.copyAsset(asset_id, f"{asset_id}_old", allowOverwrite=True)
             time.sleep(10)
             ee.data.deleteAsset(asset_id)
         task_id = export_raster_asset_to_gee(

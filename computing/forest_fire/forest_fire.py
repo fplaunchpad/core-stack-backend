@@ -169,6 +169,7 @@ def generate_forest_fire_layer(
         return ee.Feature(f.geometry()).set(
             {
                 "uid": f.get("uid"),
+                "area_in_ha": f.get("area_in_ha"),
                 "fire_frp_mean": reduce(
                     frp_mean_img,
                     ee.Reducer.mean(),
