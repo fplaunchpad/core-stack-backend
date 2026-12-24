@@ -451,7 +451,7 @@ def _extract_media_data(user, data_dict, media_type):
         print(data_dict)
         audio = data_dict.get("audio_data")
 
-        if not audio:
+        if not audio or not audio.get("data"):
             return None
 
         return {
@@ -467,7 +467,7 @@ def _extract_media_data(user, data_dict, media_type):
         print(data_dict)
         photo = data_dict.get("photo_data")
 
-        if not photo:
+        if not photo or not photo.get("data"):
             return None
 
         extracted = []
