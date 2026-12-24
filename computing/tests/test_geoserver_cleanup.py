@@ -9,6 +9,7 @@ from django.test import SimpleTestCase
 from computing.geoserver_cleanup import (
     StoreCandidate,
     build_active_lookup,
+    build_known_lookup,
     classify_store,
     execute_inactive_store_cleanup,
     extract_district_block,
@@ -29,10 +30,13 @@ class StoreClassificationTests(SimpleTestCase):
             _loc("Odisha", "Koraput", "Boipariguda"),
         ]
         self.exact, self.loose, self.blocks = build_active_lookup(self.locations)
+        self.known = build_known_lookup(
+            [*self.locations, _loc("Telangana", "Adilabad", "Bela")]
+        )
 
     def test_active_exact_match_is_protected(self):
         cls, db = classify_store(
-            "terrain", "ranchi_ormanjhi_cluster", self.exact, self.loose, self.blocks
+            "terrain", "ranchi_ormanjhi_cluster", self.exact, self.loose, self.blocks, self.known
         )
         self.assertEqual(cls, "active")
         self.assertEqual(db, "ranchi_ormanjhi")
@@ -44,9 +48,10 @@ class StoreClassificationTests(SimpleTestCase):
             self.exact,
             self.loose,
             self.blocks,
+            self.known,
         )
         cls2, _ = classify_store(
-            "mws", "mws_bid__parli-vai", self.exact, self.loose, self.blocks
+            "mws", "mws_bid__parli-vai", self.exact, self.loose, self.blocks, self.known
         )
         self.assertEqual(cls1, "protected_variant")
         self.assertEqual(cls2, "protected_variant")
@@ -58,22 +63,36 @@ class StoreClassificationTests(SimpleTestCase):
             self.exact,
             self.loose,
             self.blocks,
+            self.known,
         )
         self.assertEqual(cls, "protected_block_only")
 
     def test_unparsed_store_is_never_deleted(self):
         cls, db = classify_store(
-            "terrain", "Jharkhand", self.exact, self.loose, self.blocks
+            "terrain", "Jharkhand", self.exact, self.loose, self.blocks, self.known
         )
         self.assertEqual(cls, "unparsed")
         self.assertIsNone(db)
 
     def test_inactive_location_is_flagged_for_cleanup(self):
         cls, db = classify_store(
-            "terrain", "adilabad_bela_cluster", self.exact, self.loose, self.blocks
+            "terrain", "adilabad_bela_cluster", self.exact, self.loose, self.blocks, self.known
         )
         self.assertEqual(cls, "inactive")
         self.assertEqual(db, "adilabad_bela")
+
+    def test_project_layers_are_never_deleted(self):
+        for workspace, name in (
+            ("swb", "surface_waterbodies_jal_project_42"),
+            ("swb", "waterbodies_zoi_jal_project_42"),
+            ("drought", "jal_project_42_drought"),
+            ("drainage", "jal_project_42"),
+            ("LULC_level_3", "LULC_17_18_jal_project_42__level_3"),
+        ):
+            cls, _ = classify_store(
+                workspace, name, self.exact, self.loose, self.blocks, self.known
+            )
+            self.assertEqual(cls, "unknown", name)
 
     def test_extract_district_block_handles_major_workspaces(self):
         self.assertEqual(
@@ -99,7 +118,10 @@ class PlanAndExecuteCleanupTests(SimpleTestCase):
         client = MagicMock()
         with self.assertRaises(ValueError):
             plan_inactive_store_cleanup(
-                client, [_loc("Bihar", "Banka", "Banka")], workspaces=["pan_india_asset"]
+                client,
+                [_loc("Bihar", "Banka", "Banka")],
+                all_locations=[],
+                workspaces=["pan_india_asset"],
             )
 
     def test_plan_separates_active_variant_and_inactive(self):
@@ -112,6 +134,10 @@ class PlanAndExecuteCleanupTests(SimpleTestCase):
         plan = plan_inactive_store_cleanup(
             client,
             [_loc("Jharkhand", "Ranchi", "Ormanjhi")],
+            all_locations=[
+                _loc("Jharkhand", "Ranchi", "Ormanjhi"),
+                _loc("Telangana", "Adilabad", "Bela"),
+            ],
             workspaces=["terrain"],
             list_delay=0,
         )
