@@ -6,8 +6,8 @@ Every test builds a small synthetic EPSG:4326 raster with known class values
 and compares the module's output against an independent brute-force
 reference: a pixel counts for an MWS when its centre lies inside the polygon
 (same rule as rasterio / GDAL rasterize with all_touched=False), and its area
-is the spherical lat/lon cell area. Polygon edges are kept away from pixel
-centres so the reference is unambiguous.
+is the lat/lon cell area on the WGS84 ellipsoid. Polygon edges are kept away
+from pixel centres so the reference is unambiguous.
 """
 
 import math
@@ -19,6 +19,7 @@ from unittest.mock import patch
 import geopandas as gpd
 import numpy as np
 import rasterio
+from pyproj import Transformer
 from rasterio.transform import from_origin
 from shapely.geometry import MultiPolygon, Point, Polygon, box
 
@@ -28,19 +29,15 @@ import computing.hazards.hazard_class_area_local as hca
 WEST, NORTH, RES = 80.0, 21.0, 0.01
 WIDTH, HEIGHT = 40, 30
 YEARS = (2010, 2011, 2012)
-EARTH_RADIUS_M = 6378137.0
+EQUAL_AREA = Transformer.from_crs("EPSG:4326", "EPSG:6933", always_xy=True)
 
 
 def _cell_area_ha(row):
-    """Independent spherical area (ha) of one grid cell in the given row."""
-    lat_top = math.radians(NORTH - row * RES)
-    lat_bottom = math.radians(NORTH - (row + 1) * RES)
-    area_m2 = (
-        EARTH_RADIUS_M**2
-        * math.radians(RES)
-        * abs(math.sin(lat_top) - math.sin(lat_bottom))
+    """Independent area (ha) of one grid cell in the given row, in an equal-area CRS."""
+    x, y = EQUAL_AREA.transform(
+        [WEST, WEST + RES], [NORTH - (row + 1) * RES, NORTH - row * RES]
     )
-    return area_m2 * 0.0001
+    return (x[1] - x[0]) * (y[1] - y[0]) * 0.0001
 
 
 def _pixel(col, row, dc=0.0, dr=0.0):

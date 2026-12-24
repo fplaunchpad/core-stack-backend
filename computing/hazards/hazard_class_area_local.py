@@ -219,7 +219,7 @@ def _prepare_micro_watershed_masks(src, geometries, raster_bounds):
         if not np.any(inside_mask):
             continue
 
-        # Per-pixel area in ha (latitude-aware spherical strips for EPSG:4326).
+        # Per-pixel area in ha (on the WGS84 ellipsoid for EPSG:4326).
         pixel_area_ha = (
             compute_pixel_area_grid(
                 transform=mws_transform,
