@@ -5,12 +5,13 @@ from geoadmin.models import State, District, Block
 def import_data_to_db(state_csv_path):
     state_data = pd.read_csv(state_csv_path)
     
-    for state_name, state_census_code in zip(state_data["State name"].str.capitalize().unique(), state_data["State census code"].unique()):
+    for state_census_code, state_district_data in state_data.groupby("State census code", sort=False):
+        # A state can be spelt in more than one way under the same code.
+        state_name = state_district_data["State name"].str.capitalize().iloc[0]
         print('state_name: ', state_name)
         print('state_census_code: ', state_census_code)
         state, created = State.objects.get_or_create(state_name=state_name, state_census_code=state_census_code)
         
-        state_district_data = state_data[state_data["State name"].str.capitalize() == state_name]
         unique_districts = state_district_data['District name'].str.capitalize().unique()
         
         for district_name in unique_districts:
