@@ -221,7 +221,7 @@ def generate_dpr(request):
 
     except Exception as e:
         logger.exception("Exception in generate_dpr api :: ", e)
-        return Response({"Exception": e}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response({"Exception": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 @swagger_auto_schema(
@@ -793,7 +793,7 @@ def generate_tehsil_patterns_data(request):
 
     except Exception as e:
         logger.exception("Exception in generate_tehsil_patterns_data api :: ", e)
-        return Response({"Exception": e}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response({"Exception": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 @api_view(["GET"])

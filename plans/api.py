@@ -81,7 +81,7 @@ def get_plans(request):
         return Response(response, status=status.HTTP_200_OK)
     except Exception as e:
         print("Exception in get_plans api :: ", e)
-        return Response({"Exception": e}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response({"Exception": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 @api_view(["POST"])

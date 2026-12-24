@@ -35,7 +35,7 @@ def get_states(request):
         return Response({"states": states_data}, status=status.HTTP_200_OK)
     except Exception as e:
         print("Exception in get_states api :: ", e)
-        return Response({"Exception": e}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response({"Exception": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 @api_security_check(auth_type="Auth_free")
@@ -53,7 +53,7 @@ def get_districts(request, state_id):
         return Response({"districts": districts_data}, status=status.HTTP_200_OK)
     except Exception as e:
         print("Exception in get_districts api :: ", e)
-        return Response({"Exception": e}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response({"Exception": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 @api_security_check(auth_type="Auth_free")
@@ -71,7 +71,7 @@ def get_blocks(request, district_id):
         return Response({"blocks": tehsils_data}, status=status.HTTP_200_OK)
     except Exception as e:
         print("Exception in get_blocks api :: ", e)
-        return Response({"Exception": e}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response({"Exception": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 @api_security_check(auth_type="Auth_free")
