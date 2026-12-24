@@ -9,6 +9,7 @@ import os
 import json
 
 from datetime import datetime
+from pyproj import Geod
 from shapely.geometry import Polygon, MultiPolygon, Point, LineString
 from shapely.ops import unary_union
 from scipy.spatial.distance import jensenshannon
@@ -82,11 +83,13 @@ def filter_within_boundary(
     return filtered_polygons_gdf, filtered_lines_gdf, points_within_boundary
 
 
-def calculate_river_length(filtered_gdf, target_crs="EPSG:3857"):
+def calculate_river_length(filtered_gdf):
     if not filtered_gdf.empty:
-        if filtered_gdf.crs.to_string() != target_crs:
-            filtered_gdf = filtered_gdf.to_crs(target_crs)  # check polygon vs line
-        filtered_gdf["length"] = filtered_gdf.geometry.length
+        filtered_gdf = filtered_gdf.to_crs("EPSG:4326")
+        # Length on the ellipsoid, in metres
+        filtered_gdf["length"] = filtered_gdf.geometry.apply(
+            Geod(ellps="WGS84").geometry_length
+        )
         length_summary = filtered_gdf.groupby("name")["length"].sum().reset_index()
 
         length_list = []
@@ -101,7 +104,7 @@ def calculate_river_length(filtered_gdf, target_crs="EPSG:3857"):
     return []
 
 
-def calculate_area(filtered_gdf, target_crs="EPSG:3857"):  # calculate polygon area
+def calculate_area(filtered_gdf, target_crs="EPSG:6933"):  # equal-area projection
     if not filtered_gdf.empty:
         if filtered_gdf.crs.to_string() != target_crs:
             filtered_gdf = filtered_gdf.to_crs(target_crs)
