@@ -114,7 +114,14 @@ def validate_polygon_coordinates(endpoint: str, value: Any, failures: Failures) 
                 failures.add(endpoint, f"{geom_type} coordinates must be a non-empty ring")
             return
         if "geometry" in value:
-            validate_polygon_coordinates(endpoint, value["geometry"], failures)
+            geometry = value["geometry"]
+            if not isinstance(geometry, dict) or geometry.get("type") not in {
+                "Polygon",
+                "MultiPolygon",
+            }:
+                failures.add(endpoint, "geometry must be a Polygon or MultiPolygon")
+            else:
+                validate_polygon_coordinates(endpoint, geometry, failures)
         if "features" in value:
             for feature in value["features"] or []:
                 validate_polygon_coordinates(endpoint, feature, failures)
@@ -185,6 +192,8 @@ def assert_aligned_numeric_series(
         for value in series:
             if value is None:
                 continue
+            if isinstance(value, str) and units.get(metric) in {"mm", "ha"}:
+                failures.add(endpoint, f"{metric} has text {value!r}")
             if isinstance(value, (dict, list, str)):
                 continue
             if not isinstance(value, (int, float)):
@@ -205,6 +214,8 @@ def validate_mws_data(endpoint: str, data: Any, failures: Failures) -> None:
     metadata = data.get("metadata") or {}
     if not isinstance(metadata, dict) or "mws_id" not in metadata:
         failures.add(endpoint, "metadata.mws_id required")
+    elif str(metadata["mws_id"]) != MWS_ID:
+        failures.add(endpoint, f"mws_id {metadata['mws_id']!r} != {MWS_ID!r}")
     units = data.get("fortnight_units")
     if units != EXPECTED_MWS_FORTNIGHT_UNITS:
         failures.add(endpoint, f"fortnight_units mismatch: {units}")
@@ -286,6 +297,7 @@ def main() -> int:
     failures = Failures()
     skips: list[str] = []
     results: list[tuple[str, int, str]] = []
+    checked = 0
 
     geo = {"state": STATE, "district": DISTRICT, "tehsil": TEHSIL}
     mws = {**geo, "mws_id": MWS_ID}
@@ -325,7 +337,10 @@ def main() -> int:
 
         data = assert_success_envelope(path, body, failures)
         if data is None:
+            if body.get("status") == "success":
+                failures.add(path, "data is null")
             continue
+        checked += 1
 
         if kind == "mws_data":
             validate_mws_data(path, data, failures)
@@ -414,6 +429,10 @@ def main() -> int:
         print(f"\nFAILURES ({len(failures)}):")
         for item in failures:
             print(f"  - {item}")
+        return 1
+
+    if not checked:
+        print("\nNo endpoint returned data, so nothing was checked.")
         return 1
 
     print("\nAll reachable v2 endpoints passed envelope/units/JSON checks.")
