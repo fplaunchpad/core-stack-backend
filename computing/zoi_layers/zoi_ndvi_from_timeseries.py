@@ -51,11 +51,14 @@ def _merge_ndvi_year_assets(chunk_assets):
     return ee.FeatureCollection(chunk_assets[0]).map(merge_features)
 
 
-def _ndvi_bands_to_json_property(feature, year):
-    """Convert toBands reduceRegions output into NDVI_<year> JSON string."""
+def _ndvi_bands_to_json_property(feature, year, band_names):
+    """Convert toBands reduceRegions output into NDVI_<year> JSON string.
+
+    Only the properties in band_names are NDVI; the others belong to the ZOI polygon.
+    """
 
     props = feature.toDictionary()
-    keys = props.keys().filter(ee.Filter.stringContains("item", "20"))
+    keys = props.keys().filter(ee.Filter.inList("item", band_names))
 
     def build_dict(k, acc):
         k = ee.String(k)
@@ -120,7 +123,10 @@ def build_ndvi_timeseries_from_timeseries_compute(
             tileScale=tile_scale,
         )
 
-        merged_fc = reduced.map(lambda f: _ndvi_bands_to_json_property(f, year))
+        band_names = ndvi_stack.bandNames()
+        merged_fc = reduced.map(
+            lambda f: _ndvi_bands_to_json_property(f, year, band_names)
+        )
 
         try:
             task_id = export_vector_asset_to_gee(
