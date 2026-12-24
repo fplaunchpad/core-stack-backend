@@ -475,7 +475,7 @@ def generate_lulc_v3_tehsil(
                 + "_"
                 + e_year
                 + "_"
-                + valid_gee_text(tehsil_name.lower())
+                + filename_prefix
                 + suff
             )
             if is_gee_asset_exists(final_output_assetid_array_new[i]):
@@ -487,8 +487,8 @@ def generate_lulc_v3_tehsil(
                     asset_id=final_output_assetid_array_new[i],
                     dataset_name=workspace,
                     misc={
-                        "start_year": start_year,
-                        "end_year": end_year,
+                        "start_year": int(start_year[:4]),
+                        "end_year": int(end_year[:4]),
                     },
                 )
                 layer_ids.append(layer_id)
@@ -504,7 +504,7 @@ def generate_lulc_v3_tehsil(
     layer_at_geoserver = sync_lulc_to_geoserver(
         final_output_filename_array_new,
         l1_asset_new,
-        tehsil_name,
+        filename_prefix,
         layer_ids,
     )
     return layer_at_geoserver
@@ -530,7 +530,7 @@ def sync_lulc_to_gcs(
 def sync_lulc_to_geoserver(
     final_output_filename_array_new,
     l1_asset_new,
-    block_name,
+    filename_prefix,
     layer_ids,
 ):
     print("Syncing lulc to geoserver")
@@ -551,7 +551,7 @@ def sync_lulc_to_geoserver(
                 + "_"
                 + e_year
                 + "_"
-                + valid_gee_text(block_name.lower())
+                + filename_prefix
                 + suff
             )
             res = sync_raster_gcs_to_geoserver(
