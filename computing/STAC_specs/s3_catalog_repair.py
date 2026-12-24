@@ -2,7 +2,8 @@
 
 Operations (all read/write S3 directly; zero GeoServer requests):
 1. Repair corrupted block ``collection.json`` files (e.g. ``JSONDecodeError: Extra data``)
-   by rebuilding them from the intact item ``.json`` files already under the block prefix.
+   by rebuilding them from the item ``.json`` files already under the block prefix. Item
+   files with trailing data are cleaned as well.
 2. Re-link active blocks/districts/states that exist on S3 but were dropped from their
    parent ``collection.json`` / ``tehsil_wise/catalog.json`` by non-atomic writes.
 3. Optionally prune non-active block/district/state child links from parent collections
@@ -420,9 +421,19 @@ def repair_s3_stac_catalog(
                             rel = "./" + k[len(block_prefix) :]
                             item_txt = _get_s3_text(s3, bucket, k)
                             item_obj, item_bad = _parse_json_lenient(item_txt)
-                            if item_obj is None or item_bad:
+                            if item_obj is None:
                                 logger.warning("Skipping unreadable STAC item %s", k)
                                 continue
+                            if item_bad:
+                                _put_s3_json(
+                                    s3,
+                                    bucket,
+                                    k,
+                                    item_obj,
+                                    original_text=item_txt,
+                                    backup_dir=bdir,
+                                    dry_run=dry_run,
+                                )
                             item_entries.append((rel, item_obj.get("bbox")))
 
                     rebuilt = rebuild_block_collection_payload(
