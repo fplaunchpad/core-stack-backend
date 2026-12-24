@@ -36,7 +36,7 @@
         <div class="mb-8">
             <h1 class="text-2xl font-bold text-gray-900 mb-1">CoRE Stack Status</h1>
             <p class="text-sm text-gray-500">
-                Last checked: {{ last_checked|date:"M d, Y H:i" }} IST
+                Last checked: {% if last_checked %}{{ last_checked|date:"M d, Y H:i" }} IST{% else %}never{% endif %}
             </p>
         </div>
 
