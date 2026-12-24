@@ -205,13 +205,11 @@ def get_section_d_data(plan, settlement_mws_ids, mws_gdf, language):
 
     all_wells_with_mws = get_all_wells_with_mws(
         plan,
-        unique_mws_ids,
         mws_gdf,
     )
 
     all_waterbodies_with_mws = get_all_waterbodies_with_mws(
         plan,
-        unique_mws_ids,
         mws_gdf,
     )
 
