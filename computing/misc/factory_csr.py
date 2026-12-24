@@ -87,7 +87,7 @@ def generate_factory_csr_data(self, state, district, block, gee_account_id):
             "factory_csr",
         )
 
-        if res and layer_id:
+        if layer_id and isinstance(res, dict) and res.get("status_code") in (200, 201, 202):
             update_layer_sync_status(layer_id=layer_id, sync_to_geoserver=True)
             print("sync to geoserver flag is updated")
             layer_at_geoserver = True
