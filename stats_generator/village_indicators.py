@@ -429,13 +429,16 @@ def extract_antyodaya(df_antyodaya, v_id):
     return {column: excel_value(row[column]) for column in required_columns}
 
 
+def clean_value(value):
+    # json cannot write numpy numbers.
+    if hasattr(value, "item"):
+        value = value.item()
+    return -9999 if isinstance(value, float) and math.isnan(value) else value
+
+
 def clean_results(results):
     return [
-        {
-            key: -9999 if isinstance(value, float) and math.isnan(value) else value
-            for key, value in row.items()
-        }
-        for row in results
+        {key: clean_value(value) for key, value in row.items()} for row in results
     ]
 
 
