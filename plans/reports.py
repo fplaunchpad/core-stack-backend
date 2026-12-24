@@ -7,8 +7,7 @@ from django.utils import timezone
 
 
 def _get_month_boundaries(report_date=None):
-    if report_date is None:
-        report_date = timezone.now()
+    report_date = timezone.localtime(report_date)
     first_of_month = report_date.replace(
         day=1, hour=0, minute=0, second=0, microsecond=0
     )
@@ -65,7 +64,9 @@ def generate_plan_details_csv(report_date=None):
             p.village_name,
             p.gram_panchayat,
             p.facilitator_name,
-            p.created_at.strftime("%Y-%m-%d %H:%M:%S") if p.created_at else "",
+            timezone.localtime(p.created_at).strftime("%Y-%m-%d %H:%M:%S")
+            if p.created_at
+            else "",
             p.is_completed,
             p.is_dpr_generated,
             p.latitude,
