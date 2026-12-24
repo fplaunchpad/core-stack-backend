@@ -1,6 +1,7 @@
 import json
 import uuid
 from datetime import date, datetime
+from urllib.parse import urlencode
 
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import render
@@ -575,16 +576,15 @@ def download_report(request):
     if missing:
         return HttpResponseBadRequest(f"Missing query params: {', '.join(missing)}")
 
+    query = urlencode({k: request.GET.get(k) for k in required if k != "report_type"})
     if report_type == "mws":
         report_html_url = (
-            f"https://geoserver.core-stack.org/api/v1/generate_mws_report/"
-            f"?state={request.GET.get('state')}&district={request.GET.get('district')}&block={request.GET.get('block')}&uid={request.GET.get('uid')}"
+            f"https://geoserver.core-stack.org/api/v1/generate_mws_report/?{query}"
         )
         filename = f"mws_report_{request.GET.get('uid')}.pdf"
     elif report_type == "resource":
         report_html_url = (
-            f"https://geoserver.core-stack.org/api/v1/generate_resource_report/"
-            f"?district={request.GET.get('district')}&block={request.GET.get('block')}&plan_id={request.GET.get('plan_id')}&plan_name={request.GET.get('plan_name')}"
+            f"https://geoserver.core-stack.org/api/v1/generate_resource_report/?{query}"
         )
         filename = f"resource_report_{request.GET.get('plan_name')}.pdf"
 
