@@ -94,10 +94,10 @@ def is_valid(poly, lulc_image):
     classification = col.select(["predicted_label"])
     dw_composite = classification.reduce(ee.Reducer.mode())
 
-    single_kharif = cover(9.0, poly, dw_composite)  # single kharif
-    single_non_kharif = cover(10.0, poly, dw_composite)  # single non-kharif
-    double = cover(11.0, poly, dw_composite)  # double
-    triple = cover(12.0, poly, dw_composite)  # triple
+    single_kharif = cover(8.0, poly, dw_composite)  # single kharif
+    single_non_kharif = cover(9.0, poly, dw_composite)  # single non-kharif
+    double = cover(10.0, poly, dw_composite)  # double
+    triple = cover(11.0, poly, dw_composite)  # triple
 
     # thresh = ee.Number(0.4)
     fraction = single_kharif.add(single_non_kharif.add(double.add(triple)))
