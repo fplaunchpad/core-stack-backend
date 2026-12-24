@@ -264,6 +264,8 @@ def generate_drought_resistance(
         diffNextAbs = diffNext.abs().max(1e-6)
         ratio = kndviYe.divide(Yn_bar)
         ratioNext = kndviNext.divide(Yn_bar)
+        # The ratio is masked where this year or the baseline has no kNDVI.
+        scored = scored.updateMask(ratio.mask())
         deepDrop = ratio.lt(0.95)
 
         resistance = (
