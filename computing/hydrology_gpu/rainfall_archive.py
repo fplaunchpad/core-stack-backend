@@ -43,6 +43,21 @@ def mark_complete(zarr_path):
     zarr.consolidate_metadata(str(zarr_path))
 
 
+def check_hours(times, start_date, end_date):
+    """Raise ValueError unless `times` has one image for every hour in [start_date, end_date), in
+    order: the download sums each run of 24 images into a day."""
+    expected = pd.date_range(start=start_date, end=end_date, freq="h", inclusive="left")
+    hours = pd.DatetimeIndex(times).floor("h")
+    if len(hours) == len(expected) and (hours == expected).all():
+        return
+    absent = expected.difference(hours).normalize().value_counts(sort=False).sort_index()
+    if absent.empty:
+        raise ValueError("The hourly rainfall images are not one for each hour, in order")
+    shown = ", ".join(f"{day.date()} ({count})" for day, count in absent.head(10).items())
+    more = f" and {len(absent) - 10} more days" if len(absent) > 10 else ""
+    raise ValueError(f"Hourly rainfall images are missing (hours per day): {shown}{more}")
+
+
 def archive_covers(zarr_path, start_date, end_date, bounds):
     """(True, summary) when the archive has every day in [start_date, end_date) downloaded and
     covers bounds = (west, south, east, north) in degrees; otherwise (False, why not)."""
