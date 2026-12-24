@@ -324,7 +324,8 @@ def get_osm_data(state, district, block, uid):
             location=f"{district}_{block}"
         ).first()
 
-        if block_detail:
+        # Overpass answers a query that timed out with a remark and status 200
+        if block_detail and "remark" not in (block_detail.overpass_response or {}):
             logger.info(f"Using cached response for location: {district}_{block}")
             response = block_detail.overpass_response
         else:
@@ -351,10 +352,20 @@ def get_osm_data(state, district, block, uid):
                 #     with open('overpass_response.json', 'w', encoding='utf-8') as f:
                 #         json.dump(response, f, indent=2, ensure_ascii=False)
 
-                block_detail = Overpass_Block_Details.objects.create(
-                    location=f"{district}_{block}", overpass_response=response
-                )
-                logger.info(f"Response saved to DB for location: {district}_{block}")
+                if "remark" in response:
+                    logger.error(
+                        f"Overpass API error for {district}_{block}: {response['remark']}"
+                    )
+                else:
+                    Overpass_Block_Details.objects.filter(
+                        location=f"{district}_{block}"
+                    ).delete()
+                    block_detail = Overpass_Block_Details.objects.create(
+                        location=f"{district}_{block}", overpass_response=response
+                    )
+                    logger.info(
+                        f"Response saved to DB for location: {district}_{block}"
+                    )
 
             except requests.exceptions.Timeout:
                 logger.error(f"Overpass API timeout for {district}_{block}")
