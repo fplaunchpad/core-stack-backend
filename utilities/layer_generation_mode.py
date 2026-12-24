@@ -1,6 +1,5 @@
 from contextlib import contextmanager
 from functools import wraps
-from unittest.mock import patch
 import logging
 from contextvars import ContextVar
 
@@ -21,6 +20,7 @@ _SYNC_STAC_LAYERS = ContextVar("sync_stac_layers", default=None)
 _SYNC_LAYER_IDS = ContextVar("sync_layer_ids", default=None)
 _SYNC_LAYER_GENERATED = ContextVar("sync_layer_generated", default=None)
 _SYNC_STAC_ERRORS = ContextVar("sync_stac_errors", default=None)
+_installed = False
 
 
 def _sync_layer_generation_enabled():
@@ -445,8 +445,7 @@ def layer_generation_sync_if_enabled():
         return
     token = _SYNC_LAYER_GENERATION_CONTEXT.set(True)
     try:
-        with patch.object(Task, "apply_async", _apply_async_in_process):
-            yield
+        yield
     finally:
         _SYNC_LAYER_GENERATION_CONTEXT.reset(token)
 
@@ -521,6 +520,25 @@ def _apply_async_in_process(
     return eager_result
 
 
+def install():
+    """
+    Wrap Task.apply_async once. A dispatch runs in process only if its own
+    request or block is in sync mode; other threads queue their tasks.
+    """
+    global _installed
+    if _installed:
+        return
+    original = Task.apply_async
+
+    def apply_async(self, *args, **kwargs):
+        if is_sync_layer_generation_context_active():
+            return _apply_async_in_process(self, *args, **kwargs)
+        return original(self, *args, **kwargs)
+
+    Task.apply_async = apply_async
+    _installed = True
+
+
 def sync_layer_generation_if_enabled(view_func):
     """
     Run Celery task dispatches synchronously for this view when the
@@ -546,8 +564,7 @@ def sync_layer_generation_if_enabled(view_func):
         layer_generated_token = _SYNC_LAYER_GENERATED.set(None)
         stac_errors_token = _SYNC_STAC_ERRORS.set([])
         try:
-            with patch.object(Task, "apply_async", _apply_async_in_process):
-                response = view_func(*args, **kwargs)
+            response = view_func(*args, **kwargs)
 
             try:
                 payload = getattr(response, "data", None)
