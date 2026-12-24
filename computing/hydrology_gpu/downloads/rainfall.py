@@ -231,6 +231,7 @@ class Download_to_database(DownloaderBase):
             da.x.size,
         )
 
+        rainfall_archive.check_hours(da.time.values, cfg.ARG_START_DATE, cfg.ARG_END_DATE)
         dates = pd.date_range(start=cfg.ARG_START_DATE, end=cfg.ARG_END_DATE, freq='D', inclusive='left')
         self.init_zarr(dates, dummy_da)
 
