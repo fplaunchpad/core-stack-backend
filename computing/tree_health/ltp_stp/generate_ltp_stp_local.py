@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import rasterio
 from rasterio.mask import mask
-from rasterio.features import shapes, rasterize
+from rasterio.features import geometry_mask, shapes, rasterize
 from shapely.geometry import shape
 from rasterio.enums import Resampling
 from rasterio.warp import reproject
@@ -28,12 +28,12 @@ tree patches based on size thresholds. It follows this workflow:
     Year
       -> ACZ (Agroclimatic Zone)
           -> District
-              -> Clip LULC (Land Use Land Cover) data
+              -> Clip LULC (Land Use Land Cover) data, with a margin
               -> Extract tree mask
               -> Polygonize tree patches
               -> Compute patch area in hectares
               -> Classify as LTP (Large Tree Patches) or STP (Small Tree Patches)
-              -> Rasterize classified patches
+              -> Rasterize classified patches and clip them to the district
               -> Save GeoTIFF output
 """
 
@@ -41,6 +41,11 @@ tree patches based on size thresholds. It follows this workflow:
 # Minimum area threshold (in hectares) to classify a patch as Large Tree Patch (LTP)
 # Patches below this are classified as Short-term Tree Patches (STP)
 AREA_THRESHOLD_HA = 1.0
+
+# Patches are measured on the district plus this margin (in metres). A patch that
+# reaches from the district to the edge of the margin is over the threshold even
+# if it is one 10 m pixel wide.
+DISTRICT_MARGIN_M = 2000
 
 # Base output directory for LTP/STP raster files
 LOCAL_OUTPUT_BASE_DIR = PROJECT_ROOT / "data/base_layers/tree_health/ltp_stp"
@@ -359,8 +364,11 @@ def generate_district_tiff(
             print("  ERROR: District not found in boundary file.")
             continue
 
-        # Get modal LULC tree mask for the district
-        tree, transform, profile = get_lulc_mode(lulc_sources, district, scale)
+        # Get modal LULC tree mask for the district and its margin, so that
+        # patches on the boundary are measured as a whole
+        metric = district.to_crs(district.estimate_utm_crs())
+        surroundings = metric.set_geometry(metric.buffer(DISTRICT_MARGIN_M))
+        tree, transform, profile = get_lulc_mode(lulc_sources, surroundings, scale)
 
         # Polygonize tree patches - convert raster to vector polygons
         # shapes() returns (geometry, value) tuples for connected regions
@@ -417,7 +425,15 @@ def generate_district_tiff(
         # Create output raster:
         # 255 = nodata, 1 = large tree patch, 0 = small tree patch/non-tree
         output = np.full(tree.shape, 255, dtype=np.uint8)
-        output[tree == 1] = ltp[tree == 1]
+        in_district = geometry_mask(
+            district.to_crs(profile["crs"]).geometry,
+            out_shape=tree.shape,
+            transform=transform,
+            all_touched=True,
+            invert=True,
+        )
+        keep = in_district & (tree == 1)
+        output[keep] = ltp[keep]
 
         # Update raster profile with output specifications
         profile.update(
