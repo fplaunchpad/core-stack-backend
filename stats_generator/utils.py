@@ -13,6 +13,7 @@ from computing.config_loader import resolve_stats_excel_base_dir
 from nrm_app.settings import GEOSERVER_URL, EXCEL_PATH, BASE_DIR
 import numpy as np
 from shapely.geometry import Point, shape
+from shapely.ops import unary_union
 from .models import LayerInfo
 from django.http import HttpResponse
 from rest_framework import status
@@ -2408,6 +2409,18 @@ def create_excel_mws_inters_villages(
             return ratio * mws_area_ha
         return 0
 
+    # A village can have several polygons, and the wards of a town all have the
+    # polygon of the town.
+    village_parts = defaultdict(list)
+    for village_feature in village_geojson["features"]:
+        village_id = village_feature["properties"]["vill_ID"]
+        if village_id != 0:
+            village_parts[village_id].append(shape(village_feature["geometry"]))
+    village_geoms = {
+        village_id: parts[0] if len(parts) == 1 else unary_union(parts)
+        for village_id, parts in village_parts.items()
+    }
+
     mws_villages_dict = {}
 
     for mws_feature in mws_geojson["features"]:
@@ -2417,12 +2430,7 @@ def create_excel_mws_inters_villages(
         village_ids = set()
         village_details = {}
 
-        for village_feature in village_geojson["features"]:
-            village_id = village_feature["properties"]["vill_ID"]
-            if village_id == 0:
-                continue
-
-            village_geom = shape(village_feature["geometry"])
+        for village_id, village_geom in village_geoms.items():
             area_intersected_ha = calculate_intersection_area_ha(
                 village_geom, mws_geom, mws_area
             )
