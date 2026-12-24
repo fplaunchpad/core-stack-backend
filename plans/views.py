@@ -33,7 +33,7 @@ from .serializers import (
 )
 
 STATE_CENTROIDS = {
-    "Jammu & Kashmir": {"lat": 34.0837, "lon": 74.7973},
+    "Jammu And Kashmir": {"lat": 34.0837, "lon": 74.7973},
     "Himachal Pradesh": {"lat": 31.1048, "lon": 77.1734},
     "Punjab": {"lat": 31.1471, "lon": 75.3412},
     "Uttarakhand": {"lat": 30.0668, "lon": 79.0193},
@@ -68,7 +68,7 @@ STATE_CENTROIDS = {
     "Chandigarh": {"lat": 30.7333, "lon": 76.7794},
     "Andaman & Nicobar": {"lat": 11.7401, "lon": 92.6586},
     "Telangana": {"lat": 17.1232, "lon": 79.2088},
-    "Dadra & Nagar Haveli and Daman & Diu": {"lat": 20.2376, "lon": 73.0167},
+    "Dadra & Nagar Haveli & Daman & Diu": {"lat": 20.2376, "lon": 73.0167},
 }
 
 TEST_FACILITATOR_EXCLUSIONS = (
