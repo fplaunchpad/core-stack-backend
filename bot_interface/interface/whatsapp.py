@@ -1032,6 +1032,8 @@ class WhatsAppInterface(bot_interface.interface.generic.GenericInterface):
 
             add_community_membership(bot_user, community_data)
 
+            user_session.misc_data = user_session.misc_data or {}
+            user_session.misc_data["active_community_id"] = community_id
             user_session.save()
             return "success"
 
