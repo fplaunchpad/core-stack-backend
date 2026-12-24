@@ -153,6 +153,12 @@ def should_skip_sync():
     return ctx is not None and not ctx["sync"]
 
 
+def skipped_push_count():
+    """Number of pushes that the gate has held back in the current context."""
+    ctx = _CONTEXT.get()
+    return 0 if ctx is None else ctx.get("skipped_pushes", 0)
+
+
 def skip_and_record(
     layer_type,
     path,
@@ -170,5 +176,6 @@ def skip_and_record(
     """
     if not should_skip_sync():
         return None
+    _CONTEXT.get()["skipped_pushes"] = skipped_push_count() + 1
     logger.info("GeoServer sync skipped for %s:%s (kept local)", workspace, layer_name)
     return {"status_code": status_code, "skipped": True, "queued": False}

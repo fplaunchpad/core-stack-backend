@@ -8,7 +8,11 @@ from celery.app.task import Task
 from django.conf import settings
 
 from utilities.layer_generation_logging import log_task_failure, log_task_step
-from utilities.geoserver_sync_gate import geoserver_sync_context, parse_bool
+from utilities.geoserver_sync_gate import (
+    geoserver_sync_context,
+    parse_bool,
+    skipped_push_count,
+)
 from utilities.skip_existing import maybe_skip, skip_existing_context
 from utilities.stac_spec_collector import collect_generated_stac_specs
 
@@ -478,6 +482,7 @@ def _apply_async_in_process(
         kwargs=task_kwargs,
     )
 
+    skipped_before = skipped_push_count()
     eager_result = task_self.apply(
         args=task_args,
         kwargs=task_kwargs,
@@ -507,7 +512,13 @@ def _apply_async_in_process(
             raise RuntimeError(f"{task_name} failed: {err}") from err
         raise RuntimeError(f"{task_name} failed: {err}")
 
-    if hasattr(eager_result, "result") and eager_result.result is False:
+    # Tasks return whether the layer is on GeoServer. A layer that the gate keeps
+    # local is generated, so its False is not a failure.
+    if (
+        hasattr(eager_result, "result")
+        and eager_result.result is False
+        and skipped_push_count() == skipped_before
+    ):
         log_task_failure(
             task_name,
             RuntimeError("task returned False"),
