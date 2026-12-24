@@ -45,6 +45,8 @@ def _merge_bboxes(bboxes: list[list[float]]) -> list[float]:
         if isinstance(b, (list, tuple))
         and len(b) >= 4
         and all(isinstance(x, (int, float)) for x in b[:4])
+        and -180 <= b[0] < b[2] <= 180
+        and -90 <= b[1] < b[3] <= 90
     ]
     if not valid:
         return [68.0, 6.0, 98.0, 38.0]
@@ -245,11 +247,12 @@ def _reconcile_parent_collection(
         merged_children.update(desired_by_href)
         final_children = [merged_children[h] for h in sorted(merged_children)]
 
-    if not bboxes:
+    # Children that stay linked but are not in child_entries lie in the existing box.
+    if not prune_inactive or not bboxes:
         existing_bboxes = (
             (base.get("extent") or {}).get("spatial") or {}
         ).get("bbox") or []
-        bboxes = list(existing_bboxes)
+        bboxes.extend(existing_bboxes)
 
     links = [
         {
