@@ -7,8 +7,8 @@
                     "sheet_name" : "soge_vector",
                     "type" : 2,
                     "column" : "class_name",
-                    "comparison" : "Safe",
-                    "comp_type" : 2
+                    "comparison" : ["Semi-Critical", "Semi Critical", "Critical", "Over Exploited"],
+                    "comp_type" : 1
                 },
                 {
                     "sheet_name" : "hydrological_annual",

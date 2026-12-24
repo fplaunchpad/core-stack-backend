@@ -879,7 +879,9 @@ def get_pattern_intensity(state, district, block):
 
                                     passed = False
 
-                                    if comp_type == 2:  # Not Equal to
+                                    if comp_type == 1:  # One of
+                                        passed = value in comparison
+                                    elif comp_type == 2:  # Not Equal to
                                         if isinstance(comparison, str):
                                             passed = (
                                                 str(value).lower() != comparison.lower()
@@ -1438,13 +1440,15 @@ def get_agri_water_stress_data(state, district, block):
 
         indicator_weights = {"indicator1": 0.5, "indicator2": 0.5}
 
-        # Indicator 1: class_name != "Safe"
+        # Indicator 1: extraction above the safe stage. Areas that are saline or
+        # not assessed have no stage.
+        stressed_classes = {"semi critical", "critical", "over exploited"}
         indicator1_uids = set()
         for index, row in df_soge.iterrows():
             uid = row["UID"]
             class_name = row["class_name"]
 
-            if str(class_name).lower() != "safe":
+            if str(class_name).lower().replace("-", " ") in stressed_classes:
                 indicator1_uids.add(uid)
 
         # Indicator 2: G_in_mm_ decreasing trend
