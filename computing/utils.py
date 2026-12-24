@@ -296,7 +296,9 @@ def merge_chunks(
         chunk_asset_path=GEE_HELPER_PATH,
         merge_asset_path=GEE_ASSET_PATH,
         merge_asset_id=None,
+        allow_missing=False,
 ):
+    """Merge the exported chunks. A missing chunk is an error unless allow_missing."""
     print("Merge Chunk task initiated")
     ee_initialize()
     size = aoi.size().getInfo()
@@ -311,6 +313,8 @@ def merge_chunks(
         )
         if is_gee_asset_exists(src_asset_id):
             assets.append(ee.FeatureCollection(src_asset_id))
+        elif start < size and not allow_missing:
+            raise RuntimeError(f"Chunk {src_asset_id} was not generated")
 
     asset = ee.FeatureCollection(assets).flatten()
 
