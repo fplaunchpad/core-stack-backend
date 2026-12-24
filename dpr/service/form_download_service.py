@@ -66,22 +66,27 @@ def sync_odk_forms():
 
         print(f"Downloading {form_id} " f"(old={saved_version}, new={current_version})")
 
-        file_response = requests.get(
-            f"{ODK_BASE_URL}{ODK_PROJECT_ID}/forms/{form_id}.xlsx",
-            headers=headers,
-        )
-        file_response.raise_for_status()
+        try:
+            file_response = requests.get(
+                f"{ODK_BASE_URL}{ODK_PROJECT_ID}/forms/{form_id}.xlsx",
+                headers=headers,
+            )
+            file_response.raise_for_status()
+        except requests.RequestException:
+            logger.exception(f"Failed to download {form_id}")
+            continue
 
         with open(file_path, "wb") as f:
             f.write(file_response.content)
 
-        local_versions[form_id] = current_version
         downloaded.append(form_id)
         try:
             generate_labels_json(
                 file_path,
                 label_path,
             )
+            # A version is recorded with its labels, so that a failure is retried.
+            local_versions[form_id] = current_version
         except Exception:
             logger.exception(f"Failed to generate labels for {form_id}")
     with open(versions_file, "w") as f:
