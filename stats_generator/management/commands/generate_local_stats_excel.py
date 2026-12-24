@@ -254,7 +254,11 @@ class Command(BaseCommand):
                     locations = list(dict.fromkeys(
                         (r["state"], r["district"], r["block"])
                         for r in csv.DictReader(fh)
-                        if r["status"] == "error" and not r["error"].startswith("skipped")
+                        if (
+                            r["status"] == "error"
+                            and not r["error"].startswith("skipped")
+                        )
+                        or (r["workspace"] == FILTERS_ROW and r["status"] == "failed")
                     ))
                 self.stdout.write(f"Retrying {len(locations)} failed tehsils from {opts['retry_failed']}")
             else:

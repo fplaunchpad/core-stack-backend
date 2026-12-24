@@ -400,6 +400,13 @@ def get_vector_layer_geoserver(
                             logger.error(
                                 "Failed to fetch MWS data %s: %s", mws_lay_name, e
                             )
+                            results.append(
+                                {
+                                    "layer": layer_name,
+                                    "status": "failed",
+                                    "workspace": workspace,
+                                }
+                            )
                             continue
 
                     create_excel_for_nrega_assets(
@@ -1335,7 +1342,8 @@ def create_excel_for_canal(data, writer):
 
             df_data.append(row)
 
-        df = pd.DataFrame(df_data)
+        columns = ["UID", "project_name", "canal_code", "canal_name"]
+        df = pd.DataFrame(df_data, columns=columns)
         df = df.sort_values(["UID"])
         df.to_excel(writer, sheet_name=EXCEL_SHEET_BY_KEY["canal"], index=False)
         logger.info("Excel file created for canal")
@@ -1358,7 +1366,8 @@ def create_excel_for_river(data, writer):
 
             df_data.append(row)
 
-        df = pd.DataFrame(df_data)
+        columns = ["UID", "river_name"]
+        df = pd.DataFrame(df_data, columns=columns)
         df = df.sort_values(["UID"])
         df.to_excel(writer, sheet_name=EXCEL_SHEET_BY_KEY["river"], index=False)
         logger.info("Excel file created for river")
@@ -1710,7 +1719,8 @@ def create_excel_for_green_credit(data, writer):
             }
 
             df_data.append(row)
-        df = pd.DataFrame(df_data)
+        columns = ["UID", "division", "land_info", "kml_url"]
+        df = pd.DataFrame(df_data, columns=columns)
         df = df.sort_values(["UID"])
         df.to_excel(writer, sheet_name=EXCEL_SHEET_BY_KEY["green_credit"], index=False)
         logger.info("Excel file created for green_credit")
@@ -1733,7 +1743,8 @@ def create_excel_for_factory_csr(data, writer):
             }
 
             df_data.append(row)
-        df = pd.DataFrame(df_data)
+        columns = ["UID", "Company_Name", "ADDRESS", "LOCATION T"]
+        df = pd.DataFrame(df_data, columns=columns)
         df = df.sort_values(["UID"])
         df.to_excel(writer, sheet_name=EXCEL_SHEET_BY_KEY["factory_csr"], index=False)
         logger.info("Excel file created for factory_csr")
@@ -1759,7 +1770,16 @@ def create_excel_for_agroecological(data, writer):
             }
 
             df_data.append(row)
-        df = pd.DataFrame(df_data)
+        columns = [
+            "UID",
+            "organization_name",
+            "organization_type",
+            "created_at",
+            "contact_person",
+            "email",
+            "domains",
+        ]
+        df = pd.DataFrame(df_data, columns=columns)
         df = df.sort_values(["UID"])
         df.to_excel(
             writer, sheet_name=EXCEL_SHEET_BY_KEY["agroecological"], index=False
@@ -1783,7 +1803,8 @@ def create_excel_for_lcw(data, writer):
             }
 
             df_data.append(row)
-        df = pd.DataFrame(df_data)
+        columns = ["UID", "title_of_conflict", "link_to_conflict"]
+        df = pd.DataFrame(df_data, columns=columns)
         df = df.sort_values(["UID"])
         df.to_excel(writer, sheet_name=EXCEL_SHEET_BY_KEY["lcw_conflict"], index=False)
         logger.info("Excel file created for lcw_conflict")
@@ -3794,7 +3815,7 @@ def add_sheets_to_excel(state, district, block, sheets):
 
         for sheet in sheets_to_add:
             r = get_vector_layer_geoserver(state, district, block, sheet)
-            results.append(r)
+            results.extend(r)
 
         from .mws_indicators import generate_mws_data_for_kyl_filters
         from .village_indicators import get_generate_filter_data_village
@@ -3806,10 +3827,10 @@ def add_sheets_to_excel(state, district, block, sheets):
         get_generate_filter_data_village(state, district, block, 1)
 
         successful = [r for r in results if r["status"] == "success"]
-        failed = [r for r in results if r["status"] == "failed"]
+        failed = [r for r in results if r["status"] != "success"]
 
         response_data = {
-            "status": "success" if successful else "failed",
+            "status": "success" if successful and not failed else "failed",
             "message": f"Stats data added info. {len(successful)} successful, {len(failed)} failed.",
         }
 
