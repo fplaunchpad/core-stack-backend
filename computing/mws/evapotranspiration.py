@@ -322,7 +322,7 @@ def et_global_fldas(
                     res = calendar.monthrange(
                         annual_start_date.year, annual_start_date.month
                     )
-                    number_of_days = res[1] - annual_start_date.day
+                    number_of_days = res[1] - annual_start_date.day + 1
                     img1 = filter_dataset(
                         annual_start_date, number_of_days, fldas_dataset
                     )
@@ -334,7 +334,7 @@ def et_global_fldas(
                     image = img1.add(img2)
                 else:
                     """If fortnight falls in single month"""
-                    number_of_days = annual_end_date.day - annual_start_date.day
+                    number_of_days = annual_end_date.day - annual_start_date.day + 1
                     image = filter_dataset(
                         annual_start_date, number_of_days, fldas_dataset
                     )
@@ -353,7 +353,7 @@ def et_global_fldas(
                 fortnight and passing that to 'filter_dataset' function to do further calculations.
                 """
                 res = calendar.monthrange(f_start_date.year, f_start_date.month)
-                number_of_days = res[1] - f_start_date.day
+                number_of_days = res[1] - f_start_date.day + 1
                 img1 = filter_dataset(f_start_date, number_of_days, fldas_dataset)
 
                 number_of_days = f_end_date.day
@@ -361,7 +361,7 @@ def et_global_fldas(
                 img = img1.add(img2)
             else:
                 """If fortnight falls in single month"""
-                number_of_days = f_end_date.day - f_start_date.day
+                number_of_days = f_end_date.day - f_start_date.day + 1
                 img = filter_dataset(f_start_date, number_of_days, fldas_dataset)
 
         mws = ee.List.sequence(0, size1)
