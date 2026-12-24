@@ -1442,6 +1442,8 @@ function set_env_value() {
     local value="$3"
 
     if grep -q "^${key}=" "$env_file"; then
+        # Escape the characters that sed treats specially in a replacement.
+        value="$(printf '%s' "$value" | sed 's/[\\&|]/\\&/g')"
         sed -i "s|^${key}=.*|${key}=\"$value\"|" "$env_file"
     else
         echo "${key}=\"$value\"" >> "$env_file"
@@ -1534,6 +1536,7 @@ function generate_env_file() {
     local env_vars=""
     local env_vars_simple=""
     local all_vars=""
+    local vars_with_default=""
     local existing_vars=""
     local var_name=""
     local current_fernet_key=""
@@ -1552,17 +1555,10 @@ function generate_env_file() {
         sed -E 's/env\s*\(\s*"([^"]+)"/\1/' | sort -u)
     all_vars=$(printf '%s\n%s\n' "$env_vars" "$env_vars_simple" | sort -u | grep -v '^$' || true)
 
-    # env.int()/env.bool()/env.float() cast their value, so an empty placeholder
-    # ("") breaks them even when settings.py defines a default= for them (the
-    # default is only used when the key is absent, not when it's present-but-empty).
-    # Extract those defaults here so we can seed the .env with a real value instead.
-    local typed_default_entry=""
-    declare -A typed_defaults=()
-    while IFS= read -r typed_default_entry; do
-        [ -z "$typed_default_entry" ] && continue
-        typed_defaults["${typed_default_entry%%=*}"]="${typed_default_entry#*=}"
-    done < <(grep -oE 'env\.(int|bool|float)\(\s*"[A-Za-z_][A-Za-z0-9_]*"\s*,\s*default\s*=\s*[A-Za-z0-9_.]+' "$settings_file" 2>/dev/null | \
-        sed -E 's/env\.(int|bool|float)\(\s*"([^"]+)"\s*,\s*default\s*=\s*([A-Za-z0-9_.]+)/\2=\3/')
+    # A blank value in .env hides the default in settings.py, so variables with a
+    # default other than "" are left out.
+    vars_with_default=$(grep -oE 'env(\.[a-z]+)?\(\s*"[A-Za-z_][A-Za-z0-9_]*"\s*,\s*default\s*=\s*("[^"]|[^"])' "$settings_file" 2>/dev/null | \
+        cut -d'"' -f2 | sort -u || true)
 
     if [ ! -f "$env_file" ] && [ -f "$LEGACY_ROOT_ENV_FILE" ]; then
         echo "Migrating existing root .env to $APP_ENV_FILE ..."
@@ -1617,9 +1613,7 @@ function generate_env_file() {
                 echo "NREGA_BUCKET=$DEFAULT_NREGA_BUCKET" >> "$env_file"
                 ;;
             *)
-                if [ -n "${typed_defaults[$var_name]+set}" ]; then
-                    echo "${var_name}=${typed_defaults[$var_name]}" >> "$env_file"
-                else
+                if ! echo "$vars_with_default" | grep -qx "$var_name"; then
                     echo "${var_name}=\"\"" >> "$env_file"
                 fi
                 ;;
