@@ -16,6 +16,7 @@ from utilities.gee_utils import (
 )
 from .generate_layers import generate_drought_layers
 from .merge_layers import (
+    delete_drought_chunks,
     merge_drought_layers_chunks,
     merge_yearly_layers,
 )
@@ -124,6 +125,7 @@ def generate_drought_yearly(
     current_year = start_year
     merged_tasks = []
     yearly_assets = []
+    generated_years = []
     while current_year <= end_year:
         print("current_year", current_year)
         yearly_drought = (
@@ -157,11 +159,22 @@ def generate_drought_yearly(
             )
             if task_id:
                 merged_tasks.append(task_id)
+            generated_years.append(current_year)
         current_year += 1
     merged_task_ids = check_task_status(merged_tasks)
     print("All years' asset generated, task id: ", merged_task_ids)
     for asset in yearly_assets:
         make_asset_public(asset)
+    for year in generated_years:
+        delete_drought_chunks(
+            roi,
+            asset_suffix,
+            asset_folder_list,
+            app_type,
+            year,
+            chunk_size,
+            gee_account_id,
+        )
 
 
 def push_to_geoserver_db_stc(

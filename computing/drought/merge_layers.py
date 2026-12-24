@@ -53,6 +53,49 @@ def merge_drought_layers_chunks(
     return task_id
 
 
+def delete_drought_chunks(
+    roi,
+    asset_suffix,
+    asset_folder_list,
+    app_type,
+    current_year,
+    chunk_size,
+    gee_account_id,
+):
+    """Delete the chunks of a year, once the yearly asset has all the features."""
+    asset_id = (
+        get_gee_dir_path(
+            asset_folder_list, asset_path=GEE_PATHS[app_type]["GEE_ASSET_PATH"]
+        )
+        + f"drought_{asset_suffix}_{current_year}_v2"
+    )
+    size = roi.size().getInfo()
+    if (
+        not is_gee_asset_exists(asset_id)
+        or ee.FeatureCollection(asset_id).size().getInfo() != size
+    ):
+        return
+
+    # The chunks belong to the helper account
+    helper_account = GEEAccount.objects.get(pk=gee_account_id).helper_account
+    helper_dir = get_gee_dir_path(
+        asset_folder_list,
+        asset_path=build_gee_helper_paths(app_type, helper_account.name),
+    )
+    ee_initialize(helper_account.id)
+    for start in range(0, size, chunk_size):
+        chunk_id = (
+            f"{helper_dir}{asset_suffix}_drought_"
+            f"{start}-{start + chunk_size}_{current_year}_v2"
+        )
+        try:
+            if is_gee_asset_exists(chunk_id):
+                ee.data.deleteAsset(chunk_id)
+        except Exception as e:
+            print(f"Failed to delete {chunk_id}: {e}")
+    ee_initialize(gee_account_id)
+
+
 def merge_yearly_layers(
     asset_suffix, asset_folder_list, app_type, start_year, end_year, gee_account_id
 ):
