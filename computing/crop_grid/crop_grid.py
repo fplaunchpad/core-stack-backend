@@ -204,7 +204,7 @@ def convert_geojson_to_fc(state, district, block, path, geom_len):
         gdf = gpd.read_file(path + "_grids_without_LULC_" + str(idx) + ".geojson")
         unique_ids = []
         for i in range(gdf.shape[0]):
-            unique_ids.append(block + "_" + str(i))
+            unique_ids.append(block + "_" + str(len(features) + i))
         gdf["uid"] = unique_ids
         gdf = gdf.to_crs(CRS_4326)
 
