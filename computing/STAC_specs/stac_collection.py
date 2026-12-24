@@ -2308,6 +2308,7 @@ class STACCollectionGenerator:
             years = [start_year]
 
         items_with_years = []
+        failed_years = []
         for year in years:
             item = builder.build(
                 state,
@@ -2320,10 +2321,11 @@ class STACCollectionGenerator:
             )
             if item is None:
                 log.error(
-                    "generate_raster aborted: item not built for layer=%s year=%s",
+                    "generate_raster: item not built for layer=%s year=%s",
                     layer_name,
                     year,
                 )
+                failed_years.append(year)
                 continue
             items_with_years.append((year, item))
 
@@ -2358,7 +2360,7 @@ class STACCollectionGenerator:
             else:
                 log.info("Skipping S3 sync (upload_to_s3=False)")
         log.info("generate_raster done: built %d item(s)=%s", len(built), built)
-        return True
+        return not failed_years
 
     def generate_vector(
         self,
@@ -2472,6 +2474,7 @@ class STACCollectionGenerator:
                     local_paths_by_year = target.get("local_paths_by_year") or {}
                     local_urls_by_year = target.get("local_download_urls_by_year") or {}
                     items_with_years = []
+                    failed_years = []
                     for year in years:
                         build_kwargs = {
                             "overwrite": overwrite,
@@ -2509,11 +2512,22 @@ class STACCollectionGenerator:
                                 layer_name,
                                 year,
                             )
+                            failed_years.append(year)
                             continue
                         items_with_years.append((year, item))
                     if not items_with_years:
                         failed.append({**target, "reason": "raster item build failed"})
                         continue
+                    if failed_years:
+                        failed.append(
+                            {
+                                **target,
+                                "reason": "raster item build failed for "
+                                + ", ".join(failed_years),
+                            }
+                        )
+                        # Rows in layer_ids are marked as done once uploaded.
+                        target = {**target, "layer_ids": []}
                     built_entries.append((target, items_with_years))
                 elif layer_type == "vector":
                     build_kwargs = {
