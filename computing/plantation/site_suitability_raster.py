@@ -87,7 +87,7 @@ def get_pss(
             plantation_profile = plantation_profile[0]
             project_weights = {**project_weights, **plantation_profile.config_weight}
             project_variables = {
-                **project_variables,
+                **to_binary_labels(project_variables),
                 **plantation_profile.config_variables,
             }
 
@@ -426,6 +426,22 @@ def get_pss(
 
 
 # Helper functions for dataset retrieval and classification
+def to_binary_labels(variables):
+    """
+    Map the labels of the default profile, 1 (best) to 5 (worst), to those of a
+    project profile, 1 (suitable) and 0 (unsuitable). Classes 1 and 2 are suitable.
+    """
+    return {
+        name: {
+            **config,
+            "labels": ",".join(
+                "1" if float(label) < 3 else "0" for label in config["labels"].split(",")
+            ),
+        }
+        for name, config in variables.items()
+    }
+
+
 def get_dataset(variable, state, roi, start_year, end_year):
     """
     Retrieve and preprocess geospatial dataset for a specific variable.
