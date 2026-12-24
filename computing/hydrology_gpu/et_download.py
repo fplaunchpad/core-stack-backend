@@ -513,7 +513,12 @@ def _patch_fill_raster(
     max_search_distance: float | None,
     smoothing_iterations: int,
 ):
-    if output_path.exists() and output_path.stat().st_size > 0 and not overwrite:
+    if (
+        output_path.exists()
+        and output_path.stat().st_size > 0
+        and output_path.stat().st_mtime >= input_path.stat().st_mtime
+        and not overwrite
+    ):
         return "skipped", 0, None
 
     output_path.parent.mkdir(parents=True, exist_ok=True)

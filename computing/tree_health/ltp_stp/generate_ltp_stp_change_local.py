@@ -98,7 +98,9 @@ def generate_ltp_stp_change_local(self, year_1: int, year_2: int, scale=25):
             driver="GTiff", dtype="uint8", count=1, compress="lzw", nodata=nodata
         )
 
-        outdir = os.path.join(LOCAL_OUTPUT_BASE_DIR, f"ltp_change_{year_1}_{year_2}")
+        outdir = os.path.join(
+            LOCAL_OUTPUT_BASE_DIR, f"{scale}/ltp_change_{year_1}_{year_2}"
+        )
         os.makedirs(outdir, exist_ok=True)
         outfile = os.path.join(outdir, f"ltp_change_{year_1}_{year_2}_{acronym}.tif")
 
