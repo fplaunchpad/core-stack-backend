@@ -120,6 +120,26 @@ def admin_name_match_keys(value: Any) -> frozenset[str]:
     return frozenset(keys)
 
 
+def admin_names_match(left: Any, right: Any) -> bool:
+    """Return true if both names are spelled alike or one is an alias of the other.
+
+    A bracket holds an alias, as in "Keonjhar (Kendujhar)", or tells two places
+    apart, as in "Warangal (Urban)". Two names with brackets match only if all
+    their parts agree.
+    """
+
+    def parts(text: str) -> set[str]:
+        pieces = re.findall(r"\(([^()]*)\)", text)
+        pieces.append(re.sub(r"\([^()]*\)", " ", text))
+        return {re.sub(r"[^0-9a-z]+", "", piece.lower()) for piece in pieces} - {""}
+
+    left_text = normalize_scope_name(left) or ""
+    right_text = normalize_scope_name(right) or ""
+    if "(" in left_text and "(" in right_text:
+        return parts(left_text) == parts(right_text)
+    return bool(admin_name_match_keys(left_text) & admin_name_match_keys(right_text))
+
+
 def _unique_admin_name_match(
     candidates: Sequence[str], requested: str, label: str
 ) -> str:
@@ -132,11 +152,10 @@ def _unique_admin_name_match(
     ]
     if len(exact) == 1:
         return exact[0]
-    requested_keys = admin_name_match_keys(requested)
     matches = [
         candidate
         for candidate in candidates
-        if requested_keys & admin_name_match_keys(candidate)
+        if admin_names_match(candidate, requested)
     ]
     if len(matches) != 1:
         raise AdminScopeNotFound(
@@ -162,8 +181,7 @@ def resolve_registration_scope(scope: "AdminScope") -> "AdminScope":
         matches = [
             item
             for item in queryset
-            if admin_name_match_keys(getattr(item, field))
-            & admin_name_match_keys(requested)
+            if admin_names_match(getattr(item, field), requested)
         ]
         if len(matches) != 1:
             raise ValueError(
