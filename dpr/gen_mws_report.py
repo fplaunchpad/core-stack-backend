@@ -72,7 +72,7 @@ def create_gdf(feature_list):
 
 def filter_within_boundary(
     gdf, boundary, combined_geometry
-):  # filter points and polygons within outer boundary
+):  # lines and polygons are clipped to boundary, points must be in combined_geometry
     polygons_gdf = gdf[gdf.geometry.type.isin(["Polygon", "MultiPolygon"])]
     filtered_polygons_gdf = gpd.overlay(polygons_gdf, boundary, how="intersection")
     lines_gdf = gdf[gdf.geometry.type.isin(["LineString", "MultiLineString"])]
@@ -690,7 +690,7 @@ def get_osm_data(state, district, block, uid):
                     final_data["cities"].append({"name": name, "position": position})
 
             filtered_cities_gdf, city_lines, cities_points = filter_within_boundary(
-                cities_df, mws_gdf, combined_geometry
+                cities_df, mws_gdf, unary_union(mws_gdf.geometry)
             )
             if not cities_points.empty:
                 for index, city in cities_points.iterrows():
@@ -713,7 +713,7 @@ def get_osm_data(state, district, block, uid):
                     final_data["hills"].append({"name": name, "position": position})
 
             filtered_hills_gdf, hill_lines, hills_points = filter_within_boundary(
-                hill_df, mws_gdf, combined_geometry
+                hill_df, mws_gdf, unary_union(mws_gdf.geometry)
             )
             if not hills_points.empty:
                 for index, hill in hills_points.iterrows():
