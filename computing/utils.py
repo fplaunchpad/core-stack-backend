@@ -728,6 +728,13 @@ def get_existing_end_year(dataset_name, layer_name):
     return existing_end_date
 
 
+def get_asset_start(asset_id, prefix=""):
+    """First year or date in the column names of a GEE asset, such as "2017" in
+    `<prefix>2017` or "2017-07-01" in `2017-07-01`."""
+    col_names = ee.FeatureCollection(asset_id).first().propertyNames().getInfo()
+    return min(col[len(prefix):] for col in col_names if col.startswith(f"{prefix}20"))
+
+
 def get_layer_object(state, district, block, layer_name, dataset_name):
     state_obj = StateSOI.objects.get(state_name__iexact=state)
     district_obj = DistrictSOI.objects.get(

@@ -18,10 +18,17 @@ from .well_depth import well_depth
 from .calculateG import calculate_g
 import sys
 from computing.utils import (
+    get_asset_start,
     save_layer_info_to_db,
     sync_layer_to_geoserver,
     update_layer_sync_status,
 )
+
+
+def get_first_date(asset_id):
+    first = get_asset_start(asset_id)
+    # Annual DeltaG columns are named 2017_2018, all others by their first day
+    return f"{first[:4]}-07-01" if "_" in first else first
 
 
 @app.task(bind=True)
@@ -117,7 +124,10 @@ def generate_hydrology(
                 asset_id=ppt_asset_id,
                 dataset_name="Hydrology Precipitation",
                 algorithm_version="1.1",
-                misc={"start_date": start_date, "end_date": ppt_last_date},
+                misc={
+                    "start_date": get_first_date(ppt_asset_id),
+                    "end_date": ppt_last_date,
+                },
             )
             print("save Precipitation info at the gee level...")
 
@@ -132,7 +142,10 @@ def generate_hydrology(
                 dataset_name="Hydrology Evapotranspiration",
                 algorithm="fldas",
                 algorithm_version="1.1",
-                misc={"start_date": start_date, "end_date": et_last_date},
+                misc={
+                    "start_date": get_first_date(et_asset_id),
+                    "end_date": et_last_date,
+                },
             )
             print("save Evapotranspiration info at the gee level...")
 
@@ -146,7 +159,10 @@ def generate_hydrology(
                 asset_id=ro_asset_id,
                 dataset_name="Hydrology Run Off",
                 algorithm_version="1.1",
-                misc={"start_date": start_date, "end_date": ro_last_date},
+                misc={
+                    "start_date": get_first_date(ro_asset_id),
+                    "end_date": ro_last_date,
+                },
             )
             print("save Run Off info at the gee level...")
 
@@ -211,7 +227,7 @@ def generate_hydrology(
             dataset_name="Hydrology",
             algorithm_version="1.1",
             misc={
-                "start_date": start_date,
+                "start_date": get_first_date(asset_id),
                 "end_date": g_last_date,
             },
         )

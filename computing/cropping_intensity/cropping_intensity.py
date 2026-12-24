@@ -4,6 +4,7 @@ from computing.utils import (
     sync_fc_to_geoserver,
     save_layer_info_to_db,
     update_layer_sync_status,
+    get_asset_start,
     get_existing_end_year,
     get_layer_object,
 )
@@ -139,6 +140,8 @@ def generate_cropping_intensity(
             task_id_list = check_task_status([task_id])
             print("Cropping intensity task completed - task_id_list:", task_id_list)
 
+    if is_gee_asset_exists(asset_id):
+        start_year = int(get_asset_start(asset_id, "doubly_cropped_area_"))
     layer_at_geoserver = save_to_db_and_sync_to_geoserver(
         layer_name=layer_name,
         asset_id=asset_id,
