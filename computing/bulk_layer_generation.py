@@ -385,6 +385,26 @@ def _required_dataset_groups(dataset_names):
     return groups
 
 
+# One layer for each kind of change.
+LAYERS_PER_DATASET = {"Change Detection Raster": 6, "Change Detection Vector": 6}
+
+# One layer for each year. Every row has the years of its request in misc.
+YEARLY_DATASETS = frozenset(
+    {"LULC_v3", "LULC_level_3", "Canopy Height Raster", "Ccd Raster"}
+)
+
+
+def _expected_layer_count(group, layers) -> int:
+    if group & YEARLY_DATASETS:
+        years = set()
+        for layer in layers:
+            misc = layer.misc or {}
+            if misc.get("start_year") and misc.get("end_year"):
+                years.update(range(int(misc["start_year"]), int(misc["end_year"]) + 1))
+        return max(len(years), 1)
+    return max(LAYERS_PER_DATASET.get(name, 1) for name in group)
+
+
 def datasets_exist_locally(
     dataset_names: tuple[str, ...],
     location: Mapping[str, str],
@@ -400,7 +420,13 @@ def datasets_exist_locally(
         ).select_related("dataset")
         if layer_name_prefix:
             layers = layers.filter(layer_name__startswith=layer_name_prefix)
-        if not any(_layer_output_present(layer, location=location) for layer in layers):
+        layers = list(layers)
+        present = {
+            layer.layer_name
+            for layer in layers
+            if _layer_output_present(layer, location=location)
+        }
+        if len(present) < _expected_layer_count(group, layers):
             return False
     return True
 
