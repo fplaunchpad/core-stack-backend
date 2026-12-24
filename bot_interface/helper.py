@@ -3,6 +3,9 @@ import json
 
 import bot_interface
 import logging
+import requests
+
+from nrm_app.settings import CE_API_URL
 
 logger = logging.getLogger(__name__)
 
@@ -235,8 +238,6 @@ def _resolve_community_id(user, user_id, event, event_data):
     current_communities = bot_user.user_misc.get("community_membership", {}).get(
         "current_communities", []
     )
-    if current_communities:
-        return current_communities[0]["community_id"]
     # Button click
     if event_data.get("type") == "button":
         value = event_data.get("misc") or event_data.get("data")
@@ -261,11 +262,28 @@ def _resolve_community_id(user, user_id, event, event_data):
 
         success, api = bot_interface.utils.check_user_community_status_http(user.phone)
         if success and api.get("success"):
-            return api["data"].get("misc", {}).get("last_accessed_community_id")
+            last_id = api["data"].get("misc", {}).get("last_accessed_community_id")
+            if last_id:
+                return last_id
         if current_communities:
             return current_communities[0].get("community_id")
 
     return None
+
+
+def _mark_last_accessed_community(bot_user, community_id):
+    """
+    Record the community that the user chose, for the next session.
+    """
+    try:
+        response = requests.post(
+            f"{CE_API_URL}update_last_accessed_community/",
+            data={"user_id": bot_user.user_id, "community_id": community_id},
+            timeout=10,
+        )
+        response.raise_for_status()
+    except requests.exceptions.RequestException:
+        logger.exception("Could not store the last accessed community")
 
 
 def _get_user_session(self, bot_instance_id, user_id):
