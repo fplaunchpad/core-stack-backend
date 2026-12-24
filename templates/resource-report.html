@@ -860,7 +860,12 @@
                         const m = status.Well_usage.match(
                             /'is_maintenance_required'\s*:\s*'([^']*)'/i,
                         );
-                        const wellMaintenance = m ? m[1].toLowerCase() === "yes" : null;
+                        // Older forms ask about maintenance in Well_condition; a Shapefile cuts the name to 10 letters.
+                        const older = (status.Well_condition || status.Well_condi || '').match(
+                            /'select_one_maintenance'\s*:\s*'([^']*)'/i,
+                        );
+                        const answer = (m && m[1]) || (older && older[1]) || '';
+                        const wellMaintenance = answer.toLowerCase() === "yes";
 
                         if (wellMaintenance) {
                             return new ol.style.Style({
