@@ -1,20 +1,12 @@
-import re
 from decimal import Decimal
 
 import requests
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
+from dpr.utils import transform_name
 from nrm_app.settings import GEOSERVER_PASSWORD, GEOSERVER_URL, GEOSERVER_USERNAME
 from plans.models import PlanApp
-
-
-def normalize_name(name: str) -> str:
-    name = re.sub(r"\s*\(.*?\)", "", name)
-    name = re.sub(r"\s+", "_", name)
-    name = re.sub(r"_+", "_", name)
-    name = re.sub(r"^_|_$", "", name)
-    return name.lower()
 
 
 class Command(BaseCommand):
@@ -41,8 +33,8 @@ class Command(BaseCommand):
         )
 
     def _layer_suffix(self, plan):
-        district_name = normalize_name(plan.district_soi.district_name)
-        tehsil_name = normalize_name(plan.tehsil_soi.tehsil_name)
+        district_name = transform_name(plan.district_soi.district_name)
+        tehsil_name = transform_name(plan.tehsil_soi.tehsil_name)
         return f"{plan.id}_{district_name}_{tehsil_name}"
 
     def get_candidate_layers(self, plan):
@@ -151,6 +143,13 @@ class Command(BaseCommand):
 
         with transaction.atomic():
             for plan in plans:
+                if not plan.district_soi or not plan.tehsil_soi:
+                    errors += 1
+                    self.stdout.write(
+                        self.style.ERROR(f"Plan {plan.id}: No district or tehsil set")
+                    )
+                    continue
+
                 coords = None
                 matched_layer = None
                 last_errors = []
