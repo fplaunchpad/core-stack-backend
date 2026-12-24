@@ -217,12 +217,25 @@ def _count_demand_types(plan_id_strs):
     }
 
 
-def _build_steward_meta_stats(queryset, organization_id=None):
+def _stewards_with_plans(steward_qs, plan_qs):
+    """Limit the stewards to the facilitators of the given plans."""
+    return steward_qs.annotate(full_name=STEWARD_FULL_NAME).filter(
+        full_name__in=plan_qs.values_list("facilitator_name", flat=True)
+    )
+
+
+def _build_steward_meta_stats(queryset, organization_id=None, only_with_plans=False):
+    """
+    With `only_with_plans`, stewards without a plan in `queryset` are left out
+    of the total. Use it when the plans are filtered by project or place.
+    """
     valid_steward_qs = User.objects.filter(groups__name="App User").exclude(
         organization_id=CFPT_ORG_ID
     )
     if organization_id:
         valid_steward_qs = valid_steward_qs.filter(organization_id=organization_id)
+    if only_with_plans:
+        valid_steward_qs = _stewards_with_plans(valid_steward_qs, queryset)
     total_stewards = valid_steward_qs.count()
 
     valid_steward_names = valid_steward_qs.annotate(
@@ -268,7 +281,7 @@ def _build_steward_meta_stats(queryset, organization_id=None):
     )
 
     active_stewards = per_steward.filter(in_progress_count__gt=0).count()
-    inactive_stewards = total_stewards - active_stewards
+    inactive_stewards = per_steward.filter(in_progress_count=0).count()
 
     dpr_agg = qs.aggregate(
         total_dpr_generated=Count("id", filter=Q(is_dpr_generated=True)),
@@ -384,11 +397,16 @@ def _build_steward_meta_stats(queryset, organization_id=None):
     }
 
 
-def _build_steward_listing(queryset):
+def _build_steward_listing(queryset, organization_id=None, only_with_plans=False):
     valid_steward_qs = User.objects.filter(groups__name="App User").exclude(
         organization_id=CFPT_ORG_ID
     )
-    total_stewards = valid_steward_qs.count()
+    counted_qs = valid_steward_qs
+    if organization_id:
+        counted_qs = counted_qs.filter(organization_id=organization_id)
+    if only_with_plans:
+        counted_qs = _stewards_with_plans(counted_qs, queryset)
+    total_stewards = counted_qs.count()
 
     valid_steward_names = valid_steward_qs.annotate(
         full_name=STEWARD_FULL_NAME
@@ -784,6 +802,8 @@ class GlobalPlanViewSet(viewsets.ReadOnlyModelViewSet):
         )
         if organization_id:
             valid_steward_qs = valid_steward_qs.filter(organization_id=organization_id)
+        if project_id or state_id or district_id or tehsil_id:
+            valid_steward_qs = _stewards_with_plans(valid_steward_qs, base_queryset)
         total_stewards = valid_steward_qs.count()
 
         valid_steward_names = valid_steward_qs.annotate(
@@ -1006,7 +1026,11 @@ class GlobalPlanViewSet(viewsets.ReadOnlyModelViewSet):
 
         steward_qs = base_queryset.exclude(TEST_FACILITATOR_EXCLUSIONS)
         response_data = _build_steward_meta_stats(
-            steward_qs, organization_id=organization_id
+            steward_qs,
+            organization_id=organization_id,
+            only_with_plans=bool(
+                project_id or state_id or district_id or tehsil_id
+            ),
         )
         response_data["filters_applied"] = {
             "organization_id": organization_id,
@@ -1041,7 +1065,13 @@ class GlobalPlanViewSet(viewsets.ReadOnlyModelViewSet):
             base_queryset = base_queryset.filter(state_soi_id=state_id)
 
         steward_qs = base_queryset.exclude(TEST_FACILITATOR_EXCLUSIONS)
-        response_data = _build_steward_listing(steward_qs)
+        response_data = _build_steward_listing(
+            steward_qs,
+            organization_id=organization_id,
+            only_with_plans=bool(
+                project_id or state_id or district_id or tehsil_id
+            ),
+        )
 
         if organization_id:
             org = (
@@ -1186,7 +1216,9 @@ class OrganizationPlanViewSet(viewsets.ReadOnlyModelViewSet):
 
         steward_qs = base_queryset.exclude(TEST_FACILITATOR_EXCLUSIONS)
         response_data = _build_steward_meta_stats(
-            steward_qs, organization_id=organization_id
+            steward_qs,
+            organization_id=organization_id,
+            only_with_plans=bool(state_id or district_id or tehsil_id),
         )
         response_data["filters_applied"] = {
             "organization_id": organization_id,
@@ -1226,7 +1258,11 @@ class OrganizationPlanViewSet(viewsets.ReadOnlyModelViewSet):
             base_queryset = base_queryset.filter(state_soi_id=state_id)
 
         steward_qs = base_queryset.exclude(TEST_FACILITATOR_EXCLUSIONS)
-        response_data = _build_steward_listing(steward_qs)
+        response_data = _build_steward_listing(
+            steward_qs,
+            organization_id=organization_id,
+            only_with_plans=bool(state_id or district_id or tehsil_id),
+        )
         response_data["filters_applied"] = {
             "organization_id": organization_id,
             "state_id": state_id,
@@ -1742,6 +1778,7 @@ class PlanViewSet(viewsets.ModelViewSet):
         valid_steward_qs = User.objects.filter(groups__name="App User").exclude(
             organization__name__iexact="CFPT"
         )
+        valid_steward_qs = _stewards_with_plans(valid_steward_qs, base_queryset)
         total_stewards = valid_steward_qs.count()
 
         steward_by_org_list = [
@@ -1975,7 +2012,7 @@ class PlanViewSet(viewsets.ModelViewSet):
                 effective_org_id = user.organization_id
 
         response_data = _build_steward_meta_stats(
-            steward_qs, organization_id=effective_org_id
+            steward_qs, organization_id=effective_org_id, only_with_plans=True
         )
         response_data["filters_applied"] = {
             "project_id": project_id,
@@ -2074,7 +2111,7 @@ class PlanViewSet(viewsets.ModelViewSet):
             base_queryset = base_queryset.filter(state_soi_id=state_id)
 
         steward_qs = base_queryset.exclude(TEST_FACILITATOR_EXCLUSIONS)
-        response_data = _build_steward_listing(steward_qs)
+        response_data = _build_steward_listing(steward_qs, only_with_plans=True)
         response_data["filters_applied"] = {
             "project_id": project_id,
             "state_id": state_id,
