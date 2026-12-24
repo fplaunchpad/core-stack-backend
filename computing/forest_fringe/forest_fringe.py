@@ -257,16 +257,16 @@ def generate_forest_fringe_degradation(
                     "mws_area_in_ha": mws_area.multiply(0.0001),
                     "forest_fringe_area_in_ha": fringe_area.multiply(0.0001),
                     # "forest_fringe_ratio": fringe_to_mws_ratio,
-                    "tree_degradation_area_in_ha": ee.Number(degr_mws_area).multiply(
-                        0.0001
-                    ),
+                    "tree_degradation_mws_area_in_ha": ee.Number(
+                        degr_mws_area
+                    ).multiply(0.0001),
                     "tree_degradation_fringe_area_in_ha": ee.Number(
                         degr_fringe_area
                     ).multiply(0.0001),
                     # "tree_degradation_fringe_ratio": degr_fringe_ratio,
-                    "tree_deforestation_area_in_ha": ee.Number(defo_mws_area).multiply(
-                        0.0001
-                    ),
+                    "tree_deforestation_mws_area_in_ha": ee.Number(
+                        defo_mws_area
+                    ).multiply(0.0001),
                     "tree_deforestation_fringe_area_in_ha": ee.Number(
                         defo_fringe_area
                     ).multiply(0.0001),
