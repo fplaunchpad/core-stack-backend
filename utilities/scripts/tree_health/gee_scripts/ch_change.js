@@ -51,6 +51,7 @@ change = change.expression(
     ": ((b('ch_class') == 8) or (b('ch_class_1') == 8)) ? (3)" +
     ": ((b('ch_class') == b('ch_class_1')) and (b('ch_class') != -9999)) ? (0)" +
     ": ((b('ch_class') < b('ch_class_1')) and (b('ch_class') != -9999) and ((b('ch_class') <= 1) or (b('ch_class') >= 4))) ? (1)" +
+    ": (((b('ch_class') == 4) or (b('ch_class') == 5)) and ((b('ch_class_1') == 2) or (b('ch_class_1') == 3))) ? (1)" +
     ": ((b('ch_class') > b('ch_class_1')) and (b('ch_class_1') != -9999)) ? (-1)" +
     ": ((b('ch_class') == 2) and ((b('ch_class_1') == 3) or (b('ch_class_1') == 6) or (b('ch_class_1') == 7))) ? (1)" +
     ": ((b('ch_class') == 3) and ((b('ch_class_1') == 6) or (b('ch_class_1') == 7))) ? (1)" +
