@@ -273,6 +273,9 @@ def get_tehsil_data(state, district, block):
             for element in response["elements"]:
                 if element["type"] == "node":
                     node_dict[element["id"]] = (element["lon"], element["lat"])
+                elif element.get("geometry"):  # way from a query with "out geom"
+                    for node_id, point in zip(element["nodes"], element["geometry"]):
+                        node_dict[node_id] = (point["lon"], point["lat"])
 
         final_data = {
             "forests": [],
