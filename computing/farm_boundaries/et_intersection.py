@@ -1373,6 +1373,9 @@ def _update_static_drought_indicators(state, district, block):
       intensity_*    = mean annual kharif_mai (mean of the months) over years of that
                        type, 4 dp (NaN if none)
 
+    Years without corrected AET (no land cover raster) have MAI from the raw AET, which
+    is lower, so they are left out of all of these.
+
     A farm with no valid Jul–Oct MAI in any year has no data: all six columns are NaN.
     """
     annual_path  = _annual_parquet_path(state, district, block)
@@ -1389,7 +1392,8 @@ def _update_static_drought_indicators(state, district, block):
     static = gpd.read_parquet(static_path).drop(columns=legacy, errors="ignore")
 
     # combined: original any-month rule
-    monthly = pd.read_parquet(monthly_path, columns=["farm_id", "year", "date", "mai"])
+    monthly = pd.read_parquet(monthly_path, columns=["farm_id", "year", "date", "mai", "aet_corrected"])
+    monthly = monthly[monthly["aet_corrected"].notna()]
     is_drought = _kharif_drought_years(monthly)
     n_kharif_years = is_drought.groupby("farm_id").size()           # years with valid kharif MAI
     n_drought      = is_drought.groupby("farm_id").sum()
