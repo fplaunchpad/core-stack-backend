@@ -964,6 +964,9 @@ def plan_pan_india_stac(
       get non-expiring local serving URLs (both reading metadata locally!).
     - ``local``: force local serving URLs for all selected tehsils.
     - ``geoserver``: force GeoServer URLs (active tehsils only).
+
+    A layer that would get a GeoServer URL but is not synced to GeoServer is
+    skipped; its STAC item is generated once it is synced.
     """
     if mode not in ("auto", "local", "geoserver"):
         raise ValueError(f"Unsupported mode: {mode!r}")
@@ -1002,6 +1005,9 @@ def plan_pan_india_stac(
             continue
 
         use_local_url = (mode == "local") or (mode == "auto" and not is_active)
+        if not use_local_url and not layer.is_sync_to_geoserver:
+            skipped.append({"layer_id": layer.id, "reason": "not on GeoServer yet"})
+            continue
         local_path = _existing_local_file(layer)
         if use_local_url and not local_path:
             skipped.append({"layer_id": layer.id, "reason": "local file missing"})
