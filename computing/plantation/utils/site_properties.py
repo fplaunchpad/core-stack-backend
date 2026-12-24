@@ -41,10 +41,16 @@ def get_site_properties(roi, state, start_year, end_year):
                 # Get native scale from raster
                 scale = raster.projection().nominalScale()
 
+                # Class codes cannot be averaged, so take the most common one
+                if "mapping" in data_value:
+                    stat, reducer = "mode", ee.Reducer.mode()
+                else:
+                    stat, reducer = "mean", ee.Reducer.mean()
+
                 vectors = raster.reduceRegions(
-                    feature.geometry(), ee.Reducer.mean(), scale, raster.projection()
+                    feature.geometry(), reducer, scale, raster.projection()
                 )
-                prop_value = vectors.first().get("mean")
+                prop_value = vectors.first().get(stat)
                 prop_value = ee.Algorithms.If(
                     prop_value, round_to(prop_value, 4), prop_value
                 )
