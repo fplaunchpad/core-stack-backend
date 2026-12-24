@@ -327,7 +327,11 @@ def run_lulc_on_plain_cluster_local(
         terrain_classified["terrain_cluster"].isin([0, 1, 3])
     ].copy()
     if plain_watersheds.empty:
-        raise ValueError(f"No plain-cluster watersheds found for {asset_suffix}.")
+        logger.info(
+            "No plain-cluster watersheds in %s, so there is no plain layer to make",
+            asset_suffix,
+        )
+        return True
 
     temp_columns = [
         "terrainClusters",
