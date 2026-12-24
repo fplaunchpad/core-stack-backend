@@ -381,6 +381,9 @@ def load_vector_table(
     else:
         metric_gdf = gdf.to_crs(3857) if gdf.crs and gdf.crs.is_geographic else gdf
         centroid_series = metric_gdf.geometry.centroid
+        # The centroid of a sliver without area can be anywhere on the globe.
+        inside = centroid_series.intersects(metric_gdf.geometry.envelope)
+        centroid_series = centroid_series.where(inside, metric_gdf.geometry.representative_point())
         centroid_gs = gpd.GeoSeries(centroid_series, crs=metric_gdf.crs)
         points_wgs84 = centroid_gs.to_crs(4326) if centroid_gs.crs and centroid_gs.crs.to_epsg() != 4326 else centroid_gs
         lat = points_wgs84.y.to_numpy(dtype=float)
