@@ -1772,13 +1772,7 @@
                 socialProtectionScore = welfareData[0];
                 pdsDistance = welfareData[1];
                 
-                if (socialProtectionScore >= 0.67) {
-                    socialProtectionLevel = 'High';
-                } else if (socialProtectionScore >= 0.34) {
-                    socialProtectionLevel = 'Medium';
-                } else {
-                    socialProtectionLevel = 'Low';
-                }
+                socialProtectionLevel = '{{ welfare_performance.0 }}';
             }
         } catch (error) {
             console.warn('Welfare data not available:', error);
@@ -1835,23 +1829,11 @@
                 institutionColor = communityData[2];
                 civicColor = communityData[3];
                 
-                // Determine institutionalization level from score
-                if (institutionalizationScore >= 0.67) {
-                    institutionLevel = 'High';
-                } else if (institutionalizationScore >= 0.34) {
-                    institutionLevel = 'Medium';
-                } else {
-                    institutionLevel = 'Low';
-                }
+                // Institutionalization level
+                institutionLevel = '{{ community_performance.0 }}';
                 
-                // Determine civic infrastructure level from score
-                if (civicInfraScore >= 0.67) {
-                    civicLevel = 'High';
-                } else if (civicInfraScore >= 0.34) {
-                    civicLevel = 'Medium';
-                } else {
-                    civicLevel = 'Low';
-                }
+                // Civic infrastructure level
+                civicLevel = '{{ community_performance.1 }}';
             }
         } catch (error) {
             console.warn('Community data not available:', error);
@@ -1982,25 +1964,13 @@
                 cottageIndustryScore = livelihoodData[4];
                 
                 // Determine farm employment level (3 levels)
-                if (farmEmploymentScore >= 0.67) {
-                    farmLevel = 'High';
-                } else if (farmEmploymentScore >= 0.34) {
-                    farmLevel = 'Medium';
-                } else {
-                    farmLevel = 'Low';
-                }
-                if (fisheriesScore >= 0.67) {
-                    fisheriesLevel = 'High';
-                } else if (fisheriesScore >= 0.34) {
-                    fisheriesLevel = 'Medium';
-                } else {
-                    fisheriesLevel = 'Low';
-                }
+                farmLevel = '{{ livelihood_performance.0 }}';
+                fisheriesLevel = '{{ livelihood_performance.3 }}';
                 
                 // Determine other levels (2 levels each)
-                forestLevel = forestLivelihoodScore >= 0.5 ? 'High' : 'Low';
-                altFarmingLevel = altFarmingScore >= 0.5 ? 'High' : 'Low';
-                cottageLevel = cottageIndustryScore >= 0.5 ? 'High' : 'Low';
+                forestLevel = '{{ livelihood_performance.1 }}';
+                altFarmingLevel = '{{ livelihood_performance.2 }}';
+                cottageLevel = '{{ livelihood_performance.4 }}';
                 
                 console.log('Livelihood Data:', livelihoodData);
                 console.log('Farm Employment:', farmEmploymentScore, '->', farmLevel);
@@ -2090,16 +2060,10 @@
                 pastureAccessColor = livestockData[4];
                 
                 // Determine livestock management service level (3 levels)
-                if (livestockServiceScore >= 0.67) {
-                    livestockServiceLevel = 'High';
-                } else if (livestockServiceScore >= 0.34) {
-                    livestockServiceLevel = 'Medium';
-                } else {
-                    livestockServiceLevel = 'Low';
-                }
+                livestockServiceLevel = '{{ livestock_performance.0 }}';
                 
                 // Determine pasture access level (2 levels)
-                pastureAccessLevel = pastureAccessScore >= 0.5 ? 'High' : 'Low';
+                pastureAccessLevel = '{{ livestock_performance.1 }}';
                 
                 console.log('Livestock Data:', livestockData);
                 console.log('Livestock Service Score:', livestockServiceScore, '->', livestockServiceLevel);
@@ -2398,22 +2362,10 @@
                 agriProcessingDistance = agriSupportData[8];
                 
                 // Determine agricultural support level (3 levels)
-                if (agriSupportScore >= 0.67) {
-                    agriSupportLevel = 'High';
-                } else if (agriSupportScore >= 0.34) {
-                    agriSupportLevel = 'Medium';
-                } else {
-                    agriSupportLevel = 'Low';
-                }
+                agriSupportLevel = '{{ agri_support_performance.0 }}';
                 
                 // Determine agricultural market level (3 levels)
-                if (agriMarketScore >= 0.67) {
-                    agriMarketLevel = 'High';
-                } else if (agriMarketScore >= 0.34) {
-                    agriMarketLevel = 'Medium';
-                } else {
-                    agriMarketLevel = 'Low';
-                }
+                agriMarketLevel = '{{ agri_support_performance.1 }}';
                 
                 console.log('Agricultural Support Data:', agriSupportData);
                 console.log('Agri Support Score:', agriSupportScore, '->', agriSupportLevel);
