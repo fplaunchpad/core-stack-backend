@@ -459,7 +459,7 @@ def filter_kyl_v1_rows(rows, requested_fields):
     return filtered_rows
 
 
-_TEHSIL_ROW_ID_KEYS = ("uid", "mws_id", "vill_id", "village_id")
+_TEHSIL_ROW_ID_KEYS = ("uid", "mws_id", "mws_uid", "vill_id", "village_id")
 _YEAR_SINGLE_RE = re.compile(r"^\d{4}$")
 _YEAR_RANGE_RE = re.compile(r"^(\d{4})-(\d{4})$")
 

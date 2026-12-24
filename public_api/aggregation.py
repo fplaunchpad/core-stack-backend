@@ -31,6 +31,7 @@ _SUMMARY_CACHE_LOCK = threading.Lock()
 _SKIP_ID_FIELDS = {
     "uid",
     "mws_id",
+    "mws_uid",
     "vill_id",
     "village_id",
     "watershed_code",
@@ -102,7 +103,7 @@ def _row_uid(row):
         [row.get("metadata"), row] if isinstance(row.get("metadata"), dict) else [row]
     )
     for src in sources:
-        for key in ("uid", "UID", "mws_id", "MWS_ID"):
+        for key in ("uid", "UID", "mws_id", "MWS_ID", "mws_uid"):
             val = src.get(key)
             if val is not None:
                 text = str(val).strip()
@@ -157,6 +158,34 @@ def extract_mws_area_map(raw_json_data):
         if area_map:
             break
     return area_map
+
+
+def add_mine_counts(payload):
+    """
+    Set ``mining`` in each row of the ``mining`` sheet to the number of mines it
+    describes: 1 for a mine, 0 for a watershed without one.
+    """
+    tehsil_data = payload.get("tehsil_data") or {}
+    rows = tehsil_data.get("mining")
+    if not isinstance(rows, list):
+        return payload
+    counted = []
+    for row in rows:
+        if isinstance(row, dict) and "mining" not in row:
+            has_mine = any(
+                val not in (None, "")
+                for key, val in row.items()
+                if str(key).lower() not in _SKIP_ID_FIELDS
+            )
+            row = {**row, "mining": int(has_mine)}
+        counted.append(row)
+    tehsil_units = payload.get("tehsil_units") or {}
+    units = {**(tehsil_units.get("mining") or {}), "mining": "count"}
+    return {
+        **payload,
+        "tehsil_data": {**tehsil_data, "mining": counted},
+        "tehsil_units": {**tehsil_units, "mining": units},
+    }
 
 
 def _choose_agg_method(field_name, unit, sample_values, has_area_weights):
@@ -255,9 +284,17 @@ def aggregate_sheet_rows_to_tehsil(rows, sheet_units=None, uid_to_area=None):
         )
 
     weights = [_row_area(row, uid_to_area) for row in rows]
-    positive_weights = [w for w in weights if w is not None and w > 0]
-    has_area_weights = len(positive_weights) > 0
-    total_area_ha = round(sum(positive_weights), 2) if positive_weights else None
+    has_area_weights = any(w is not None and w > 0 for w in weights)
+
+    # A watershed can have several rows, such as one for each mine.
+    mws_areas = {}
+    for row, weight in zip(rows, weights):
+        uid = _row_uid(row)
+        if uid and not mws_areas.get(uid):
+            mws_areas[uid] = weight
+    mws_count = len(mws_areas)
+    positive_areas = [a for a in mws_areas.values() if a is not None and a > 0]
+    total_area_ha = round(sum(positive_areas), 2) if positive_areas else None
 
     is_annual = any(
         isinstance(row, dict) and isinstance(row.get("annual"), dict) for row in rows
@@ -374,7 +411,7 @@ def aggregate_sheet_rows_to_tehsil(rows, sheet_units=None, uid_to_area=None):
                 kept_units[key] = sheet_units[key]
 
         summary_obj = {
-            "mws_count": len(rows),
+            "mws_count": mws_count,
             "total_mws_area_ha": total_area_ha,
             "annual": summary_annual,
         }
@@ -412,7 +449,7 @@ def aggregate_sheet_rows_to_tehsil(rows, sheet_units=None, uid_to_area=None):
             kept_units[key] = sheet_units[key]
 
     summary_obj = {
-        "mws_count": len(rows),
+        "mws_count": mws_count,
         "total_mws_area_ha": total_area_ha,
         "values": values_out,
     }
@@ -534,7 +571,7 @@ def _get_cached_tehsil_sheet_summary(state_slug, district_slug, tehsil_slug, dat
                     cleaned.append(r)
                 matched_raw[k] = cleaned
 
-    structured = tehsil_structure_from_dict(matched_raw)
+    structured = add_mine_counts(tehsil_structure_from_dict(matched_raw))
     rows = (structured.get("tehsil_data") or {}).get(dataset_key)
     units = (structured.get("tehsil_units") or {}).get(dataset_key) or {}
     if not isinstance(rows, list) or not rows:
