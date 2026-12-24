@@ -87,7 +87,45 @@ class DataDirAndLocalOutputPathsTests(TestCase):
                 self.assertEqual(actual_dir, expected_dir)
 
     def test_relocated_data_dir_propagates_to_modules(self):
+        # Imported before DATA_DIR changes, so that the modules they import in turn
+        # keep the real paths.
         from computing import config_loader
+        from computing.hydrology_gpu import watershed_boundary
+        from computing.misc.antyodaya import pipeline as antyodaya_pipeline
+        from computing.misc.facilities import pipeline as facilities_pipeline
+        from computing.misc.livestocks import pipeline as livestocks_pipeline
+        from computing.mws import (
+            et_download,
+            generate_hydrology_local,
+            runoff_gpu,
+        )
+        from computing.tree_health.local import (
+            canopy_height_local,
+            ccd_local,
+            overall_change_local,
+        )
+        from utilities import constants, download_gpkg_from_geoserver
+
+        relocated = (
+            constants,
+            download_gpkg_from_geoserver,
+            watershed_boundary,
+            canopy_height_local,
+            ccd_local,
+            overall_change_local,
+            runoff_gpu,
+            et_download,
+            generate_hydrology_local,
+            livestocks_pipeline,
+            antyodaya_pipeline,
+            facilities_pipeline,
+        )
+
+        def restore():
+            for mod in (config_loader, *relocated):
+                importlib.reload(mod)
+
+        self.addCleanup(restore)
 
         with tempfile.TemporaryDirectory() as tmp:
             custom_data_dir = Path(tmp).resolve()
@@ -96,36 +134,7 @@ class DataDirAndLocalOutputPathsTests(TestCase):
                 try:
                     self.assertEqual(config_loader.DATA_DIR, custom_data_dir)
 
-                    from computing.hydrology_gpu import watershed_boundary
-                    from computing.misc.antyodaya import pipeline as antyodaya_pipeline
-                    from computing.misc.facilities import pipeline as facilities_pipeline
-                    from computing.misc.livestocks import pipeline as livestocks_pipeline
-                    from computing.mws import (
-                        et_download,
-                        generate_hydrology_local,
-                        runoff_gpu,
-                    )
-                    from computing.tree_health.local import (
-                        canopy_height_local,
-                        ccd_local,
-                        overall_change_local,
-                    )
-                    from utilities import constants, download_gpkg_from_geoserver
-
-                    for mod in (
-                        constants,
-                        download_gpkg_from_geoserver,
-                        watershed_boundary,
-                        canopy_height_local,
-                        ccd_local,
-                        overall_change_local,
-                        runoff_gpu,
-                        et_download,
-                        generate_hydrology_local,
-                        livestocks_pipeline,
-                        antyodaya_pipeline,
-                        facilities_pipeline,
-                    ):
+                    for mod in relocated:
                         importlib.reload(mod)
 
                     self.assertEqual(
@@ -200,7 +209,6 @@ class DataDirAndLocalOutputPathsTests(TestCase):
                         )
                 finally:
                     pass
-            importlib.reload(config_loader)
 
     def test_local_layer_map_uses_lulc(self):
         import json
