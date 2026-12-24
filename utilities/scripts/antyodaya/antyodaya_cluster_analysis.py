@@ -88,6 +88,7 @@ def ratio_values(df: pd.DataFrame, numerator: str, denominator: str, inverse: bo
     den = numeric(df[denominator]).fillna(0).to_numpy(dtype=np.float32, copy=True)
     np.clip(den, 1e-9, None, out=den)
     np.divide(num, den, out=num)
+    np.clip(num, 0.0, 1.0, out=num)
     return normalize_values(num, inverse=inverse)
 
 
