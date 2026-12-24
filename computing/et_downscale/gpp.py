@@ -138,10 +138,13 @@ def build_gpp_stack(
     start_month: int = 7,
 ) -> ee.Image:
     """Build GPP_01...GPP_12 at 30 m in July-June crop-year order."""
+    # MCD12Q1 is published months after the end of a year, so the latest one up
+    # to this year is used
     lc_col = (
         ee.ImageCollection(MCD12Q1_COL)
         .filterBounds(region)
-        .filterDate(f"{year}-01-01", f"{year + 1}-01-01")
+        .filterDate("2001-01-01", f"{year + 1}-01-01")
+        .sort("system:time_start", False)
     )
     lc_raw = ee.Image(
         ee.Algorithms.If(
