@@ -76,6 +76,12 @@ def read_tags(path):
         return src.tags()
 
 
+def older_than_any(path, sources):
+    """True when any of the source files that exist was written after path."""
+    written = path.stat().st_mtime_ns
+    return any(s.is_file() and s.stat().st_mtime_ns > written for s in sources)
+
+
 def raster_profile(path):
     with rasterio.open(path) as src:
         return src.transform, src.crs, (src.height, src.width)

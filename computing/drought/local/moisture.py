@@ -18,10 +18,10 @@ import numpy as np
 import rasterio
 from rasterio.windows import transform as window_transform
 
-from computing.drought.local.config import ONSET_FIRST_WEEK, Paths
+from computing.drought.local.config import MOD16A2GF_LAYERS, ONSET_FIRST_WEEK, Paths
 from computing.drought.local.grid import blocks, load_grid
-from computing.drought.local.store import INT16_NODATA, band_names, to_int16, write_stack
-from computing.drought.local.weeks import mai_weights, season_window_starts, window_dates
+from computing.drought.local.store import INT16_NODATA, band_names, older_than_any, to_int16, write_stack
+from computing.drought.local.weeks import mai_weights, season_composites, season_window_starts, window_dates
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +43,12 @@ def is_current(paths, season):
     """The season's file exists and has the window ET and PET (files from before October 2026 do not)."""
     path = mai_file(paths, season)
     return path.is_file() and set(ET_NAMES + PET_NAMES) <= set(band_names(path))
+
+
+def composites_newer(paths, season):
+    """NASA can publish a composite after the season's file was made."""
+    return older_than_any(mai_file(paths, season), [paths.modis_layer("mod16a2gf", start, suffix)
+                                                    for start in season_composites(season) for suffix in MOD16A2GF_LAYERS])
 
 
 def window_sums(et, pet, weights):
@@ -112,7 +118,7 @@ def _block_job(args):
 
 def run(paths, seasons, region, workers=8):
     """MAI stage for the seasons. Returns the seasons written."""
-    todo = [s for s in seasons if not is_current(paths, s)]
+    todo = [s for s in seasons if not is_current(paths, s) or composites_newer(paths, s)]
     if not todo:
         return []
     grid = load_grid(paths)
