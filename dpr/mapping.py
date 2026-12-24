@@ -661,6 +661,7 @@ ICON_MAP = {
     "Bunding:Contour bunds/ graded bunds": "https://raw.githubusercontent.com/core-stack-org/core-stack-backend/refs/heads/main/dpr/icons/recharge_icons_bunding_contour_bunds_graded_bunds.png",
     "5% model structure": "https://raw.githubusercontent.com/core-stack-org/core-stack-backend/refs/heads/main/dpr/icons/recharge_icons_5_model_structure.png",
     "30-40 model structure": "https://raw.githubusercontent.com/core-stack-org/core-stack-backend/refs/heads/main/dpr/icons/recharge_icons_30-40_model_structure.png",
+    "Well": "https://raw.githubusercontent.com/core-stack-org/core-stack-backend/refs/heads/main/dpr/icons/socialmapping_icons_well_maintenance.png",
     "approved": "https://raw.githubusercontent.com/core-stack-org/core-stack-backend/refs/heads/main/dpr/icons/socialmapping_icons_well_approved.png",
     "rejected": "https://raw.githubusercontent.com/core-stack-org/core-stack-backend/refs/heads/main/dpr/icons/socialmapping_icons_well_rejected.png",
     "proposed": "https://raw.githubusercontent.com/core-stack-org/core-stack-backend/refs/heads/main/dpr/icons/socialmapping_icons_well_proposed.png",

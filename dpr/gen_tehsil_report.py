@@ -885,7 +885,7 @@ def get_pattern_intensity(state, district, block):
                                                 str(value).lower() != comparison.lower()
                                             )
                                         else:
-                                            passed = value == comparison
+                                            passed = value != comparison
                                     elif comp_type == 3:  # Greater than
                                         passed = value > comparison
                                     elif comp_type == 4:  # Less than
