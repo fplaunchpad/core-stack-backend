@@ -2192,7 +2192,7 @@ All endpoints accept `Authorization: Bearer <token>` **or** `X-API-Key: <key>`.
   }
   ```
 - **Required Fields**:
-  - `resource_type` (string): One of `settlement`, `well`, `waterbody`, `groundwater`, `agri`, `crop`, `livelihood`, `agrohorticulture`, `gw_maintenance`, `swb_rs_maintenance`, `swb_maintenance`, `agri_maintenance`
+  - `resource_type` (string): One of `settlement`, `well`, `waterbody`, `groundwater`, `agri`, `crop`, `livelihood_livestock`, `livelihood_fisheries`, `livelihood_kitchen_garden`, `livelihood_plantation`, `agrohorticulture`, `gw_maintenance`, `swb_rs_maintenance`, `swb_maintenance`, `agri_maintenance`
   - `resource_id` (string): Primary key of the record
   - `status` (string): One of `PENDING`, `SUBMITTED`, `APPROVED`, `REVERTED`, `REJECTED`
 - **Response** (`200 OK`):
