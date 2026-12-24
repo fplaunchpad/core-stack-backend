@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 # Setup logging to capture errors or important logs
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 
-csv_path = 'C:\\Users\\LENOVO\\OneDrive\\Documents\\Nreaga_bhuvan_script\\nrega_data_files\\csv\\assets\\'
+csv_path = 'nrega_data_files/csv/assets/'
 
 
 def fetch_work_using_nreaga_mis(state_code, state_name, financial_year):

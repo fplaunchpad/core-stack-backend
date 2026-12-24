@@ -411,7 +411,10 @@ def merge_csvs_by_district(state_name: str, state_code: str) -> None:
         if 'Asset ID' in output_df.columns:
             output_df = output_df.dropna(subset=['Asset ID'])
             output_df = output_df[output_df['Asset ID'].astype(str).str.strip() != '']
-            
+        else:
+            print(f"Warning: No Asset ID column for {district}")
+            continue
+
         output_df = output_df.drop_duplicates(keep='first')
 
         # Create the new folder inside the state_name folder
@@ -420,8 +423,7 @@ def merge_csvs_by_district(state_name: str, state_code: str) -> None:
 
         # Create the output path using Path object
         output_path = new_bhuvan_folder / f"{district.upper()}.csv"
-        try:
-            desired_column_order = [
+        desired_column_order = [
                     'State', 'District', 'Block', 'Asset ID', 'Asset Name', 'Asset location', 'Work Code','Work Name', 'Work Type', 'image_path1', 'image_path2', 
                     'observer_name', 'Gram_panchayat', 'creation_time', 'lat', 'lon', 'Panchayat_ID', 
                     'Panchayat', 'Estimated Cost', 'Start Location', 'End Location', 'Unskilled', 'Semi-Skilled', 'Skilled', 'Material', 'Total_Expenditure', 
@@ -429,14 +431,13 @@ def merge_csvs_by_district(state_name: str, state_code: str) -> None:
                     'Unskilled_persons', 'Semi-skilled_persons', 'Total_persons', 'Work_start_date', 
                     'HyperLink', 'WorkCategory'
                 ]
-            # print(output_df.columns.tolist())
-            output_df = output_df[desired_column_order]
-            output_df.to_csv(output_path, index=False)
-            csv_to_geojson(str(output_path), lat_col='lat', lon_col='lon')
-        except:
-            output_df = nrega_df.drop(columns=[col for col in columns_to_remove if col in nrega_df.columns])
-            output_df.to_csv(output_path, index=False)
-            csv_to_geojson(str(output_path), lat_col='lat', lon_col='lon')
+        # Works without details are kept, with empty detail columns
+        missing_columns = [col for col in desired_column_order if col not in output_df.columns]
+        if missing_columns:
+            print(f"Warning: No values for {district} in {missing_columns}")
+        output_df = output_df.reindex(columns=desired_column_order)
+        output_df.to_csv(output_path, index=False)
+        csv_to_geojson(str(output_path), lat_col='lat', lon_col='lon')
 
 
             
@@ -453,7 +454,7 @@ def process_state_csv(state_name: str) -> None:
     - state_name (str): The name of the state whose CSV files need to be processed.
     """
     # Path to the folder where the state-specific CSV files are stored
-    folder_path = f"C:\\Users\\LENOVO\\OneDrive\\Documents\\Nreaga_bhuvan_script\\nrega_data_files\\csv\\assets\\{state_name.upper()}"
+    folder_path = os.path.join(csv_path, state_name.upper())
     # Use glob to find all files that end with _bhuvan_lat_lon.csv
     csv_files = glob.glob(os.path.join(folder_path, "*_bhuvan_lat_lon.csv"))
 
