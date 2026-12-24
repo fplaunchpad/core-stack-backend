@@ -1257,14 +1257,18 @@ class OrganizationPlanViewSet(viewsets.ReadOnlyModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        user = (
+        organization_id = self.kwargs.get("organization_pk")
+        namesakes = (
             User.objects.select_related("organization")
             .annotate(full_name=STEWARD_FULL_NAME)
             .filter(full_name__iexact=facilitator_name)
-            .first()
+        )
+        # Plans hold only the name, so the organization decides between namesakes.
+        user = (
+            namesakes.filter(organization_id=organization_id).first()
+            or namesakes.first()
         )
 
-        organization_id = self.kwargs.get("organization_pk")
         plans_queryset = PlanApp.objects.filter(
             facilitator_name__iexact=facilitator_name, enabled=True
         )
@@ -2110,18 +2114,27 @@ class PlanViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        user = (
+        project_id = self.kwargs.get("project_pk")
+        organization_id = (
+            Project.objects.filter(pk=project_id)
+            .values_list("organization_id", flat=True)
+            .first()
+        )
+        namesakes = (
             User.objects.select_related("organization")
             .annotate(full_name=STEWARD_FULL_NAME)
             .filter(full_name__iexact=facilitator_name)
-            .first()
+        )
+        # Plans hold only the name, so the organization decides between namesakes.
+        user = (
+            namesakes.filter(organization_id=organization_id).first()
+            or namesakes.first()
         )
 
         plans_queryset = PlanApp.objects.filter(
             facilitator_name__iexact=facilitator_name, enabled=True
         )
 
-        project_id = self.kwargs.get("project_pk")
         if project_id:
             plans_queryset = plans_queryset.filter(project_id=project_id)
 
