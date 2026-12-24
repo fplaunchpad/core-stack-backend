@@ -85,9 +85,10 @@ At request time, for the villages in the requested scope:
 1. Village polygons are read from `cs_admin_standard.gpkg` (SQLite-indexed;
    only the requested rows are loaded).
 2. Facility candidates are read from the pan-India GeoPackage using its
-   R-tree over a modestly expanded bounding box; classes still missing get a
-   wider supplemental search, so remote services like district hospitals are
-   found without loading millions of rows.
+   R-tree over a modestly expanded bounding box; classes whose nearest
+   facility could lie outside that box get a wider supplemental search, so
+   remote services like district hospitals are found without loading millions
+   of rows.
 3. Facilities inside the scope are recorded as the **inventory**.
 4. For each village (represented by a point inside its polygon) and each L3
    class, the nearest facility is found with a KD-tree and its great-circle
