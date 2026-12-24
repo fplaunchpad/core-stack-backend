@@ -36,6 +36,7 @@ def tree_health_ccd_vector(
 ):
     # Initialize Earth Engine
     ee_initialize(gee_account_id)
+    start_year, end_year = int(start_year), int(end_year)
 
     # Prepare ROI and asset path
     if state and district and block:

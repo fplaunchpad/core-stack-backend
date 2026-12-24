@@ -126,7 +126,11 @@ def build_farm_boundary_map(
         #       year=year,
         # )
         phase3_summary = compute_multi_year_water_stress(
-            state=state, district=district, block=block, start_year=start_year, end_year=end_year
+            state=state,
+            district=district,
+            block=block,
+            start_year=int(start_year),
+            end_year=int(end_year),
         )
         logger.info("Phase 3 done: %s", phase3_summary)
 

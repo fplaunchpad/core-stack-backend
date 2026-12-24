@@ -40,6 +40,7 @@ def calculate_drought(
     It will generate drought layer for given location(tehsil level) or region area of intrest
     """
     ee_initialize(gee_account_id)
+    start_year, end_year = int(start_year), int(end_year)
 
     if state and district and block:
         asset_suffix = (
