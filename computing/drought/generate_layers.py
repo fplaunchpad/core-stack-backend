@@ -899,38 +899,16 @@ def drought_chunk(
         return roi
 
     def calculate_weight(image_date, start, end):
-        image_date = ee.Date(image_date)
-        start = ee.Date.fromYMD(current_year, 1, 1).advance(start.subtract(1), "day")
-        end = ee.Date.fromYMD(current_year, 1, 1).advance(end.subtract(1), "day")
+        # share of the days of an 8-day image that fall in the window
+        # image_date is the first day of the image
+        # start and end are the first and last day of the window, as days of the year
+        first = get_day_of_year(image_date)
+        # the last image of a year ends on 31st december, after 5 or 6 days
+        year_end = get_day_of_year(ee.Date.fromYMD(current_year, 12, 31))
+        last = first.add(7).min(year_end)
 
-        s = image_date.advance(-8, "day")
-        e = image_date
-
-        # Find the start and end of the overlapping region
-        s1 = s
-        e1 = e
-        s2 = start
-        e2 = end
-        s1millis = s1.millis()
-        e1millis = e1.millis()
-        s2millis = s2.millis()
-        e2millis = e2.millis()
-
-        # Find the start and end of the overlapping region
-        start_overlap_millis = s1millis.max(s2millis)
-        end_overlap_millis = e1millis.min(e2millis)
-
-        start_overlap = ee.Date(
-            ee.Algorithms.If(start_overlap_millis.eq(s1millis), s1, s2)
-        )
-        end_overlap = ee.Date(ee.Algorithms.If(end_overlap_millis.eq(e1millis), e1, e2))
-
-        # Calculate the length of the overlapping region in days
-        overlap_length = end_overlap.difference(start_overlap, "day").add(1)
-        overlap_length = overlap_length.min(8)
-
-        weight = overlap_length.divide(8)
-        return weight
+        overlap_length = last.min(end).subtract(first.max(start)).add(1)
+        return overlap_length.divide(last.subtract(first).add(1))
 
     def get_monthly_mai(start_date, roi, cropping_mask):
         # start_date is ee.Date object
@@ -943,15 +921,13 @@ def drought_chunk(
         delta = 28
 
         start = get_day_of_year(start_date)
-        end = start.add(delta)
-        take_images_till = start.add(
-            delta + 7
-        )  # take one more images because, for the last interval,
-        # the data will come from the image which is out of the interval
+        end = start.add(delta - 1)
+        # an image that starts up to 7 days before the window has days inside it
+        take_images_from = start.subtract(7)
 
         data = modis.filter(
             ee.Filter.calendarRange(current_year, current_year, "year")
-        ).filter(ee.Filter.calendarRange(start, take_images_till, "day_of_year"))
+        ).filter(ee.Filter.calendarRange(take_images_from, end, "day_of_year"))
 
         et = data.select("ET")
         pet = data.select("PET")
@@ -961,11 +937,10 @@ def drought_chunk(
         )
 
         # compute the weight of each image
-        # but, for example if start is 2nd july and end is 26th july and modis image is
-        # available at 4th, 12th, 20th and 28th then multiply the image obtained at 4thjuly
-        # by 2 / 8 as 2days of 8days have to be taken for the first image and multiply by 6 / 8
-        # the last image i.e.the image obtained by 28th july as 6days out of 8days are
-        # falling in the start and end (both inclusive).
+        # for example, if start is 2nd july and end is 29th july, the images start on
+        # 26th june, 4th, 12th, 20th and 28th july. multiply the image of 26th june by 2 / 8,
+        # as 2 of its 8 days (2nd and 3rd july) are in the window, and the image of
+        # 28th july by 2 / 8 (28th and 29th july). all days of the others are in the window.
         weights = dates.map(lambda date: calculate_weight(date, start, end))
 
         et_w = et.toList(et.size()).zip(weights)
