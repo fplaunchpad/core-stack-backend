@@ -53,6 +53,10 @@ def _read_mws(state: str, district: str, block: str):
         raise ValueError(f"MWS boundary file has no features: {mws_path}")
     if mws.crs is not None and mws.crs.to_epsg() != 4326:
         mws = mws.to_crs(4326)
+    # The dissolve fails on self-intersecting polygons.
+    invalid = ~mws.is_valid
+    if invalid.any():
+        mws.loc[invalid, "geometry"] = mws.loc[invalid, "geometry"].make_valid()
     return mws_path, mws
 
 
