@@ -962,7 +962,9 @@ def upload_shp_to_gee(
         check_task_status([task_id], 100)
 
 
-def merge_fc_into_existing_fc(asset_id, description, new_asset_id, join_on="id"):
+def merge_fc_into_existing_fc(
+    asset_id, description, new_asset_id, join_on="id", transform=None
+):
     print("Asset ID:", asset_id)
     print("New Asset ID:", new_asset_id)
     # Join on 'id'
@@ -979,6 +981,9 @@ def merge_fc_into_existing_fc(asset_id, description, new_asset_id, join_on="id")
         return f1.copyProperties(f2)
 
     merged = joined.map(merge_properties)
+    if transform:
+        # Applied to each feature with the properties of both collections
+        merged = merged.map(transform)
     task_id = export_vector_asset_to_gee(
         merged, f"{description}_merge", f"{asset_id}_merge"
     )

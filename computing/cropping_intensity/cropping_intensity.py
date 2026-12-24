@@ -25,6 +25,9 @@ from typing import Optional
 
 geo = Geoserver()
 
+# The croppable area is the area cropped in any year from this one on
+INITIAL_YEAR = 2017
+
 
 def _pan_india_lulc_asset_id(year):
     return f"{PAN_INDIA_RIVER_BASIN_LULC_V3_BASE_PATH}_{year}_{year + 1}"
@@ -121,7 +124,16 @@ def generate_cropping_intensity(
 
             # Check if data for new year is generated, if yes then merge it in existing asset
             if is_gee_asset_exists(new_asset_id):
-                merge_fc_into_existing_fc(asset_id, description, new_asset_id)
+                # The croppable area grows with the new years, so the intensity of
+                # the years in the existing asset is computed from the new area.
+                years = get_area_years(asset_id)
+                last_year = max(years + [end_year])
+                merge_fc_into_existing_fc(
+                    asset_id,
+                    description,
+                    new_asset_id,
+                    transform=lambda f: set_cropping_intensity(f, years, last_year),
+                )
 
     else:
         task_id, asset_id = generate_gee_asset(
@@ -152,6 +164,31 @@ def generate_cropping_intensity(
     return layer_at_geoserver
 
 
+def set_cropping_intensity(feature, years, last_year):
+    """Set the intensity of the years from their areas and the croppable area up to last_year."""
+    total = ee.Number(
+        feature.get(f"total_cropable_area_ever_hydroyear_{INITIAL_YEAR}_{last_year}")
+    )
+    for year in years:
+        single = ee.Number(feature.get(f"single_cropped_area_{year}"))
+        double = ee.Number(feature.get(f"doubly_cropped_area_{year}"))
+        triple = ee.Number(feature.get(f"triply_cropped_area_{year}"))
+        intensity = (
+            single.divide(total)
+            .add(double.divide(total).multiply(2))
+            .add(triple.divide(total).multiply(3))
+        )
+        feature = feature.set(f"cropping_intensity_{year}", intensity)
+    return feature
+
+
+def get_area_years(asset_id):
+    """Years with crop areas in the asset."""
+    col_names = ee.FeatureCollection(asset_id).first().propertyNames().getInfo()
+    prefix = "doubly_cropped_area_"
+    return sorted(int(col[len(prefix) :]) for col in col_names if col.startswith(prefix))
+
+
 def generate_gee_asset(
     roi,
     asset_id,
@@ -173,7 +210,7 @@ def generate_gee_asset(
     lulc_scale = 10
     lulc_band_name = ["predicted_label"]
     lulc_js_list = []
-    initial_year = 2017
+    initial_year = INITIAL_YEAR
     s_year = initial_year  # start_year  # START_YEAR
     while s_year <= end_year:
         if zoi:
@@ -296,43 +333,10 @@ def generate_gee_asset(
 
     roi = roi.map(calculate_total_cropped_area)
 
-    def calculate_cropping_intensity(feature):
-        st_year = start_year
-        while st_year <= end_year:
-            year = st_year
-            st_year += 1
-            total_croppable_area = feature.get(
-                "total_cropable_area_ever_hydroyear_"
-                + str(initial_year)
-                + "_"
-                + str(end_year)
-            )
-            total_croppable_area = ee.Number(total_croppable_area)
-
-            single_cropped_area_ = feature.get("single_cropped_area_" + str(year))
-            single_cropped_area_ = ee.Number(single_cropped_area_)
-
-            double_cropped_area_ = feature.get("doubly_cropped_area_" + str(year))
-            double_cropped_area_ = ee.Number(double_cropped_area_)
-
-            triple_cropped_area_ = feature.get("triply_cropped_area_" + str(year))
-            triple_cropped_area_ = ee.Number(triple_cropped_area_)
-
-            sngl_frac = (single_cropped_area_.divide(total_croppable_area)).multiply(1)
-            dbl_frac = (double_cropped_area_.divide(total_croppable_area)).multiply(1)
-            trpl_frac = (triple_cropped_area_.divide(total_croppable_area)).multiply(1)
-
-            cropping_intensity_ = sngl_frac.add(dbl_frac.multiply(2)).add(
-                trpl_frac.multiply(3)
-            )
-
-            feature = feature.set(
-                "cropping_intensity_" + str(year), cropping_intensity_
-            )
-
-        return feature
-
-    roi = ee.FeatureCollection(roi.map(calculate_cropping_intensity))
+    years = range(start_year, end_year + 1)
+    roi = ee.FeatureCollection(
+        roi.map(lambda feature: set_cropping_intensity(feature, years, end_year))
+    )
 
     # Export feature collection to GEE
     task_id = export_vector_asset_to_gee(roi, description, asset_id)
