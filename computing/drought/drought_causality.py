@@ -25,6 +25,8 @@ from utilities.gee_utils import (
 )
 from utilities.constants import GEE_HELPER_PATH, GEE_PATHS
 
+DROUGHT_YEAR_WEEKS = 5  # a drought year has more moderate or severe weeks than this
+
 
 def calculation_df(year, df, gdf):
     vcibins = [-1.0, 40.0, 60.0, 100.0]
@@ -562,6 +564,17 @@ def drought_causality(
         data["mild_drought_causality_" + str(year)] = data.apply(
             lambda row: count2(row, year), axis=1
         )
+        # frequency_of_moderate_drought counts the weeks that are moderate or worse
+        not_drought_year = ~(
+            data["frequency_of_moderate_drought_" + str(year)] > DROUGHT_YEAR_WEEKS
+        )
+        data.loc[
+            not_drought_year,
+            [
+                "severe_moderate_drought_causality_" + str(year),
+                "mild_drought_causality_" + str(year),
+            ],
+        ] = ""
 
         data = data[data["frequency_of_no_drought_" + str(year)].notna()]
 
