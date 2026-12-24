@@ -18,7 +18,7 @@ from shapely.geometry import shape
 from shapely.validation import explain_validity
 
 from computing.base_layer_setup import with_base_layers
-from computing.models import Dataset, Layer
+from computing.models import Dataset, LATEST_VERSION_FIRST, Layer
 from geoadmin.models import (
     DistrictSOI,
     State_Disritct_Block_Properties,
@@ -742,7 +742,7 @@ def get_layer_object(state, district, block, layer_name, dataset_name):
             layer_name=layer_name,
             dataset__name=dataset_name,
         )
-        .order_by("-layer_version")
+        .order_by(*LATEST_VERSION_FIRST)
         .first()
     )
     return layer_obj
@@ -983,7 +983,7 @@ def _save_layer_info_to_db(
             district=district_obj,
             block=block_obj,
         )
-        .order_by("-layer_version")
+        .order_by(*LATEST_VERSION_FIRST)
         .first()
     )
 

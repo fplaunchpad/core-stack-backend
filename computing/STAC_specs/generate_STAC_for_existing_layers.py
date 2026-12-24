@@ -20,7 +20,7 @@ import requests
 import ee
 from geoadmin.models import TehsilSOI
 from computing.STAC_specs import generate_STAC_layerwise
-from computing.models import Layer
+from computing.models import LATEST_VERSION_FIRST, Layer
 from utilities.gee_utils import valid_gee_text
 
 
@@ -201,7 +201,7 @@ def generate_stac_spec():
                             ]["dataset_name"],
                             layer_name=formatted_layer_name,
                         )
-                        .order_by("-layer_version")
+                        .order_by(*LATEST_VERSION_FIRST)
                         .first()
                     )
 
@@ -323,7 +323,7 @@ def generate_stac_spec():
                             ],
                             layer_name=formatted_layer_name,
                         )
-                        .order_by("-layer_version")
+                        .order_by(*LATEST_VERSION_FIRST)
                         .first()
                     )
 
@@ -378,7 +378,7 @@ def generate_stac_spec():
                         ],
                         layer_name=formatted_layer_name,
                     )
-                    .order_by("-layer_version")
+                    .order_by(*LATEST_VERSION_FIRST)
                     .first()
                 )
                 # print(layer_obj)

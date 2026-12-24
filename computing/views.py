@@ -106,7 +106,7 @@ def layer_status(self, state, district, block):
                     status_code = 200 if total_features > 0 else 400
                     layer = (
                         Layer.objects.filter(layer_name=layer_name)
-                        .order_by("-layer_version")
+                        .order_by(*LATEST_VERSION_FIRST)
                         .first()
                     )
                     if layer and layer.misc:
