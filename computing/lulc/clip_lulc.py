@@ -45,6 +45,7 @@ def clip_lulc(
     it will generate raster lulc for all three level for given year at tehsil level.
     """
     ee_initialize(gee_account_id)
+    start_year, end_year = int(start_year), int(end_year)
     print("Inside lulc_river_basin")
     start_date, end_date = str(start_year) + "-07-01", str(end_year + 1) + "-06-30"
 

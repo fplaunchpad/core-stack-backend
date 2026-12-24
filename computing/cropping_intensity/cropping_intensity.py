@@ -49,6 +49,7 @@ def generate_cropping_intensity(
     It will generate croppingintensity layer for given location(tehsil level) or region of intrest.
     """
     ee_initialize(gee_account_id)
+    start_year, end_year = int(start_year), int(end_year)
     if state and district and block:
         asset_suffix = (
             valid_gee_text(district.lower()) + "_" + valid_gee_text(block.lower())

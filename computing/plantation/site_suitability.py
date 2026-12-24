@@ -55,6 +55,7 @@ def site_suitability(
     """
     # Initialize Earth Engine connection for the project
     ee_initialize(gee_account_id)
+    start_year, end_year = int(start_year), int(end_year)
 
     if project_id:
         try:

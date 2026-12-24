@@ -69,6 +69,7 @@ def ndvi_timeseries(
             + "_uid"
         )
 
+    start_year, end_year = int(start_year), int(end_year)
     start_date = f"{start_year}-07-01"
     end_date = f"{end_year+1}-06-30"
 
