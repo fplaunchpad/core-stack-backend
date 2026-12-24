@@ -54,7 +54,7 @@ def tree_health_ch_raster(
             + "_uid"
         )
 
-    layer_at_geoserver = False
+    years_at_geoserver = 0
 
     # Loop for each year
     for year in range(start_year, end_year + 1):
@@ -132,7 +132,7 @@ def tree_health_ch_raster(
             )
 
             if res and layer_id:
-                layer_at_geoserver = True
+                years_at_geoserver += 1
 
                 # layer_STAC_generated = False
                 # layer_STAC_generated = generate_STAC_layerwise.generate_raster_stac(
@@ -146,7 +146,7 @@ def tree_health_ch_raster(
                 # Update sync flag in DB
                 update_layer_sync_status(
                     layer_id=layer_id,
-                    sync_to_geoserver=layer_at_geoserver,
+                    sync_to_geoserver=True,
                 )
 
-    return layer_at_geoserver
+    return years_at_geoserver == end_year - start_year + 1
