@@ -2079,7 +2079,8 @@ Returns one server-side aggregated row per tehsil across an entire ``state``
 
 Watershed values are aggregated per tehsil using MWS area weights from each
 tehsil's ``mws`` sheet (``area_weighted_mean`` for intensive metrics such as
-``mm``, ``%``, ``weeks``, ``ratio``; ``sum`` for areas and counts; ``min``/``max``
+``mm``, ``%``, ``weeks``, ``ratio``; ``population_weighted_mean`` for literacy and
+SC/ST shares; ``sum`` for areas and counts; ``min``/``max``
 for extremes; ``area_weighted_mode`` for categorical values). The exact rule
 applied to each field is returned in ``data.aggregation_methods``.
 

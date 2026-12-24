@@ -84,6 +84,7 @@ from .basin_index import (
 from .aggregation import (
     build_state_summary,
     extract_mws_area_map,
+    extract_village_populations,
     summarize_tehsil_payload,
 )
 from .inventory import (
@@ -1444,6 +1445,12 @@ def generate_tehsil_data_v2(request):
                 payload, limit=page_limit, offset=page_offset
             )
 
+        # ``fields`` can leave out the population that the summary weights by.
+        sheet_populations = {
+            sheet: extract_village_populations(rows)
+            for sheet, rows in (payload.get("tehsil_data") or {}).items()
+        }
+
         if requested_fields:
             try:
                 payload = filter_tehsil_fields(payload, requested_fields)
@@ -1454,7 +1461,11 @@ def generate_tehsil_data_v2(request):
             payload = filter_tehsil_years(payload, year_filter)
 
         if summary_raw == "tehsil":
-            payload = summarize_tehsil_payload(payload, uid_to_area=uid_to_area)
+            payload = summarize_tehsil_payload(
+                payload,
+                uid_to_area=uid_to_area,
+                sheet_populations=sheet_populations,
+            )
         elif compact:
             payload = compact_tehsil_payload(payload)
 
