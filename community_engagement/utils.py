@@ -66,7 +66,7 @@ def get_communities(state_name, district_name, block_name):
         # communities = Community.objects.all()
         return "no_communities"
 
-    data = [get_community_summary_data(c.id) for c in communities]
+    data = [get_community_summary_data(c.id) for c in communities.distinct()]
     return data
 
 
