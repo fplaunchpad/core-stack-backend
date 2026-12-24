@@ -30,6 +30,20 @@ def extract_lat_lon_from_gps(gps):
     return None, None
 
 
+def set_aside_stale_rows(model, id_field, id_value, uuid_val):
+    """Soft-delete the row of this submission if an ODK edit changed its id."""
+    stale_rows = (
+        model.objects.filter(uuid=uuid_val)
+        .exclude(**{id_field: id_value})
+        .filter(is_moderated=False, is_deleted=False)
+    )
+    for stale in stale_rows:
+        stale.is_deleted = True
+        stale.deleted_at = timezone.now()
+        stale.uuid = f"{stale.uuid}-deleted-{getattr(stale, id_field)}"
+        stale.save(update_fields=["is_deleted", "deleted_at", "uuid"])
+
+
 def sync_edited_updated_settlement(sub):
     settlement_id = sub.get("Settlements_id")
     if (
@@ -91,6 +105,7 @@ def sync_edited_updated_settlement(sub):
         "data_settlement": sub,
     }
 
+    set_aside_stale_rows(ODK_settlement, "settlement_id", settlement_id, mapped["uuid"])
     ODK_settlement.objects.update_or_create(
         settlement_id=settlement_id, defaults=mapped
     )
@@ -106,15 +121,7 @@ def sync_edited_updated_well(well_submission):
     ):
         return
 
-    # Soft-delete stale row if ODK edit changed the well_id for this submission
-    stale_wells = ODK_well.objects.filter(uuid=uuid_val).exclude(
-        well_id=well_id
-    ).filter(is_moderated=False, is_deleted=False)
-    for stale in stale_wells:
-        stale.is_deleted = True
-        stale.deleted_at = timezone.now()
-        stale.uuid = f"{stale.uuid}-deleted-{stale.well_id}"
-        stale.save(update_fields=["is_deleted", "deleted_at", "uuid"])
+    set_aside_stale_rows(ODK_well, "well_id", well_id, uuid_val)
 
     Well_usage = well_submission.get("Well_usage", {})
     gps = well_submission.get("GPS_point", {})
@@ -208,6 +215,7 @@ def sync_edited_updated_waterbody(waterbody_submission):
         "data_waterbody": waterbody_submission,
     }
 
+    set_aside_stale_rows(ODK_waterbody, "waterbody_id", waterbody_id, mapped["uuid"])
     ODK_waterbody.objects.update_or_create(waterbody_id=waterbody_id, defaults=mapped)
 
 
@@ -246,6 +254,9 @@ def sync_edited_updated_gw(gw_submission):
         "data_groundwater": gw_submission,
     }
 
+    set_aside_stale_rows(
+        ODK_groundwater, "recharge_structure_id", recharge_structure_id, mapped["uuid"]
+    )
     obj, created = ODK_groundwater.objects.update_or_create(
         recharge_structure_id=recharge_structure_id, defaults=mapped
     )
@@ -288,6 +299,9 @@ def sync_edited_updated_agri(agri_submission):
         "data_agri": agri_submission,
     }
 
+    set_aside_stale_rows(
+        ODK_agri, "irrigation_work_id", irrigation_work_id, mapped["uuid"]
+    )
     obj, created = ODK_agri.objects.update_or_create(
         irrigation_work_id=irrigation_work_id, defaults=mapped
     )
@@ -360,14 +374,7 @@ def sync_edited_updated_cropping_pattern(cp_submission):
 
     # Soft-delete stale row if PK changed (e.g., uuid was used as PK fallback earlier,
     # now the actual crop_Grid_id is available)
-    stale_crops = ODK_crop.objects.filter(uuid=uuid_val).exclude(
-        crop_grid_id=crop_grid_id
-    ).filter(is_moderated=False, is_deleted=False)
-    for stale in stale_crops:
-        stale.is_deleted = True
-        stale.deleted_at = timezone.now()
-        stale.uuid = f"{stale.uuid}-deleted-{stale.crop_grid_id}"
-        stale.save(update_fields=["is_deleted", "deleted_at", "uuid"])
+    set_aside_stale_rows(ODK_crop, "crop_grid_id", crop_grid_id, uuid_val)
 
     system = cp_submission.get("__system", {})
     gps = cp_submission.get("GPS_point") or {}

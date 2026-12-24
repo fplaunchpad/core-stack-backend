@@ -2,6 +2,7 @@ import logging
 from datetime import timezone as dt_tz
 
 import requests
+from django.db import DataError, IntegrityError, transaction
 
 from moderation.models import SyncMetadata
 from nrm_app.settings import ODK_PASSWORD, ODK_USERNAME
@@ -149,100 +150,70 @@ def sync_odk_data(get_edited_updated_all_submissions):
     )
 
 
-def resync_settlement(settlement_submissions):
+def _sync_each(submissions, sync_submission, label):
+    """
+    Store the submissions one by one. A submission that the database refuses,
+    such as one without a GPS point, is logged and the others are stored.
+    """
     count = 0
-    for sub in settlement_submissions:
-        sync_edited_updated_settlement(sub)
-        count += 1
-    print(f"{count} settlement submissions synced.")
+    for submission in submissions:
+        try:
+            with transaction.atomic():
+                sync_submission(submission)
+            count += 1
+        except (DataError, IntegrityError) as e:
+            _sync_logger.error(
+                f"{label} submission {submission.get('__id')} was not synced: {e}"
+            )
+    print(f"{count} {label} submissions synced")
+
+
+def resync_settlement(settlement_submissions):
+    _sync_each(settlement_submissions, sync_edited_updated_settlement, "settlement")
 
 
 def resync_well(well_submissions):
-    count = 0
-    for well_submission in well_submissions:
-        sync_edited_updated_well(well_submission)
-        count += 1
-    print(f"{count} well submissions synced")
+    _sync_each(well_submissions, sync_edited_updated_well, "well")
 
 
 def resync_waterbody(waterbody_submissions):
-    count = 0
-    for waterbody_submission in waterbody_submissions:
-        sync_edited_updated_waterbody(waterbody_submission)
-        count += 1
-    print(f"{count} waterbody submissions synced")
+    _sync_each(waterbody_submissions, sync_edited_updated_waterbody, "waterbody")
 
 
 def resync_gw(groundwater_submissions):
-    count = 0
-    for groundwater_submission in groundwater_submissions:
-        sync_edited_updated_gw(groundwater_submission)
-        count += 1
-    print(f"{count} gw submissions synced")
+    _sync_each(groundwater_submissions, sync_edited_updated_gw, "gw")
 
 
 def resync_agri(agri_submissions):
-    count = 0
-    for agri_submission in agri_submissions:
-        sync_edited_updated_agri(agri_submission)
-        count += 1
-    print(f"{count} agri submissions synced")
+    _sync_each(agri_submissions, sync_edited_updated_agri, "agri")
 
 
 def resync_livelihood(livelihood_submissions):
-    count = 0
-    for livelihood_submission in livelihood_submissions:
-        sync_edited_updated_livelihood(livelihood_submission)
-        count += 1
-    print(f"{count} livelihood submissions synced")
+    _sync_each(livelihood_submissions, sync_edited_updated_livelihood, "livelihood")
 
 
 def resync_cropping(cropping_submissions):
-    count = 0
-    for cropping_submission in cropping_submissions:
-        sync_edited_updated_cropping_pattern(cropping_submission)
-        count += 1
-    print(f"{count} cropping submissions synced")
+    _sync_each(cropping_submissions, sync_edited_updated_cropping_pattern, "cropping")
 
 
 def resync_agri_maintenance(agri_maintenance_submissions):
-    count = 0
-    for agri_maintenance_submission in agri_maintenance_submissions:
-        sync_edited_updated_agri_maintenance(agri_maintenance_submission)
-        count += 1
-    print(f"{count} agri maintenance submissions synced")
+    _sync_each(agri_maintenance_submissions, sync_edited_updated_agri_maintenance, "agri maintenance")
 
 
 def resync_gw_maintenance(gw_maintenance_submissions):
-    count = 0
-    for gw_maintenance_submission in gw_maintenance_submissions:
-        sync_edited_updated_gw_maintenance(gw_maintenance_submission)
-        count += 1
-    print(f"{count} gw maintenance submissions synced")
+    _sync_each(gw_maintenance_submissions, sync_edited_updated_gw_maintenance, "gw maintenance")
 
 
 def resync_swb_maintenance(swb_maintenance_submissions):
-    count = 0
-    for swb_maintenance_submission in swb_maintenance_submissions:
-        sync_edited_updated_swb_maintenance(swb_maintenance_submission)
-        count += 1
-    print(f"{count} swb maintenance submissions synced")
+    _sync_each(swb_maintenance_submissions, sync_edited_updated_swb_maintenance, "swb maintenance")
 
 
 def resync_swb_rs_maintenance(swb_rs_maintenance_submissions):
-    count = 0
-    for swb_rs_maintenance_submission in swb_rs_maintenance_submissions:
-        sync_edited_updated_swb_rs_maintenance(swb_rs_maintenance_submission)
-        count += 1
-    print(f"{count} swb rs maintenance submissions synced")
+    _sync_each(swb_rs_maintenance_submissions, sync_edited_updated_swb_rs_maintenance, "swb rs maintenance")
 
 
 def resync_agrohorticulture(agrohorticulture_submissions):
-    count = 0
-    for agrohorticulture_submission in agrohorticulture_submissions:
-        sync_edited_updated_agrohorticulture(agrohorticulture_submission)
-        count += 1
-    print(f"{count} agrohorticulture submissions synced")
+    _sync_each(agrohorticulture_submissions, sync_edited_updated_agrohorticulture, "agrohorticulture")
 
 
 _FORM_SYNC_CONFIG = {
