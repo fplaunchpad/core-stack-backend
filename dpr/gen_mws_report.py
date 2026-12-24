@@ -3658,25 +3658,27 @@ def get_terrain_and_lulc_data(state, district, block, uid):
         }
 
 
-def get_latest_col_val(df, prefix, uid):
-    cols = [c for c in df.columns if c.startswith(prefix)]
-    if not cols:
-        return 0.0
-    cols.sort(reverse=True)
+def get_latest_year_vals(df, prefixes, uid):
+    """Return one value per column prefix for the MWS, all from the same year:
+    the latest one in which any of these columns has data."""
+    years = sorted(
+        {c[len(p) :] for p in prefixes for c in df.columns if c.startswith(p)},
+        reverse=True,
+    )
     row = df.loc[df["UID"] == uid]
-    if row.empty:
-        return 0.0
-    # Skip unpopulated trailing year columns (all-zero/NaN across the entire sheet,
-    # e.g. empty 2025-2026 seasonal hydrology columns) while preserving genuine 0.0
-    # values for an individual MWS in a populated year.
-    selected_col = cols[0]
-    for c in cols:
-        series = pd.to_numeric(df[c], errors="coerce")
-        if series.notna().any() and (series.fillna(0) != 0).any():
-            selected_col = c
-            break
-    v = row[selected_col].values[0]
-    return float(v) if not pd.isna(v) else 0.0
+    if not years or row.empty:
+        return [0.0] * len(prefixes)
+
+    # Trailing years can be unpopulated: all-zero/NaN across the entire sheet,
+    # e.g. empty 2025-2026 seasonal hydrology columns.
+    def is_populated(year):
+        cols = [p + year for p in prefixes if p + year in df.columns]
+        values = df[cols].apply(pd.to_numeric, errors="coerce")
+        return (values.fillna(0) != 0).any(axis=None)
+
+    year = next((y for y in years if is_populated(y)), years[0])
+    vals = [row[p + year].values[0] if p + year in df.columns else 0 for p in prefixes]
+    return [float(v) if not pd.isna(v) else 0.0 for v in vals]
 
 
 def get_cropping_water_hydro_data(state, district, block, uid):
@@ -3686,13 +3688,15 @@ def get_cropping_water_hydro_data(state, district, block, uid):
         # Cropping Area
         try:
             df_crop = read_excel_sheet(base_path, "croppingIntensity_annual")
-            single_kharif = get_latest_col_val(
-                df_crop, "single_kharif_cropped_area_in_ha_", uid
-            )
-            doubly = get_latest_col_val(df_crop, "doubly_cropped_area_in_ha_", uid)
-            triply = get_latest_col_val(df_crop, "triply_cropped_area_in_ha_", uid)
-            single_non = get_latest_col_val(
-                df_crop, "single_non_kharif_cropped_area_in_ha_", uid
+            single_kharif, single_non, doubly, triply = get_latest_year_vals(
+                df_crop,
+                [
+                    "single_kharif_cropped_area_in_ha_",
+                    "single_non_kharif_cropped_area_in_ha_",
+                    "doubly_cropped_area_in_ha_",
+                    "triply_cropped_area_in_ha_",
+                ],
+                uid,
             )
 
             crop_kharif_area = round(single_kharif + doubly + triply, 2)
@@ -3705,11 +3709,14 @@ def get_cropping_water_hydro_data(state, district, block, uid):
         # Surface Water
         try:
             df_swb = read_excel_sheet(base_path, "surfaceWaterBodies_annual")
-            water_kharif = round(
-                get_latest_col_val(df_swb, "kharif_area_in_ha_", uid), 2
+            water_kharif, water_rabi, water_zaid = (
+                round(v, 2)
+                for v in get_latest_year_vals(
+                    df_swb,
+                    ["kharif_area_in_ha_", "rabi_area_in_ha_", "zaid_area_in_ha_"],
+                    uid,
+                )
             )
-            water_rabi = round(get_latest_col_val(df_swb, "rabi_area_in_ha_", uid), 2)
-            water_zaid = round(get_latest_col_val(df_swb, "zaid_area_in_ha_", uid), 2)
 
             water_kharif = water_kharif if water_kharif != 0.0 else "-"
             water_rabi = water_rabi if water_rabi != 0.0 else "-"
@@ -3723,25 +3730,17 @@ def get_cropping_water_hydro_data(state, district, block, uid):
         # Hydrology Seasonal
         try:
             df_hydro = read_excel_sheet(base_path, "hydrological_seasonal")
-            rf_kharif = round(
-                get_latest_col_val(df_hydro, "precipitation_kharif_in_mm_", uid), 2
-            )
-            rf_rabi = round(
-                get_latest_col_val(df_hydro, "precipitation_rabi_in_mm_", uid), 2
-            )
-            rf_zaid = round(
-                get_latest_col_val(df_hydro, "precipitation_zaid_in_mm_", uid), 2
-            )
 
-            et_kharif = round(get_latest_col_val(df_hydro, "et_kharif_in_mm_", uid), 2)
-            et_rabi = round(get_latest_col_val(df_hydro, "et_rabi_in_mm_", uid), 2)
-            et_zaid = round(get_latest_col_val(df_hydro, "et_zaid_in_mm_", uid), 2)
+            def season_vals(season):
+                prefixes = [
+                    f"{variable}_{season}_in_mm_"
+                    for variable in ("precipitation", "et", "runoff")
+                ]
+                return (round(v, 2) for v in get_latest_year_vals(df_hydro, prefixes, uid))
 
-            ro_kharif = round(
-                get_latest_col_val(df_hydro, "runoff_kharif_in_mm_", uid), 2
-            )
-            ro_rabi = round(get_latest_col_val(df_hydro, "runoff_rabi_in_mm_", uid), 2)
-            ro_zaid = round(get_latest_col_val(df_hydro, "runoff_zaid_in_mm_", uid), 2)
+            rf_kharif, et_kharif, ro_kharif = season_vals("kharif")
+            rf_rabi, et_rabi, ro_rabi = season_vals("rabi")
+            rf_zaid, et_zaid, ro_zaid = season_vals("zaid")
         except Exception as e:
             logger.info(f"Failed to read hydrological_seasonal sheet for {uid}: {e}")
             rf_kharif, rf_rabi, rf_zaid = "-", "-", "-"
