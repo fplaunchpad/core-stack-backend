@@ -197,20 +197,21 @@ def _standardise_parquets(state, district, block):
     "sub_annual" once the job finishes. The job is asynchronous, so poll
     /api/v1/status until it finishes. Raises RuntimeError on a non-200 response,
     a failed job, a timeout, or if the expected output folders are missing.
+    The job writes to farms/converted, and its outputs are moved into farms/ once
+    they are complete, so a failure leaves the files in farms/ as they are.
 
     Returns the farms directory.
     """
     farms_dir = os.path.abspath(os.path.join(_output_dir(state, district, block), "farms"))
-    # Drop outputs of an older run so stale partitions can't get uploaded.
-    # static.parquet is the input as well as the output, so it is left alone.
-    for stale in ("annual", "sub_annual", CS_GEODATA_SUB_ANNUAL_DIR):
-        shutil.rmtree(os.path.join(farms_dir, stale), ignore_errors=True)
+    converted_dir = os.path.join(farms_dir, "converted")
+    # Outputs of a job that did not finish.
+    shutil.rmtree(converted_dir, ignore_errors=True)
 
     body = {
         "static_input": os.path.join(farms_dir, "static.parquet"),
         "annual_input": os.path.join(farms_dir, "annual.parquet"),
         "sub_annual_input": os.path.join(farms_dir, "sub_annual.parquet"),
-        "output_path": farms_dir,
+        "output_path": converted_dir,
         "key": "farm_id",
         "converted_files": STANDARDISE_CONVERTED_FILES,
     }
@@ -235,12 +236,18 @@ def _standardise_parquets(state, district, block):
             )
         time.sleep(STANDARDISE_POLL_SEC)
 
-    service_dir = os.path.join(farms_dir, CS_GEODATA_SUB_ANNUAL_DIR)
+    service_dir = os.path.join(converted_dir, CS_GEODATA_SUB_ANNUAL_DIR)
     if os.path.isdir(service_dir):
-        os.rename(service_dir, os.path.join(farms_dir, "sub_annual"))
-    missing = [d for d in STANDARDISED_DIRS if not os.path.isdir(os.path.join(farms_dir, d))]
+        os.rename(service_dir, os.path.join(converted_dir, "sub_annual"))
+    missing = [d for d in STANDARDISED_DIRS if not os.path.isdir(os.path.join(converted_dir, d))]
     if missing:
-        raise RuntimeError(f"standardise task {task_id} finished but {missing} not found in {farms_dir}")
+        raise RuntimeError(f"standardise task {task_id} finished but {missing} not found in {converted_dir}")
+    for name in os.listdir(converted_dir):
+        target = os.path.join(farms_dir, name)
+        if os.path.isdir(target):
+            shutil.rmtree(target)
+        os.replace(os.path.join(converted_dir, name), target)
+    os.rmdir(converted_dir)
     logger.info("Standardise task %s finished -> %s", task_id, farms_dir)
     return farms_dir
 

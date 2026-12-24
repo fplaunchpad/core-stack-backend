@@ -197,12 +197,19 @@ def build_farm_boundary_map(
 def update_existing_parquet(self, state: str, district: str, block: str, update_type: str, end_year: int, update=None, start_year=None):
     try:
         if update_type == "LULC":
-            return compute_year_LULC_values(state=state, district=district, block=block, year=end_year)
-        if update_type == "ET":
+            summary = compute_year_LULC_values(state=state, district=district, block=block, year=end_year)
+        elif update_type == "ET":
             from .et_intersection import compute_year_ET_values   # heavy imports, load only when needed
 
-            return compute_year_ET_values(state=state, district=district, block=block, year=end_year)
-        raise ValueError(f"Unsupported update_type '{update_type}', expected 'LULC' or 'ET'")
+            summary = compute_year_ET_values(state=state, district=district, block=block, year=end_year)
+        else:
+            raise ValueError(f"Unsupported update_type '{update_type}', expected 'LULC' or 'ET'")
+
+        # The yearly folders and the tiles are built from the updated parquets.
+        from .pmtiles import convert_boundaries_to_pmtiles
+
+        convert_boundaries_to_pmtiles(state=state, district=district, block=block)
+        return summary
 
     except Exception as exc:
         logger.exception("Update of %s data failed for %s/%s/%s: %s", update_type, state, district, block, exc)
