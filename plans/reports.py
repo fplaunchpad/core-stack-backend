@@ -381,7 +381,11 @@ def generate_resource_demand_status_csv(report_date=None):
     this never drifts from the real status-tracking API), scoped to records
     submitted during the report month via each model's submission_time.
     """
-    from dpr.services import DEMAND_TYPE_MAP, RESOURCE_TYPE_MAP
+    from dpr.services import (
+        DEMAND_TYPE_MAP,
+        RESOURCE_TYPE_MAP,
+        count_by_plan_and_status,
+    )
 
     first_of_month, end_of_month = _get_month_boundaries(report_date)
     month_window = (first_of_month, end_of_month)
@@ -394,14 +398,16 @@ def generate_resource_demand_status_csv(report_date=None):
 
     def status_rows(type_map):
         rows = []
-        for type_name, (model, pk_field, demand_field) in type_map.items():
+        for type_name, (model, _pk, _field) in type_map.items():
             timestamped = has_submission_time(model)
             qs = model.objects.exclude(is_deleted=True).filter(plan_id__in=plan_id_strs)
             if timestamped:
                 qs = qs.filter(submission_time__range=month_window)
             else:
                 qs = qs.none()
-            counts = dict(qs.values_list(demand_field).annotate(count=Count(pk_field)))
+            counts = {}
+            for (_, status), n in count_by_plan_and_status(type_name, qs).items():
+                counts[status] = counts.get(status, 0) + n
             rows.append(
                 {
                     "type": type_name,
