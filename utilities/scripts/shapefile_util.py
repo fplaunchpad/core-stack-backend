@@ -1685,6 +1685,13 @@ def apply_best_attribute_filter(
         A Python fallback matcher only when needed.
     """
     layer.SetAttributeFilter(None)
+    if where and conditions:
+        where_matcher = apply_best_attribute_filter(layer, where, None)
+        match_matcher = make_python_matcher(conditions)
+        if where_matcher is None:
+            return match_matcher
+        return lambda feature: where_matcher(feature) and match_matcher(feature)
+
     if where:
         normalized_where = normalize_where_expression(layer, where)
         fallback_conditions = parse_simple_where_conditions(layer, normalized_where)
@@ -1739,6 +1746,9 @@ def apply_spatial_filter(
 
     The returned geometry may also be reused as a clip geometry by callers.
     """
+    if (center is None) != (radius_value is None):
+        raise ValueError("A center and a radius must be given together")
+
     layer.SetSpatialFilter(None)
     source_srs = layer_srs(layer)
 
@@ -1964,9 +1974,9 @@ def set_feature_field_value(feature: Any, field_name: str, value: Any, spec: Fie
             feature.SetField(field_name, coerced)
         elif type_name == "bool":
             lowered = text_value.lower()
-            if lowered in {"1", "true", "t", "yes", "y"}:
+            if lowered in {"1", "1.0", "true", "t", "yes", "y"}:
                 feature.SetField(field_name, 1)
-            elif lowered in {"0", "false", "f", "no", "n"}:
+            elif lowered in {"0", "0.0", "false", "f", "no", "n"}:
                 feature.SetField(field_name, 0)
             else:
                 set_null()
@@ -2102,8 +2112,12 @@ def copy_filtered_layer(
         if clip_geometry and clip_geom is not None and output_geometry is not None:
             if not output_geometry.Intersects(clip_geom):
                 continue
+            source_dimension = output_geometry.GetDimension()
             output_geometry = output_geometry.Intersection(clip_geom)
             if output_geometry is None or output_geometry.IsEmpty():
+                continue
+            # A polygon that only touches the clip area leaves a line or a point.
+            if output_geometry.GetDimension() < source_dimension:
                 continue
 
         if centroid_geometry and output_geometry is not None:
@@ -2253,6 +2267,9 @@ def clip_dataset(
     encoding: str = DEFAULT_ENCODING,
 ) -> OperationResult:
     """Clip features to bbox, center+radius, or mask geometry."""
+    if not (bbox or center or radius or mask_path):
+        raise ValueError("Clip needs a bbox, a center and radius, or a mask")
+
     bbox_tuple = parse_bbox(bbox)
     center_tuple = parse_point(center)
     radius_value, radius_unit = parse_radius(radius)
