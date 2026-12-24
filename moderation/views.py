@@ -3,10 +3,9 @@ from django.core.paginator import Paginator, EmptyPage, PageNotAnInteger
 from django.forms.models import model_to_dict
 import requests
 from django.http import JsonResponse
+from django.utils import timezone
 import requests
 from moderation.utils.update_csdb import *
-from moderation.utils.get_submissions import ODKSubmissionsChecker
-from moderation.utils.form_mapping import feedback_form
 from moderation.models import SyncMetadata
 import ee
 import math
@@ -233,60 +232,14 @@ class SubmissionsOfPlan:
 
 
 def sync_odk_to_csdb():
-    (
-        settlement_submissions,
-        well_submissions,
-        waterbody_submissions,
-        groundwater_submissions,
-        agri_submissions,
-        livelihood_submissions,
-        cropping_submissions,
-        agri_maintenance_submissions,
-        gw_maintenance_submissions,
-        swb_maintenance_submissions,
-        swb_rs_maintenance_submissions,
-        agrohorticulture_submissions,
-    ) = sync_odk_data(get_edited_updated_all_submissions)
-    checker = ODKSubmissionsChecker()
-    res = checker.process("updated")
-    for form_name, status in res.items():
-        if form_name in feedback_form:
-            print("passed feedback form")
-            continue
-        if status.get("is_updated"):
-            if form_name == "Settlement Form":
-                resync_settlement(settlement_submissions)
-            elif form_name == "Well Form":
-                resync_well(well_submissions)
-            elif form_name == "water body form":
-                resync_waterbody(waterbody_submissions)
-            elif form_name == "new recharge structure form":
-                resync_gw(groundwater_submissions)
-            elif form_name == "new irrigation form":
-                resync_agri(agri_submissions)
-            elif form_name == "livelihood form":
-                resync_livelihood(livelihood_submissions)
-            elif form_name == "cropping pattern form":
-                resync_cropping(cropping_submissions)
-            elif form_name == "propose maintenance on existing irrigation form":
-                resync_agri_maintenance(agri_maintenance_submissions)
-            elif form_name == "propose maintenance on water structure form":
-                resync_swb_maintenance(swb_maintenance_submissions)
-            elif form_name == "propose maintenance on existing water recharge form":
-                resync_gw_maintenance(gw_maintenance_submissions)
-            elif (
-                form_name
-                == "propose maintenance of remotely sensed water structure form"
-            ):
-                resync_swb_rs_maintenance(swb_rs_maintenance_submissions)
-            elif form_name == "Agrohorticulture":
-                resync_agrohorticulture(agrohorticulture_submissions)
-            else:
-                print("passed wrong form name")
+    # The next sync starts from here, so it also fetches submissions that
+    # arrive while this one is running.
+    started_at = timezone.now()
+    resync_db_odk()
 
     metadata = SyncMetadata.get_odk_sync_metadata()
-    metadata.update_last_synced()
-    return JsonResponse({"status": "Sync complete", "result": res})
+    metadata.update_last_synced(started_at)
+    return JsonResponse({"status": "Sync complete"})
 
 
 # DEMAND VALIDATOR LOGICS
