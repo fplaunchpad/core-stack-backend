@@ -1123,6 +1123,8 @@ def update_layer_sync_status(
         # auto-trigger handler in `computing.signals` can pick up the flip
         # unless `skip_stac=True` (e.g. during bulk GeoServer sync).
         if update_fields:
+            # auto_now fields are written only when they are listed here.
+            update_fields.append("updated_at")
             if skip_stac:
                 layer_obj._skip_stac_trigger = True
             layer_obj.save(update_fields=update_fields)
