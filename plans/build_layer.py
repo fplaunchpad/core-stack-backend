@@ -147,7 +147,11 @@ def build_layer(
     block: str,
     csv_path: str,
     file_extension: str = _DEFAULT_FORMAT,
-) -> bool:
+) -> int:
+    """
+    Publish the records of the CSV as a layer. Returns the number of records on
+    the layer, or 0 if it could not be published.
+    """
     try:
         driver = _DRIVER_BY_EXTENSION.get(file_extension)
         if driver is None:
@@ -214,11 +218,11 @@ def build_layer(
             )
             logger.info(f"build_layer: geoserver push result — {push_result}")
 
-        return True
+        return len(gdf)
     except Exception as e:
         logger.error(f"build_layer: exception — {str(e)}")
         logger.error(traceback.format_exc())
-        return False
+        return 0
 
 
 def _write_layer_payload(
