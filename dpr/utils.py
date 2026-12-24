@@ -626,14 +626,15 @@ def _extract_s3_key(s3_url):
     return parsed.path.lstrip("/")
 
 
-def check_dpr_exists_on_s3(s3_url):
+def get_dpr_time_on_s3(s3_url):
+    """Returns the time the DPR was uploaded, or None if it is not on S3."""
     if not s3_url:
-        return False
+        return None
 
     try:
         s3_key = _extract_s3_key(s3_url)
     except (IndexError, AttributeError):
-        return False
+        return None
 
     s3_client = boto3.client(
         "s3",
@@ -643,11 +644,10 @@ def check_dpr_exists_on_s3(s3_url):
     )
 
     try:
-        s3_client.head_object(Bucket=DPR_S3_BUCKET, Key=s3_key)
-        return True
+        return s3_client.head_object(Bucket=DPR_S3_BUCKET, Key=s3_key)["LastModified"]
     except ClientError:
         logger.warning(f"DPR not found on S3: {s3_url}")
-        return False
+        return None
 
 
 def download_dpr_from_s3(s3_url):
