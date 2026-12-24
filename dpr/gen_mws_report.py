@@ -1948,8 +1948,8 @@ def get_mining_data(state, district, block, uid):
             & (filtered_df["division"].astype(str).str.strip().str.lower() != "unknown")
         ]
 
-        # Remove duplicate entries based on "division" column
-        filtered_df = filtered_df.drop_duplicates(subset=["division"])
+        # A company can have several mines, so only identical rows are duplicates
+        filtered_df = filtered_df.drop_duplicates()
 
         # Extract the data
         names = filtered_df["division"].astype(str).str.strip().tolist()
