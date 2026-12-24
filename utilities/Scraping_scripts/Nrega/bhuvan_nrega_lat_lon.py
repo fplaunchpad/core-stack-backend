@@ -351,7 +351,9 @@ def merge_csvs_by_district(state_name: str, state_code: str) -> None:
         print(f"\nProcessing district: {district}")
         #district = 'FEROZEPUR'
         # Find relevant Bhuvan files for this district
-        district_files = [f for f in csv_files if district.upper() in f.name.upper()]
+        # The name has to match as a whole: RAMPUR is also a part of BALRAMPUR
+        file_names = {f"{district}_bhuvan_lat_lon.csv".upper(), f"{district}_work_data.csv".upper()}
+        district_files = [f for f in csv_files if f.name.upper() in file_names]
        
         if not district_files:
             print(f"No Bhuvan files found for district {district}")
