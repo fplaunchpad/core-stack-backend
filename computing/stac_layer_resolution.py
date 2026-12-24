@@ -149,12 +149,12 @@ def resolve_layer_mapping(layer: Layer):
         # Only level_3 is catalogued for STAC; level_1/level_2 share GeoServer naming.
         return None
 
-    # Only match within this dataset. Never fall back to all auto_stac rows —
+    # Only match within this dataset. Never fall back to the rows of all datasets —
     # Admin Boundary / Drainage / NREGA all share `{district}_{block}` templates.
+    # Rows with auto_stac off are candidates too: a layer that matches only such
+    # rows is skipped.
     try:
-        candidates = list(
-            LayerMapping.objects.filter(db_dataset_name=dataset_name, auto_stac=True)
-        )
+        candidates = list(LayerMapping.objects.filter(db_dataset_name=dataset_name))
     except Exception as exc:  # noqa: BLE001 — missing table / migrations
         log.warning(
             "STAC mapping DB unavailable (%s); falling back to CSV for dataset=%s",
@@ -167,7 +167,7 @@ def resolve_layer_mapping(layer: Layer):
         return _resolve_mapping_from_csv(layer)
 
     if len(candidates) == 1:
-        return candidates[0]
+        return candidates[0] if candidates[0].auto_stac else None
 
     layer_name = (layer.layer_name or "").strip()
     if not layer_name:
@@ -178,8 +178,6 @@ def resolve_layer_mapping(layer: Layer):
         for c in candidates
         if format_geoserver_name(c.geoserver_layer_name, layer) == layer_name
     ]
-    if len(matches) == 1:
-        return matches[0]
     if not matches:
         log.warning(
             "STAC mapping DB: no match for layer id=%s dataset=%s name=%s",
@@ -188,6 +186,12 @@ def resolve_layer_mapping(layer: Layer):
             layer_name,
         )
         return _resolve_mapping_from_csv(layer)
+
+    matches = [c for c in matches if c.auto_stac]
+    if not matches:
+        return None
+    if len(matches) == 1:
+        return matches[0]
 
     log.info(
         "STAC mapping DB: %d ambiguous matches for layer id=%s; picking first",
