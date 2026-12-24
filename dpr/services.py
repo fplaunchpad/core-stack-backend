@@ -32,6 +32,7 @@ def _active_settlements(plan_id):
         ODK_settlement.objects.filter(plan_id=plan_id)
         .exclude(status_re="rejected")
         .exclude(is_deleted=True)
+        .order_by("pk")
     )
 
 
@@ -187,6 +188,7 @@ def get_crops_data(plan_id):
         ODK_crop.objects.filter(plan_id=str(plan_id))
         .exclude(status_re="rejected")
         .exclude(is_deleted=True)
+        .order_by("pk")
     ):
         dc = crop.data_crop or {}
 
@@ -301,6 +303,7 @@ def get_wells_data(plan_id):
         ODK_well.objects.filter(plan_id=str(plan_id))
         .exclude(status_re="rejected")
         .exclude(is_deleted=True)
+        .order_by("pk")
     )
     return [_extract_well_fields(w) for w in wells]
 
@@ -344,6 +347,7 @@ def get_waterbodies_data(plan_id):
         ODK_waterbody.objects.filter(plan_id=str(plan_id))
         .exclude(status_re="rejected")
         .exclude(is_deleted=True)
+        .order_by("pk")
     )
     return [_extract_waterbody_fields(wb) for wb in wbs]
 
@@ -374,7 +378,11 @@ def get_maintenance_data(plan_id, maintenance_type):
     result = []
 
     if maintenance_type == "gw":
-        for m in GW_maintenance.objects.filter(plan_id=pid).exclude(is_deleted=True):
+        for m in (
+            GW_maintenance.objects.filter(plan_id=pid)
+            .exclude(is_deleted=True)
+            .order_by("pk")
+        ):
             d = m.data_gw_maintenance or {}
             structure_type = (
                 d.get("select_one_recharge_structure")
@@ -402,7 +410,11 @@ def get_maintenance_data(plan_id, maintenance_type):
             )
 
     elif maintenance_type == "agri":
-        for m in Agri_maintenance.objects.filter(plan_id=pid).exclude(is_deleted=True):
+        for m in (
+            Agri_maintenance.objects.filter(plan_id=pid)
+            .exclude(is_deleted=True)
+            .order_by("pk")
+        ):
             d = m.data_agri_maintenance or {}
             structure_type = (
                 d.get("select_one_water_structure")
@@ -429,7 +441,11 @@ def get_maintenance_data(plan_id, maintenance_type):
             )
 
     elif maintenance_type == "swb":
-        for m in SWB_maintenance.objects.filter(plan_id=pid).exclude(is_deleted=True):
+        for m in (
+            SWB_maintenance.objects.filter(plan_id=pid)
+            .exclude(is_deleted=True)
+            .order_by("pk")
+        ):
             d = m.data_swb_maintenance or {}
             structure_type = (
                 d.get("TYPE_OF_WORK") or d.get("select_one_water_structure") or "NA"
@@ -455,8 +471,10 @@ def get_maintenance_data(plan_id, maintenance_type):
             )
 
     elif maintenance_type == "swb_rs":
-        for m in SWB_RS_maintenance.objects.filter(plan_id=pid).exclude(
-            is_deleted=True
+        for m in (
+            SWB_RS_maintenance.objects.filter(plan_id=pid)
+            .exclude(is_deleted=True)
+            .order_by("pk")
         ):
             d = m.data_swb_rs_maintenance or {}
             structure_type = d.get("TYPE_OF_WORK") or "NA"
@@ -496,6 +514,7 @@ def get_nrm_works_data(plan_id):
         ODK_groundwater.objects.filter(plan_id=pid)
         .exclude(status_re="rejected")
         .exclude(is_deleted=True)
+        .order_by("pk")
     ):
         dg = structure.data_groundwater or {}
         result.append(
@@ -519,6 +538,7 @@ def get_nrm_works_data(plan_id):
         ODK_agri.objects.filter(plan_id=pid)
         .exclude(status_re="rejected")
         .exclude(is_deleted=True)
+        .order_by("pk")
     ):
         da = irr.data_agri or {}
         work_demand = irr.work_type
@@ -557,6 +577,7 @@ def get_livelihood_data(plan_id):
         ODK_livelihood.objects.filter(plan_id=pid)
         .exclude(status_re="rejected")
         .exclude(is_deleted=True)
+        .order_by("pk")
     ):
         dl = record.data_livelihood or {}
 
@@ -693,6 +714,7 @@ def get_livelihood_data(plan_id):
         ODK_agrohorticulture.objects.filter(plan_id=pid)
         .exclude(status_re="rejected")
         .exclude(is_deleted=True)
+        .order_by("pk")
     ):
         data = agrohorti.data_agohorticulture or {}
         species_parts = filter(
