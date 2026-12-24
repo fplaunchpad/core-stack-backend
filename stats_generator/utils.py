@@ -3406,21 +3406,24 @@ def create_excel_for_village_boun(old_geojson, writer):
         village_id = properties.get("vill_ID", None)
         village_name = properties.get("vill_name", None)
 
+        # The boundary of a tehsil without census data has no villages.
+        if village_id is None:
+            continue
+
         # Initialize village data using village_id as the key
-        if village_id is not None:
-            key = (village_id, village_name)
-            if key not in village_data:
-                village_data[key] = {
-                    "village_name": village_name,
-                    "TOT_P": 0,
-                    "P_LIT": 0,
-                    "P_SC": 0,
-                    "P_ST": 0,
-                    "state_census_ID": state_census_ID,
-                    "dist_census_ID": dist_census_ID,
-                    "block_census_ID": block_census_ID,
-                    "geometry": feature["geometry"],
-                }
+        key = (village_id, village_name)
+        if key not in village_data:
+            village_data[key] = {
+                "village_name": village_name,
+                "TOT_P": 0,
+                "P_LIT": 0,
+                "P_SC": 0,
+                "P_ST": 0,
+                "state_census_ID": state_census_ID,
+                "dist_census_ID": dist_census_ID,
+                "block_census_ID": block_census_ID,
+                "geometry": feature["geometry"],
+            }
 
         village_data[key]["TOT_P"] += properties.get("TOT_P", 0)
         village_data[key]["P_LIT"] += properties.get("P_LIT", 0)
