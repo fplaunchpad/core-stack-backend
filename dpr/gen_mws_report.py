@@ -2568,7 +2568,9 @@ def get_surface_Water_bodies_data(state, district, block, uid):
             if wb_large_count > 0:
                 parameter_intro += f"Of the {wb_total_count} number of total waterbodies, {wb_large_count} are more than 5 hectares. "
 
-            if wb_declining_percent == 0:
+            if wb_total_count == 0:
+                parameter_intro += f"The drainage density in this micro-watershed is {drainage_density}. "
+            elif wb_declining_percent == 0:
                 parameter_intro += (
                     f"No water bodies seem to have a declining trend of surface water availability "
                     f"over the years {year_range_text}. The drainage density in this micro-watershed is {drainage_density}. "
