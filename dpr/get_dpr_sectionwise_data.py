@@ -487,6 +487,15 @@ def get_detailed_waterbody_data(
         repair_label_key = REPAIR_LABEL_MAPPING.get(
             str(waterbody.water_structure_type).strip().lower()
         )
+        repair_activities = translate_multiple_choices(
+            water_body_labels_repair,
+            repair_label_key,
+            repair_activities,
+            language,
+        )
+        # A code without a label is shown as words.
+        repair_activities = repair_activities.replace("_", " ")
+        repair_activities = repair_activities[:1].upper() + repair_activities[1:]
         wb_owner = waterbody.owner
         wb_owner = classify_demand_type_code(wb_owner.lower())
         rows.append(
@@ -523,12 +532,7 @@ def get_detailed_waterbody_data(
                     waterbody.need_maintenance,
                     language,
                 ),
-                "repair_activities": translate_multiple_choices(
-                    water_body_labels_repair,
-                    repair_label_key,
-                    repair_activities,
-                    language,
-                ),
+                "repair_activities": repair_activities,
                 "latitude": waterbody.latitude,
                 "longitude": waterbody.longitude,
             }
