@@ -396,7 +396,8 @@ def run_all(
 
 def sync_to_db_and_geoserver(state, district, tehsil, specs_list):
     gcs_tasks = []
-    layer_ids = []
+    layers = []
+    missing = []
     for layer in specs_list:
         asset_id = layer["asset_id"]
         layer_name = asset_id.split("/")[-1]
@@ -410,7 +411,7 @@ def sync_to_db_and_geoserver(state, district, tehsil, specs_list):
                 asset_id=asset_id,
                 dataset_name="ET Downscale",
             )
-            layer_ids.append(layer_id)
+            layers.append((layer_name, layer_id))
 
             make_asset_public(asset_id)
 
@@ -419,17 +420,19 @@ def sync_to_db_and_geoserver(state, district, tehsil, specs_list):
             if not gcs_file_exists(layer_name):
                 task_id = sync_raster_to_gcs(image, 30, layer_name)
                 gcs_tasks.append(task_id)
+        else:
+            missing.append(layer_name)
 
     task_id_list = check_task_status(gcs_tasks)
     print("task_id_list sync to gcs ", task_id_list)
 
-    for i in range(0, len(specs_list)):
-        layer = specs_list[i]
-        asset_id = layer["asset_id"]
-        layer_name = asset_id.split("/")[-1]
+    for layer_name, layer_id in layers:
         res = sync_raster_gcs_to_geoserver("ET", layer_name, layer_name)
 
-        if res and layer_ids[i]:
-            print("layer_ids[i]", layer_ids[i])
-            update_layer_sync_status(layer_id=layer_ids[i], sync_to_geoserver=True)
+        if res and layer_id:
+            print("layer_id", layer_id)
+            update_layer_sync_status(layer_id=layer_id, sync_to_geoserver=True)
             print("sync to geoserver flag updated")
+
+    if missing:
+        raise RuntimeError(f"No asset for {', '.join(missing)}")
