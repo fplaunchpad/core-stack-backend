@@ -125,6 +125,13 @@ class GEETerrainClassifier:
             .And(slope_clipped.gte(20)),
             8,
         )
+        landforms = landforms.where(
+            tpi_small.gt(left_limit)
+            .And(tpi_small.lt(right_limit))
+            .And(tpi_large.gte(right_limit))
+            .And(slope_clipped.gte(6)),
+            8,
+        )
 
         # Additional classifications
         classifications = [
