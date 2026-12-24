@@ -979,6 +979,9 @@ def merge_fc_into_existing_fc(asset_id, description, new_asset_id, join_on="id")
         return f1.copyProperties(f2)
 
     merged = joined.map(merge_properties)
+    # An export does not replace an asset, so delete what an interrupted merge has left
+    if is_gee_asset_exists(f"{asset_id}_merge"):
+        ee.data.deleteAsset(f"{asset_id}_merge")
     task_id = export_vector_asset_to_gee(
         merged, f"{description}_merge", f"{asset_id}_merge"
     )
