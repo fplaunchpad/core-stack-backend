@@ -1,11 +1,11 @@
 from django.core.management.base import BaseCommand, CommandError
 
 from computing.bulk_layer_generation import (
-    Location,
     get_active_locations,
     get_active_locations_from_api,
 )
 from computing.pan_india_stac import swap_activated_tehsils_stac, sync_pan_india_stac
+from utilities.geoserver_sync_gate import _key as _tehsil_key
 
 
 class Command(BaseCommand):
@@ -99,6 +99,13 @@ class Command(BaseCommand):
             self._handle_swap(options)
             return
 
+        active_keys = None
+        if options["local_db"]:
+            active_keys = frozenset(
+                _tehsil_key(loc.state, loc.district, loc.block)
+                for loc in get_active_locations()
+            )
+
         try:
             summary = sync_pan_india_stac(
                 mode=options["mode"],
@@ -117,6 +124,7 @@ class Command(BaseCommand):
                 local_thumbnails=options["local_thumbnails"],
                 workers=options["workers"],
                 output_dir=options["output_dir"],
+                active_keys=active_keys,
             )
         except ValueError as exc:
             raise CommandError(str(exc)) from exc
@@ -143,18 +151,18 @@ class Command(BaseCommand):
         )
 
     def _handle_swap(self, options):
-        if options["state"] and options["district"] and options["block"]:
-            locations = [Location(options["state"], options["district"], options["block"])]
-        else:
-            loader = (
-                get_active_locations
-                if options["local_db"]
-                else get_active_locations_from_api
-            )
-            filters = {
-                k: options[k] for k in ("state", "district", "block") if options[k]
-            }
+        loader = (
+            get_active_locations
+            if options["local_db"]
+            else get_active_locations_from_api
+        )
+        filters = {k: options[k] for k in ("state", "district", "block") if options[k]}
+        try:
             locations = loader(**filters, limit=options["limit_tehsils"])
+        except ValueError as exc:
+            raise CommandError(str(exc)) from exc
+        if not locations:
+            raise CommandError("No active tehsil matches the filters.")
 
         summary = swap_activated_tehsils_stac(
             list(locations),
