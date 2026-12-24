@@ -325,12 +325,14 @@ def get_detailed_well_data(all_wells_with_mws, labels, language):
 
         repair_activities = None
 
-        if well.data_well and "Well_usage" in well.data_well:
-
-            usage = well.data_well["Well_usage"]
-
-            repairs = ensure_str(usage.get("repairs_type"))
-            repairs_other = usage.get("repairs_type_other")
+        # Older versions of the form have the repair in Well_condition.
+        for group, field in (
+            ("Well_usage", "repairs_type"),
+            ("Well_condition", "select_one_repairs_well"),
+        ):
+            answers = (well.data_well or {}).get(group) or {}
+            repairs = ensure_str(answers.get(field))
+            repairs_other = answers.get(f"{field}_other")
 
             if repairs and repairs.lower() == "other" and repairs_other:
                 repair_activities = repairs_other
@@ -338,10 +340,13 @@ def get_detailed_well_data(all_wells_with_mws, labels, language):
             elif repairs:
                 repair_activities = translate_multiple_choices(
                     labels,
-                    "repairs_type",
+                    field,
                     repairs,
                     language,
-                )
+                ).replace("_", " ")
+
+            if repair_activities:
+                break
         rows.append(
             {
                 "mws_id": mws_id,
