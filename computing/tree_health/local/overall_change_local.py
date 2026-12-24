@@ -205,6 +205,8 @@ def _build_overall_change_raster(
     afforestation_mask = (afforestation >= 2) & (afforestation <= 5)
     output[afforestation_mask] = 2
 
+    # Pixels without tree change data are missing data (5).
+    tree_change = np.where(tree_change == BACKGROUND, 5, tree_change)
     allowed_inside_no_change = np.isin(tree_change, [-1, 1, 3, 4, 5])
     output[no_change_mask & allowed_inside_no_change] = tree_change[
         no_change_mask & allowed_inside_no_change

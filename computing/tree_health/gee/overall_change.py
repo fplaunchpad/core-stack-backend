@@ -164,7 +164,9 @@ def mask_raster(
     aff_mask = afforestation.gte(2).And(afforestation.lte(5))
     masked_change_layer = masked_change_layer.where(aff_mask, 2)
 
-    # STEP 6: Inside no-change, allow ONLY selected classes from tree change raster
+    # STEP 6: Inside no-change, allow ONLY selected classes from tree change raster.
+    # Pixels without tree change data are missing data (5).
+    tree_change = tree_change.unmask(5)
     allowed_inside_no_change = (
         tree_change.eq(-1)  # degradation
         .Or(tree_change.eq(1))  # improvement
