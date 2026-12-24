@@ -4316,13 +4316,13 @@ def get_village_data(state, district, block, uid):
                         ofw_works.append(0)
                 else:
                     # If NREGA sheet not available, append default values
-                    swc_works.append(0)
-                    lr_works.append(0)
-                    plantation_work.append(0)
-                    iof_works.append(0)
-                    ofl_works.append(0)
-                    ca_works.append(0)
-                    ofw_works.append(0)
+                    swc_works.append("-")
+                    lr_works.append("-")
+                    plantation_work.append("-")
+                    iof_works.append("-")
+                    ofl_works.append("-")
+                    ca_works.append("-")
+                    ofw_works.append("-")
 
                 # Process socio-economic data if available
                 if has_socio and df_socio is not None:

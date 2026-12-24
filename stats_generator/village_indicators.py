@@ -50,8 +50,8 @@ def extract_facilities(df_facilities, v_id):
     row = fac_row.iloc[0]
 
     result = {
-        "essential_education_infra": row.get(
-            "essential_education_cat_distance_in_km", -1
+        "essential_education_infra": safe_val(
+            row.get("essential_education_cat_distance_in_km", -1)
         ),
         "higher_education_infra": safe_val(
             row.get("higher_education_cat_distance_in_km", -1)
@@ -542,11 +542,11 @@ def get_generate_filter_data_village(state, district, block, regenerate=0):
             total_assets = (
                 extract_nrega(df_nrega_village, v_id)
                 if not df_nrega_village.empty
-                else 0
+                else -1
             )
         except Exception as e:
             print(f"extract_nrega failed " f"for village {v_id}: {e}")
-            total_assets = 0
+            total_assets = -1
 
         # ----------------------------------------------
         # Facilities data
