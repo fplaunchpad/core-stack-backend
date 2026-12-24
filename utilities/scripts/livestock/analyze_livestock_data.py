@@ -3,7 +3,7 @@
 
 Run with:
 
-    uv run --with pandas --with numpy python utilities/scripts/analyze_livestock_gpkg.py
+    uv run --with pandas --with numpy python utilities/scripts/livestock/analyze_livestock_data.py
 
 The script intentionally uses the GeoPackage's native R-tree table for quick
 bounding-box summaries, so it does not require GDAL/geopandas.
@@ -28,7 +28,7 @@ PERCENTILE_PROBS = [0.02, 0.10, 0.25, 0.50, 0.75, 0.90, 0.98]
 
 
 def parse_args() -> argparse.Namespace:
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[3]
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--gpkg",
@@ -318,7 +318,7 @@ def livestock_totals(df: pd.DataFrame) -> dict:
 
 def main() -> None:
     args = parse_args()
-    root = Path(__file__).resolve().parents[2]
+    root = Path(__file__).resolve().parents[3]
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
     percentiles_csv = args.output_dir / "livestock_metric_percentiles.csv"

@@ -1340,7 +1340,10 @@ def resolve_field_name(layer: Any, requested_name: str) -> str:
     if requested_normalized in normalized:
         return normalized[requested_normalized]
 
-    aliases = FIELD_ALIASES.get(requested_normalized)
+    aliases = next(
+        (names for key, names in FIELD_ALIASES.items() if normalize_name(key) == requested_normalized),
+        None,
+    )
     if aliases:
         for alias in aliases:
             resolved = normalized.get(normalize_name(alias))

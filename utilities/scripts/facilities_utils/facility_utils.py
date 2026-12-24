@@ -115,11 +115,11 @@ def clean_text_value(value: Any) -> Any:
         if bare.upper() in KNOWN_ABBREVIATIONS:
             words.append(stripped.replace(bare, bare.upper()))
         elif index > 0 and bare.lower() in TITLE_STOPWORDS:
-            words.append(bare.lower())
+            words.append(stripped.replace(bare, bare.lower()))
         elif bare.isupper() and len(bare) <= 4:
-            words.append(bare)
+            words.append(stripped)
         else:
-            words.append(bare[:1].upper() + bare[1:].lower())
+            words.append(stripped.replace(bare, bare[:1].upper() + bare[1:].lower()))
     return " ".join(words)
 
 

@@ -58,6 +58,8 @@ def parse_seasons(text):
         part = part.strip()
         if "-" in part:
             a, b = (int(x) for x in part.split("-", 1))
+            if a > b:
+                raise argparse.ArgumentTypeError(f"{part}: the first season is after the last")
             seasons.extend(range(a, b + 1))
         elif part:
             seasons.append(int(part))
