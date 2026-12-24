@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import Organization
-from .schemas import OrganizationCreate, OrganizationRead
+from .schemas import OrganizationCreate, OrganizationRead, OrganizationUpdate
 
 
 class PydanticModelSerializer(serializers.ModelSerializer):
@@ -15,6 +15,8 @@ class PydanticModelSerializer(serializers.ModelSerializer):
 
     def to_internal_value(self, data):
         # Validate input data using Pydantic
+        if self.partial:
+            return OrganizationUpdate(**data).model_dump(exclude_unset=True)
         validated_data = OrganizationCreate(**data)
         return validated_data.model_dump()
 
