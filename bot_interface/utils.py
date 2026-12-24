@@ -1221,10 +1221,12 @@ def convert_image_hdpi(filepath):
     os.makedirs(os.path.dirname(im_hdpi_file), exist_ok=True)
     print(str(im_hdpi_file))
     width_0, height_0 = img.size
-    hdpi_fixed_width_in_pixel = 480
+    hdpi_fixed_width_in_pixel = 800
     wpercent = hdpi_fixed_width_in_pixel / float(width_0)
     hsize = int(float(height_0) * float(wpercent))
-    img.resize((800, 800), Image.Resampling.LANCZOS).save(im_hdpi_file)
+    img.resize(
+        (hdpi_fixed_width_in_pixel, hsize), Image.Resampling.LANCZOS
+    ).save(im_hdpi_file)
     return im_hdpi_file
 
 
