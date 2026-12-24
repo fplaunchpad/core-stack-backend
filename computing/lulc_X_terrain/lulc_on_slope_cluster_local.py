@@ -325,9 +325,11 @@ def run_lulc_on_slope_cluster_local(
         terrain_classified["terrain_cluster"].isin([0, 3])
     ].copy()
     if slope_watersheds.empty:
-        raise ValueError(
-            f"No slope-cluster watersheds found for {state}/{district}/{block}."
+        logger.info(
+            "No slope-cluster watersheds in %s, so there is no slope layer to make",
+            asset_suffix,
         )
+        return True
 
     temp_columns = [
         "terrainClusters",
