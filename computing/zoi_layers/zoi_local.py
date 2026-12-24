@@ -176,6 +176,18 @@ def _gee_ndvi_asset_id(asset_folder_list, asset_suffix, app_type="MWS"):
     )
 
 
+def _ndvi_years_missing(ndvi_asset_id, start_year, end_year):
+    """Hydrological years from start_year to end_year with no NDVI column in the GEE asset."""
+    columns = set(
+        ee.FeatureCollection(ndvi_asset_id).first().propertyNames().getInfo() or []
+    )
+    return [
+        year
+        for year in range(int(start_year), int(end_year) + 1)
+        if f"NDVI_{year}" not in columns
+    ]
+
+
 def _stored_area_ha(gdf):
     """area_ored as float; NaN where missing, 'N/A' or non-numeric (same as GEE)."""
     if "area_ored" not in gdf.columns:
@@ -571,7 +583,15 @@ def sync_local_zoi_to_gee_and_run_ndvi(
         }
 
     ndvi_asset_id = _gee_ndvi_asset_id(asset_folder_list, asset_suffix, app_type)
-    if skip_existing_ndvi and is_gee_asset_exists(ndvi_asset_id):
+    reuse_ndvi = skip_existing_ndvi and is_gee_asset_exists(ndvi_asset_id)
+    if reuse_ndvi:
+        missing_years = _ndvi_years_missing(ndvi_asset_id, start_year, end_year)
+        if missing_years:
+            logger.info(
+                "Computing NDVI again: %s has none for %s", ndvi_asset_id, missing_years
+            )
+            reuse_ndvi = False
+    if reuse_ndvi:
         logger.info("Reusing existing GEE ZOI NDVI asset: %s", ndvi_asset_id)
     else:
         ndvi_runner = (
