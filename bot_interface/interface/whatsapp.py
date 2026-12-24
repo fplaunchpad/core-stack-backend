@@ -213,7 +213,8 @@ class WhatsAppInterface(bot_interface.interface.generic.GenericInterface):
             print(f"URL:  {url}")
             return url
         else:
-            return "Failed"
+            logger.error("Upload of %s to S3 failed: %s", filepath, error)
+            return ""
 
     @staticmethod
     def _process_text_message(message: Dict, event_packet: Dict) -> None:

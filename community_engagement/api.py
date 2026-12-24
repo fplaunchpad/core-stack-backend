@@ -157,6 +157,8 @@ response_param = openapi.Parameter(
 
 
 def attach_media_files(files, item, user, source, bot=None):
+    """Attach the files to the item. Returns the names of those that failed."""
+    failed_files = []
     s3_client = boto3.client("s3")
 
     bot_instance = None
@@ -184,6 +186,7 @@ def attach_media_files(files, item, user, source, bot=None):
                 s3_client.upload_fileobj(media_file, S3_BUCKET, s3_key)
             except Exception as e:
                 print(f"Failed to upload {media_file.name} to S3:", e)
+                failed_files.append(media_file.name)
                 continue
 
             media_path = f"https://{S3_BUCKET}.s3.{S3_REGION}.amazonaws.com/{s3_key}"
@@ -196,15 +199,17 @@ def attach_media_files(files, item, user, source, bot=None):
             )
             item.media.add(media_obj)
 
+    return failed_files
+
 
 def handle_media_upload(request, item, user, source, bot_id=None):
     if not request.FILES:
-        return
+        return []
 
     if not source:
         raise ValueError("Missing source for media upload.")
 
-    attach_media_files(request.FILES, item, user, source, bot_id)
+    return attach_media_files(request.FILES, item, user, source, bot_id)
 
 
 ####### Add and Update items ###################
@@ -356,7 +361,9 @@ def upsert_item(request):
             item.save()
 
             try:
-                handle_media_upload(request, item, user, source, bot_id)
+                failed_files = handle_media_upload(
+                    request, item, user, source, bot_id
+                )
             except ValueError as e:
                 return Response(
                     {"success": False, "message": str(e)},
@@ -369,6 +376,7 @@ def upsert_item(request):
                     "message": "Item updated",
                     "item_id": item.id,
                     "item_type": item.item_type,
+                    "failed_files": failed_files,
                 },
                 status=status.HTTP_200_OK,
             )
@@ -406,7 +414,7 @@ def upsert_item(request):
         )
 
         try:
-            handle_media_upload(request, item, user, source, bot_id)
+            failed_files = handle_media_upload(request, item, user, source, bot_id)
         except ValueError as e:
             return Response(
                 {"success": False, "message": str(e)},
@@ -414,7 +422,12 @@ def upsert_item(request):
             )
 
         return Response(
-            {"success": True, "message": "Item created", "item_id": item.id},
+            {
+                "success": True,
+                "message": "Item created",
+                "item_id": item.id,
+                "failed_files": failed_files,
+            },
             status=status.HTTP_201_CREATED,
         )
 
@@ -520,11 +533,21 @@ def attach_media_to_item(request):
             )
 
         try:
-            handle_media_upload(request, item, user, source, bot_id)
+            failed_files = handle_media_upload(request, item, user, source, bot_id)
         except ValueError as e:
             return Response(
                 {"success": False, "message": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if failed_files:
+            return Response(
+                {
+                    "success": False,
+                    "message": "Some files could not be stored.",
+                    "failed_files": failed_files,
+                },
+                status=status.HTTP_502_BAD_GATEWAY,
             )
 
         return Response(
