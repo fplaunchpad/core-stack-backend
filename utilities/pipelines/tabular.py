@@ -43,6 +43,8 @@ class CSVSQLiteSidecar:
     sidecar_path: str | Path | None = None
     source_columns: tuple[str, ...] | None = None
     chunksize: int = 50_000
+    # Texts read as missing. The default is the list of pandas, which has "None".
+    na_values: tuple[str, ...] | None = None
 
     def __post_init__(self) -> None:
         self.csv_path = Path(self.csv_path)
@@ -96,6 +98,8 @@ class CSVSQLiteSidecar:
                 chunksize=self.chunksize,
                 low_memory=False,
                 usecols=read_columns or None,
+                keep_default_na=self.na_values is None,
+                na_values=self.na_values,
             ):
                 if first_chunk:
                     missing = [column for column in self.key_columns if column not in chunk.columns]

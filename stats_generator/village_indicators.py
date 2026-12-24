@@ -515,7 +515,10 @@ def get_generate_filter_data_village(state, district, block, regenerate=0):
         df_livestock = pd.DataFrame()
 
     try:
-        df_antyodaya = pd.read_excel(xlsx_file, sheet_name="antyodaya")
+        # "None" is an answer of the survey, and only empty cells are missing
+        df_antyodaya = pd.read_excel(
+            xlsx_file, sheet_name="antyodaya", keep_default_na=False, na_values=[""]
+        )
     except Exception as e:
         print("Failed to load antyodaya:", e)
         df_antyodaya = pd.DataFrame()

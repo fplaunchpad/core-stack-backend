@@ -65,7 +65,7 @@ def _format_raw_param(value, repr_type):
             return "N/A" if s in ("nan", "None", "") else s
     # string
     s = str(value).strip()
-    return "N/A" if s in ("nan", "None", "") else s
+    return "N/A" if s in ("nan", "") else s
 
 
 def _cluster_to_color(raw):
@@ -276,7 +276,10 @@ def load_block_sheets(state, district, block):
         logger.error("antyodaya sheet missing for %s/%s/%s", state, district, block)
         return None, None, None, None
 
-    df = pd.read_excel(excel_file, sheet_name="antyodaya")
+    # "None" is an answer of the survey, and only empty cells are missing
+    df = pd.read_excel(
+        excel_file, sheet_name="antyodaya", keep_default_na=False, na_values=[""]
+    )
     df["village_id"] = df["village_id"].astype(str).str.strip()
 
     try:
