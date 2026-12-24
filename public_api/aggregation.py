@@ -37,13 +37,22 @@ _SKIP_ID_FIELDS = {
     "basin_code",
     "sub_basin_code",
     "time",
+    "downstream_mws",
+    "upstream_mws",
+    "canal_code",
+    "censuscode2001",
+    "censuscode2011",
+    "index",
 }
+_ID_SUFFIXES = ("_id", "_ids", "_uid")
 _SUM_UNITS = {"ha", "sqkm", "km2", "m2", "count"}
 _SUM_FIELDS = {"fire_count_per_year", "mining_count"}
 _CATEGORICAL_UNITS = {"iso8601", "category", "class", "label"}
 _CATEGORICAL_FIELDS = {
     "terrain_description",
     "terrain_cluster_id",
+    "terraincluster_id",
+    "direction",
     "class_name",
     "division",
     "proposal",
@@ -109,6 +118,14 @@ def _row_uid(row):
                 if text:
                     return text
     return None
+
+
+def _is_id_field(name):
+    """True for identifiers, which have no meaningful tehsil-level value."""
+    name = str(name).strip().lower()
+    if name in _CATEGORICAL_FIELDS:
+        return False
+    return name in _SKIP_ID_FIELDS or name.endswith(_ID_SUFFIXES)
 
 
 def _row_area(row, uid_to_area=None):
@@ -306,7 +323,7 @@ def aggregate_sheet_rows_to_tehsil(rows, sheet_units=None, uid_to_area=None):
             kept_units["time"] = sheet_units["time"]
 
         for key in annual_keys:
-            if str(key).lower() in _SKIP_ID_FIELDS:
+            if _is_id_field(key):
                 continue
             samples = []
             for row in rows:
@@ -351,7 +368,7 @@ def aggregate_sheet_rows_to_tehsil(rows, sheet_units=None, uid_to_area=None):
             if not isinstance(row, dict) or not isinstance(row.get("metadata"), dict):
                 continue
             for key in row["metadata"].keys():
-                if str(key).lower() not in _SKIP_ID_FIELDS and key not in seen_mk:
+                if not _is_id_field(key) and key not in seen_mk:
                     seen_mk.add(key)
                     meta_keys.append(key)
 
@@ -389,7 +406,7 @@ def aggregate_sheet_rows_to_tehsil(rows, sheet_units=None, uid_to_area=None):
         if not isinstance(row, dict):
             continue
         for key in row.keys():
-            if str(key).lower() not in _SKIP_ID_FIELDS and key not in seen_fk:
+            if not _is_id_field(key) and key not in seen_fk:
                 seen_fk.add(key)
                 flat_keys.append(key)
 
