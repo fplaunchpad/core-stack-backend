@@ -8,7 +8,7 @@ from rest_framework.response import Response
 
 from moderation.tasks import sync_odk_data_task
 from moderation.views import sync_odk_to_csdb
-from .utils.utils import MODEL_FIELD_EXTRACTORS
+from .utils.utils import MODEL_FIELD_EXTRACTORS, extract_lat_lon_from_gps
 from .views import (
     FETCH_FIELD_MAP,
     SubmissionsOfPlan,
@@ -114,6 +114,16 @@ def update_submission(request, form_name, uuid):
         for attr, value in model_fields.items():
             setattr(obj, attr, value)
         update_fields.extend(model_fields.keys())
+
+    # The reports read the point from these columns, not from the form data.
+    lat, lon = extract_lat_lon_from_gps(existing_data.get("GPS_point"))
+    if lat is not None and lon is not None:
+        obj.latitude = lat
+        obj.longitude = lon
+        update_fields.extend(["latitude", "longitude"])
+        if hasattr(obj, "gps_point"):
+            obj.gps_point = existing_data["GPS_point"]
+            update_fields.append("gps_point")
 
     obj.save(update_fields=update_fields)
     return Response({"success": True})
