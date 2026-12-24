@@ -81,7 +81,10 @@ def select_kharif_mai_images(cfg: dict, year: int) -> list[ee.Image]:
 
 
 def year_drought_and_mean(cfg: dict, year: int) -> tuple[ee.Image, ee.Image]:
-    """Return drought flag and mean valid Kharif MAI for one year."""
+    """Return drought flag and mean valid Kharif MAI for one year.
+
+    Both are masked where the year has no Kharif MAI.
+    """
     month_images = select_kharif_mai_images(cfg, year)
     month_collection = ee.ImageCollection.fromImages(month_images)
     valid_count = ee.ImageCollection.fromImages(
@@ -100,7 +103,6 @@ def year_drought_and_mean(cfg: dict, year: int) -> tuple[ee.Image, ee.Image]:
         )
         .max()
         .updateMask(usable_year)
-        .unmask(0)
         .rename("drought_flag")
         .float()
     )
@@ -130,10 +132,11 @@ def build_cwsi_image(cfg: dict, region: ee.Geometry) -> ee.Image:
         .setDefaultProjection(default_proj)
         .float()
     )
+    observed_years = ee.ImageCollection.fromImages(drought_flags).count()
     return_period = (
         drought_count.max(1)
         .pow(-1)
-        .multiply(len(years))
+        .multiply(observed_years)
         .updateMask(drought_count.gt(0))
         .rename("return_period_years")
         .float()
