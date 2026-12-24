@@ -60,7 +60,8 @@ def check_site_suitability(
         gee_account_id: GEE account ID
 
     Returns:
-        Asset ID of the suitability vector
+        Asset ID of the suitability vector for a project, or of the raster for a
+        tehsil, with the asset name and the layer ID
     """
     layer_id = None
 
@@ -101,7 +102,7 @@ def check_site_suitability(
     )
 
     if not project:
-        return None, None, None
+        return pss_rasters_asset, asset_name, None
 
     print("is_default_profile= ", is_default_profile)
 
