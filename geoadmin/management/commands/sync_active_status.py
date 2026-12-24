@@ -8,6 +8,14 @@ class Command(BaseCommand):
     to SOI models (StateSOI, DistrictSOI, TehsilSOI) based on name matching.
     Only processes records where active_status=True in source models."""
 
+    # States of SOI that the 2011 Census has as part of another state.
+    CENSUS_PARENT_STATE = {
+        "telangana": "andhra pradesh",
+        "ladakh": "jammu and kashmir",
+    }
+
+    _soi_state_names = None
+
     def add_arguments(self, parser):
         parser.add_argument(
             "--dry-run",
@@ -94,6 +102,26 @@ class Command(BaseCommand):
                 name = name.lower()
             return name
         return ""
+
+    def is_other_state(self, state, state_soi, case_sensitive):
+        """
+        True if SOI has the name of the Census state for another state than
+        state_soi. False if SOI does not have the name, as the two sources can
+        spell a state differently, or if state_soi was part of the Census state.
+        """
+        if self._soi_state_names is None:
+            self._soi_state_names = {
+                self.normalize_name(s.state_name, case_sensitive)
+                for s in StateSOI.objects.all()
+            }
+        name = self.normalize_name(state.state_name, case_sensitive)
+        soi_name = self.normalize_name(state_soi.state_name, case_sensitive)
+        parent = self.CENSUS_PARENT_STATE.get(soi_name.lower())
+        return (
+            name in self._soi_state_names
+            and name != soi_name
+            and name.lower() != parent
+        )
 
     def sync_states(self, dry_run, verbose, include_inactive, case_sensitive):
         """Sync State active_status to StateSOI"""
@@ -266,6 +294,10 @@ class Command(BaseCommand):
                 found_match = False
 
                 for district_soi in district_soi_list:
+                    if self.is_other_state(
+                        district.state, district_soi.state, case_sensitive
+                    ):
+                        continue
                     # Try to match by state as well for better accuracy
                     state_match = self.normalize_name(
                         district.state.state_name, case_sensitive
@@ -427,6 +459,12 @@ class Command(BaseCommand):
                 found_match = False
 
                 for tehsil_soi in tehsil_soi_list:
+                    if self.is_other_state(
+                        block.district.state,
+                        tehsil_soi.district.state,
+                        case_sensitive,
+                    ):
+                        continue
                     # Try to match by district as well for better accuracy
                     district_match = self.normalize_name(
                         block.district.district_name, case_sensitive
