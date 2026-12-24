@@ -1365,6 +1365,24 @@ function configure_geoserver() {
     mark_step_complete "geoserver"
 }
 
+function use_configured_data_dir() {
+    local env_file="$APP_ENV_FILE"
+    local configured_dir=""
+
+    [ -z "$DATA_DIR_ARG" ] || return 0
+    [ -f "$env_file" ] || env_file="$LEGACY_ROOT_ENV_FILE"
+
+    configured_dir="$(current_env_value "$env_file" "DATA_DIR")"
+    configured_dir="${configured_dir/#\$BACKEND_DIR/$BACKEND_DIR}"
+    configured_dir="${configured_dir%/}"
+    [ -n "$configured_dir" ] || return 0
+
+    if [[ "$configured_dir" != /* ]]; then
+        configured_dir="$BACKEND_DIR/$configured_dir"
+    fi
+    CORE_STACK_DATA_DIR="$configured_dir"
+}
+
 function update_data_dir_path() {
     local target_data_dir="${DATA_DIR_ARG:-}"
     local existing_data_dir=""
@@ -2403,6 +2421,7 @@ function main() {
     fi
 
     prompt_for_optional_inputs
+    use_configured_data_dir
     ensure_dirs
     print_selection_summary
     print_optional_input_summary
