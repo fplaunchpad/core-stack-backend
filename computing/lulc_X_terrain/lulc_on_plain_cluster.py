@@ -8,11 +8,12 @@ from computing.utils import (
     update_layer_sync_status,
 )
 from nrm_app.celery import app
-from utilities.constants import AEZ, GEE_ASSET_PATH
+from utilities.constants import GEE_ASSET_PATH
 from utilities.gee_utils import (
     check_task_status,
     ee_initialize,
     export_vector_asset_to_gee,
+    get_aez_code,
     get_gee_asset_path,
     get_gee_dir_path,
     is_gee_asset_exists,
@@ -38,8 +39,6 @@ def lulc_on_plain_cluster(
     asset_id = get_gee_asset_path(state, district, block) + asset_description
 
     if not is_gee_asset_exists(asset_id):
-        aez_india = ee.FeatureCollection(AEZ)
-
         landforms = ee.Image(
             get_gee_asset_path(state, district, block)
             + "terrain_raster_"
@@ -57,9 +56,7 @@ def lulc_on_plain_cluster(
             + "_uid"
         )
 
-        filtered_aez = aez_india.filterBounds(mwsheds.geometry())
-
-        aez_no = filtered_aez.first().get("ae_regcode").getInfo()
+        aez_no = get_aez_code(mwsheds.geometry())
 
         lulc_imgs = []
         for y in range(start_year, end_year + 1):

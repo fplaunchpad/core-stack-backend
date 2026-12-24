@@ -63,9 +63,10 @@ from computing.et_downscale.pet import generate_pet
 from computing.et_downscale.rwdi import generate_rwdi
 from computing.et_downscale.wue import generate_wue
 from computing.utils import save_layer_info_to_db, update_layer_sync_status
-from utilities.constants import GEE_PATHS, AEZ
+from utilities.constants import GEE_PATHS
 from utilities.gee_utils import (
     ee_initialize,
+    get_aez_code,
     get_gee_dir_path,
     valid_gee_text,
     sync_raster_to_gcs,
@@ -325,13 +326,7 @@ def ensure_single_run_dependencies(app: str, cfg: dict, region: ee.Geometry) -> 
 
 def get_model_aez(roi, aez=None):
     if not aez:
-        aez = (
-            ee.FeatureCollection(AEZ)
-            .filterBounds(roi.geometry())
-            .first()
-            .get("ae_regcode")
-            .getInfo()
-        )
+        aez = get_aez_code(roi.geometry())
     if aez == 1:
         raise RuntimeError("No model for AEZ 1")
 

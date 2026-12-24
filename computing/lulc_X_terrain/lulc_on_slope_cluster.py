@@ -9,13 +9,13 @@ from utilities.gee_utils import (
     ee_initialize,
     check_task_status,
     valid_gee_text,
+    get_aez_code,
     get_gee_asset_path,
     is_gee_asset_exists,
     export_vector_asset_to_gee,
     make_asset_public,
 )
 from .utils import aez_lulcXterrain_cluster_centroids, process_mws, calculate_area
-from utilities.constants import AEZ
 
 
 @app.task(bind=True)
@@ -33,8 +33,6 @@ def lulc_on_slope_cluster(
     asset_id = get_gee_asset_path(state, district, block) + asset_description
 
     if not is_gee_asset_exists(asset_id):
-        aez_india = ee.FeatureCollection(AEZ)
-
         landforms = ee.Image(
             get_gee_asset_path(state, district, block)
             + "terrain_raster_"
@@ -52,9 +50,7 @@ def lulc_on_slope_cluster(
             + "_uid"
         )
 
-        filtered_aez = aez_india.filterBounds(mwsheds.geometry())
-
-        aez_no = filtered_aez.first().get("ae_regcode").getInfo()
+        aez_no = get_aez_code(mwsheds.geometry())
         print("aez_no=", aez_no)
 
         lulc_imgs = []

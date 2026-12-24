@@ -13,6 +13,7 @@ from nrm_app.settings import (
     FERNET_KEY,
 )
 from utilities.constants import (
+    AEZ,
     GEE_ASSET_PATH,
     GCS_BUCKET_NAME,
     GEE_PATHS,
@@ -999,6 +1000,18 @@ def merge_fc_into_existing_fc(asset_id, description, new_asset_id, join_on="id")
 def build_gee_helper_paths(app_type, helper_project):
     gee_helper_base_path = f"projects/{helper_project}/assets/apps"
     return f"{gee_helper_base_path}/{app_type.lower()}/"
+
+
+def get_aez_code(geometry):
+    """Code of the agro-ecological zone that covers most of the geometry."""
+    max_error = 100  # metres
+
+    def set_overlap(zone):
+        overlap = zone.geometry().intersection(geometry, max_error)
+        return zone.set("overlap_area", overlap.area(max_error))
+
+    zones = ee.FeatureCollection(AEZ).filterBounds(geometry).map(set_overlap)
+    return zones.sort("overlap_area", False).first().get("ae_regcode").getInfo()
 
 
 def get_distance_between_two_lan_long(lon1, lat1, lon2, lat2):
