@@ -225,7 +225,13 @@ def sync_edited_updated_gw(gw_submission):
     lat, lon = extract_lat_lon_from_gps(gps)
     status_re = system.get("reviewState") or "in progress"
 
-    if status_re.lower() == "rejected":
+    # A rejected submission is not added, but a stored one takes the new status.
+    if (
+        status_re.lower() == "rejected"
+        and not ODK_groundwater.objects.filter(
+            recharge_structure_id=recharge_structure_id
+        ).exists()
+    ):
         return
 
     mapped = {
