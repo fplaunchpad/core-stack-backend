@@ -1310,7 +1310,7 @@ def swap_activated_tehsils_stac(
         total_swapped += len(res["swapped"])
         total_already += res["already_geoserver"]
         total_skipped += len(res["skipped"])
-        if upload_to_s3 and not dry_run and res["swapped"] and res["s3_synced"] is False:
+        if upload_to_s3 and not dry_run and res["s3_synced"] is False:
             s3_failures += 1
         if res["swapped"] or res["skipped"]:
             results.append(res)
