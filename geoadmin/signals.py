@@ -2,7 +2,7 @@
 
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-from .models import TehsilSOI
+from .models import DistrictSOI, StateSOI, TehsilSOI
 import json
 from pathlib import Path
 from django.conf import settings
@@ -30,6 +30,8 @@ def generate_activated_locations_json_data():
         raise
 
 
+@receiver(post_save, sender=StateSOI)
+@receiver(post_save, sender=DistrictSOI)
 @receiver(post_save, sender=TehsilSOI)
 def update_generate_activated_locations_json_data(sender, instance, created, **kwargs):
     """Only regenerate data if active_status field was modified"""
@@ -37,7 +39,7 @@ def update_generate_activated_locations_json_data(sender, instance, created, **k
         if instance.active_status is not None:
             generate_activated_locations_json_data()
             print(
-                f"Activated_locations_json regenerated after Block {instance.id} was {'created' if created else 'updated'}"
+                f"Activated_locations_json regenerated after {sender.__name__} {instance.id} was {'created' if created else 'updated'}"
             )
     except Exception as e:
         print(f"Failed to update activated_locations_json data: {e}")
