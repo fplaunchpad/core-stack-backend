@@ -184,7 +184,7 @@ def waterbody_wbc_intersection(
     def set_columns_to_na(feature):
         return ee.Feature(
             unique_to_list1.iterate(
-                lambda column_name, feat: ee.Feature(feature).set(column_name, "NA"),
+                lambda column_name, feat: ee.Feature(feat).set(column_name, "NA"),
                 feature,
             )
         )
