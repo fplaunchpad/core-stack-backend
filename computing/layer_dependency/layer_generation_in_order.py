@@ -168,7 +168,7 @@ from utilities.gee_utils import valid_gee_text
 import os
 import logging
 from nrm_app.celery import app
-from computing.models import Layer
+from computing.models import LATEST_VERSION_FIRST, Layer
 from django.conf import settings
 import json
 from contextvars import ContextVar
@@ -463,7 +463,7 @@ def layer_generate_map(
                 Layer.objects.filter(
                     layer_name=f"mws_{valid_gee_text(district.lower())}_{valid_gee_text(block.lower())}"
                 )
-                .order_by("-layer_version")
+                .order_by(*LATEST_VERSION_FIRST)
                 .first()
             )
             if not layer:

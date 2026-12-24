@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models.functions import Length
 from geoadmin.models import StateSOI, DistrictSOI, TehsilSOI
 
 
@@ -31,6 +32,10 @@ class Dataset(models.Model):
 
     def __str__(self):
         return str(self.name)
+
+
+# layer_version is text: "10.0" is longer than "9.0" but sorts before it.
+LATEST_VERSION_FIRST = (Length("layer_version").desc(), "-layer_version")
 
 
 class Layer(models.Model):
