@@ -196,7 +196,14 @@ class GeoTIFFHandler:
                 data = vrt.read(1, masked=True)
 
             mask = np.ma.getmaskarray(data)
-            valid = ~mask
+            # The VRT gives 0 outside a source that declares no nodata value.
+            xs = self.transform.c + (np.arange(self.width) + 0.5) * self.transform.a
+            ys = self.transform.f + (np.arange(self.height) + 0.5) * self.transform.e
+            inside = np.outer(
+                (ys >= src.bounds.bottom) & (ys <= src.bounds.top),
+                (xs >= src.bounds.left) & (xs <= src.bounds.right),
+            )
+            valid = ~mask & inside
             if not np.any(valid):
                 return True
 
