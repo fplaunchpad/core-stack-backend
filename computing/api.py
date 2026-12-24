@@ -1543,9 +1543,10 @@ def _temporal_correction_busy(output_dir):
 def generate_pan_india_lulc_temporal_correction_six_year(request):
     """Correct six raw LULC v4 years as one window (years Y..Y+4 final, Y+5 provisional).
 
-    Payload (all optional): start_year (default: the earliest input year), input_dir and
-    output_dir (inside DATA_DIR; default: the config.yaml folders), workers (default 6),
-    overwrite (needed when the output folder already holds any of the six years).
+    Payload (all optional): start_year (default: the earliest input year; refused when the output
+    folder holds the year before it), input_dir and output_dir (inside DATA_DIR; default: the
+    config.yaml folders), workers (default 6), overwrite (needed when the output folder already
+    holds any of the six years).
     """
     logger.info("Inside generate_pan_india_lulc_temporal_correction_six_year")
     try:
@@ -1557,7 +1558,7 @@ def generate_pan_india_lulc_temporal_correction_six_year(request):
         busy = _temporal_correction_busy(output_dir)
         if busy:
             return busy
-        plan = temporal_correction.plan_six_year(input_dir, start_year)
+        plan = temporal_correction.plan_six_year(input_dir, start_year, output_dir)
         existing = sorted(set(plan["years"]) & set(temporal_correction.year_states(output_dir)))
         if existing and not overwrite:
             raise ValueError(
@@ -1602,7 +1603,8 @@ def generate_pan_india_lulc_temporal_correction_six_year(request):
 @schema(None)
 def generate_pan_india_lulc_temporal_correction_incremental(request):
     """Finalise the oldest provisional year N from corrected N-1, raw N and raw N+1; raw N+1 is
-    written uncorrected as the new provisional year. Run the six-year API first.
+    written uncorrected as the new provisional year. Final years right after N are redone in the
+    same run. Run the six-year API first.
 
     Payload (all optional): all (true: finalise every year whose next raw year exists),
     input_dir and output_dir (inside DATA_DIR; default: the config.yaml folders), workers.

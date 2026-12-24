@@ -161,6 +161,27 @@ class RunnerTests(TestCase):
         with self.assertRaisesRegex(runner.TemporalCorrectionError, "run the six-year API first"):
             runner.run_incremental(self.inputs, self.out, workers=1)
 
+    def test_second_six_year_run_keeps_the_corrected_years(self):
+        # pixel (0, 0) has a plantation blip in 2023, after the six-year window
+        blip = np.full((2, 2), CROP)
+        blip[0, 0] = PLANTATION
+        write_inputs(self.inputs, range(2017, 2026), {2023: blip})
+        for _ in range(2):
+            runner.run_six_year(self.inputs, self.out, workers=1)
+            runner.run_incremental(self.inputs, self.out, all_years=True, workers=1)
+        runner.run_six_year(self.inputs, self.out, workers=1)
+
+        result = runner.run_incremental(self.inputs, self.out, workers=1)
+        self.assertEqual((result["final"], result["provisional"]), ([2022, 2023, 2024], 2025))
+        self.assertEqual(self.states(), {**{y: "final" for y in range(2017, 2025)}, 2025: "provisional"})
+        self.assertEqual(int(read(runner.out_path(self.out, "test_lulc", 2023))[0, 0]), CROP_DOUBLE)
+
+    def test_six_year_run_does_not_start_after_a_corrected_year(self):
+        write_inputs(self.inputs, range(2017, 2024))
+        runner.run_six_year(self.inputs, self.out, workers=1)
+        with self.assertRaisesRegex(runner.TemporalCorrectionError, "already holds 2017"):
+            runner.run_six_year(self.inputs, self.out, start_year=2018, workers=1)
+
     def test_one_run_at_a_time(self):
         with runner.run_lock(self.out):
             self.assertTrue(runner.run_in_progress(self.out))
