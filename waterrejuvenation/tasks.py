@@ -359,7 +359,7 @@ def _match_desilting_points_to_waterbodies(desilt_gdf, wb_gdf, max_distance_m=10
 
         near_hits = wb_metric[wb_metric.intersects(point_metric.buffer(max_distance_m))]
         if not near_hits.empty:
-            wb_row = wb_gdf.loc[near_hits.index[0]]
+            wb_row = wb_gdf.loc[near_hits.distance(point_metric).idxmin()]
             row = _merge_matched_desilt_with_swb(point_row, wb_row)
             if row:
                 row["match_type"] = "near"
