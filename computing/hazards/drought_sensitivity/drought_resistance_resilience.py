@@ -213,7 +213,7 @@ def generate_drought_resistance(
     kndviCol = ee.ImageCollection(kndviYears.map(getAnnualKNDVI))
 
     # BASELINE kNDVI (Yn_bar) :=
-    # Mean kNDVI across non-drought ag-years only
+    # Mean kNDVI across non-drought ag-years in which the pixel is forest
 
     # The analysis years will still remain the same, so if some internal year width is given like 2010-2018 for example
     # then too the baseline yn_bar would be same of the bigger normalization. But the analysis will be resulting only of the analysis years.
@@ -231,7 +231,8 @@ def generate_drought_resistance(
             .reproject(crs=kndvi.projection(), scale=30)
         )
         isNonDrought = spei.gte(DROUGHT_THRESHOLD)
-        return kndvi.updateMask(isNonDrought).set("year", year)
+        isForest = startYear.lte(year).And(endYear.gte(year))
+        return kndvi.updateMask(isNonDrought.And(isForest)).set("year", year)
 
     kndviNonDrought = ee.ImageCollection(baselineYears.map(calc_kndviNonDrought))
 
@@ -256,7 +257,8 @@ def generate_drought_resistance(
         eventMask = isForest.And(isDrought)
 
         kndviNext = kndviCol.filter(ee.Filter.eq("year", year.add(1))).first()
-        scored = eventMask.updateMask(kndviNext.mask())
+        # A pixel without a baseline has no score
+        scored = eventMask.updateMask(kndviNext.mask()).updateMask(Yn_bar.mask())
 
         diffRaw = kndviYe.subtract(Yn_bar)
         diffAbs = diffRaw.abs().max(1e-6)
