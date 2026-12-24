@@ -237,10 +237,22 @@ def translate_multiple_choices(
     value,
     language="en",
 ):
+    """
+    Translate a list of choice codes. The text of an "other" answer is kept as
+    it is. It follows the codes after ": ", or stands alone, in which case none
+    of its words is a choice of the field.
+    """
     if not value:
         return value
 
-    values = [v.strip() for v in re.split(r"[,\s]+", str(value).strip()) if v.strip()]
+    codes, colon, text = str(value).strip().partition(": ")
+    values = [v.strip() for v in re.split(r"[,\s]+", codes) if v.strip()]
+
+    choices = {str(key).strip(): val for key, val in labels.items()}.get(
+        str(field_name).strip()
+    )
+    if choices and not any(v.lower().replace("'", "’") in choices for v in values):
+        return value
 
     translated = [
         translate_choice(
@@ -252,4 +264,4 @@ def translate_multiple_choices(
         for item in values
     ]
 
-    return ", ".join(translated)
+    return ", ".join(translated) + colon + text
