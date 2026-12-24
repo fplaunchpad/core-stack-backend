@@ -1890,7 +1890,7 @@
                 <tbody>
                     <tr style="font-weight: bold;">
                         <td style="padding: 10px; border: 1px solid black; width: 20%;">Aquifer</td>
-                        <td style="padding: 10px; border: 1px solid black; width: 20%;">State of Groundwater Extraction (2020)</td>
+                        <td style="padding: 10px; border: 1px solid black; width: 20%;">State of Groundwater Extraction (2025)</td>
                         <td style="padding: 10px; border: 1px solid black; width: 20%;">SOGE dev %</td>
                         <td style="padding: 10px; border: 1px solid black; width: 20%;">Water Balance Trend</td>
                         <td style="padding: 10px; border: 1px solid black; width: 20%;">Mean Annual Water Balance (mm)</td>
@@ -4864,7 +4864,7 @@
         // FETCH GROUNDWATER EXTRACTION STATUS
         // ============================================================================
 
-        fetch("https://geoserver.core-stack.org:8443/geoserver/soge/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=soge:soge_vector_{{district}}_{{block}}&outputFormat=application/json")
+        fetch("https://geoserver.core-stack.org:8443/geoserver/soge/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=soge:soge_vector_{{district}}_{{block}}_2025&outputFormat=application/json")
             .then(response => response.json())
             .then(data => {
                 const vectorSource = new ol.source.Vector({
@@ -4873,7 +4873,8 @@
 
                 const styleFunction = feature => {
                     const uid = feature.get('uid');
-                    const type = feature.get('class');
+                    // The layers spell a class with a space or a hyphen
+                    const type = (feature.get('class') || '').replace('-', ' ');
                     let strokeColor = 'rgba(51, 51, 51, 0.0)';
                     let fillColor = 'rgba(135, 206, 235, 0.0)';
 
@@ -4881,14 +4882,14 @@
                         strokeColor = "#87CEEB";
                         if (type === "Safe") {
                             fillColor = "rgba(255, 255, 255, 0.4)";
-                        } else if (type === "Semi-critical") {
+                        } else if (type === "Semi Critical") {
                             fillColor = "rgba(224, 243, 248, 0.4)";
                         } else if (type === "Critical") {
                             fillColor = "rgba(69, 117, 180, 0.4)";
-                        } else if (type === "Not Assessed") {
-                            fillColor = "rgba(169, 169, 169, 0.4)";
-                        } else {
+                        } else if (type === "Over Exploited") {
                             fillColor = "rgba(49, 54, 149, 0.4)";
+                        } else {
+                            fillColor = "rgba(169, 169, 169, 0.4)";
                         }
                     }
 
