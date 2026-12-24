@@ -446,9 +446,14 @@ def export_geojson_feature_layer(
             props = feature.get("properties") or {}
             if fieldnames is None:
                 if include == ["*"] or include == "*":
-                    selected = [key for key in props.keys() if key not in exclude]
+                    keys = dict.fromkeys(
+                        key
+                        for item in iter_geojson_features(source_path, max_json_mb)
+                        for key in (item.get("properties") or {})
+                    )
+                    selected = [key for key in keys if key not in exclude]
                 else:
-                    selected = [key for key in include if key in props and key not in exclude]
+                    selected = [key for key in include if key not in exclude]
                 fieldnames = [str(rename.get(column, column)) for column in selected]
                 fieldnames.append(geometry_field)
                 writer_context = DelimitedTableWriter(output, fieldnames, output_delimiter(upload_cfg), output_quotechar(upload_cfg))
@@ -922,12 +927,12 @@ def ingestion_manifest(asset_id: str, gcs_uri: str, geometry_column: str, upload
     return {"name": asset_id, "sources": [source], "properties": properties}
 
 
-def start_table_ingestion(ee_module: Any, manifest: dict[str, Any]) -> dict[str, Any]:
+def start_table_ingestion(ee_module: Any, manifest: dict[str, Any], allow_overwrite: bool = False) -> dict[str, Any]:
     task_id = None
     if hasattr(ee_module.data, "newTaskId"):
         generated = ee_module.data.newTaskId()
         task_id = generated[0] if isinstance(generated, (list, tuple)) else generated
-    response = ee_module.data.startTableIngestion(task_id, manifest)
+    response = ee_module.data.startTableIngestion(task_id, manifest, allow_overwrite)
     operation_name = response if isinstance(response, str) else response.get("name") or response.get("id")
     if not task_id and operation_name:
         task_id = operation_name.rsplit("/", 1)[-1]
@@ -1022,12 +1027,8 @@ def upload_one_asset(
 
     ee_module, credentials, key = initialize_ee(service_account_json)
     ensure_gee_folder_path(ee_module, asset_id.rsplit("/", 1)[0])
-    if gee_asset_exists(ee_module, asset_id):
-        if not args.replace_existing:
-            raise RuntimeError(f"GEE asset already exists: {asset_id}. Pass --replace-existing to overwrite.")
-        log.info("Deleting existing GEE asset: %s", asset_id)
-        ee_module.data.deleteAsset(asset_id)
-        time.sleep(1)
+    if gee_asset_exists(ee_module, asset_id) and not args.replace_existing:
+        raise RuntimeError(f"GEE asset already exists: {asset_id}. Pass --replace-existing to overwrite.")
     uploaded_gcs_uri = upload_file_to_gcs(
         local_file,
         credentials,
@@ -1039,7 +1040,7 @@ def upload_one_asset(
     manifest["sources"][0]["uris"] = [uploaded_gcs_uri]
     write_json(manifest_path, manifest)
     try:
-        ingestion = start_table_ingestion(ee_module, manifest)
+        ingestion = start_table_ingestion(ee_module, manifest, bool(args.replace_existing))
     except Exception:
         if args.cleanup_gcs:
             delete_gcs_blob(credentials, key, bucket_name, blob_name)
@@ -1075,20 +1076,25 @@ def upload_assets(args: argparse.Namespace) -> dict[str, Any]:
         "assets": {},
     }
     jobs = max(1, int(args.jobs or 1))
-    if jobs == 1 or len(assets) <= 1:
-        for name, asset_cfg in assets:
-            summary["assets"][name] = upload_one_asset(repo_root, name, asset_cfg, outputs_cfg, upload_cfg, service_account_json, args)
-    else:
-        with ThreadPoolExecutor(max_workers=jobs) as executor:
-            futures = {
-                executor.submit(upload_one_asset, repo_root, name, asset_cfg, outputs_cfg, upload_cfg, service_account_json, args): name
-                for name, asset_cfg in assets
-            }
-            for future in as_completed(futures):
-                summary["assets"][futures[future]] = future.result()
+    failed = []
+    with ThreadPoolExecutor(max_workers=jobs) as executor:
+        futures = {
+            executor.submit(upload_one_asset, repo_root, name, asset_cfg, outputs_cfg, upload_cfg, service_account_json, args): name
+            for name, asset_cfg in assets
+        }
+        for future in as_completed(futures):
+            name = futures[future]
+            try:
+                summary["assets"][name] = future.result()
+            except Exception as exc:
+                log.exception("Upload failed for %s", name)
+                summary["assets"][name] = {"error": str(exc)}
+                failed.append(name)
     summary_path = with_suffix_token(repo_path(repo_root, outputs_cfg.get("upload_summary_yaml", "data/gee/core_stack/core_stack_gee_upload_summary.yaml")), args.output_suffix)
     write_yaml(summary_path, summary)
     log.info("Wrote upload summary: %s", summary_path)
+    if failed:
+        raise RuntimeError(f"Upload failed for: {', '.join(sorted(failed))}")
     return summary
 
 
