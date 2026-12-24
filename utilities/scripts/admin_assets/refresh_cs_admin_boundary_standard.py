@@ -291,6 +291,12 @@ def force_rebuild(args: argparse.Namespace, inputs: dict[str, dict[str, Any]]) -
             ]
         )
         result = build_standard_asset(builder_args)
+        unreadable = result["summary"]["read_error_files"]
+        if unreadable:
+            raise RuntimeError(
+                f"{unreadable} admin input file(s) could not be read; "
+                f"see {repo_path(args.reports_dir) / 'source_file_read_audit.csv'}"
+            )
         details = {"mode": "force_rebuild", "changed_files": sorted(inputs), "removed_files": []}
         with sqlite3.connect(staging) as connection:
             write_manifest(connection, inputs)
