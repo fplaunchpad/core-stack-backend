@@ -2049,20 +2049,15 @@ def get_agri_low_yield_data(state, district, block):
         matched_uids = indicator1_uids.intersection(indicator2_uids)
 
         # Calculate areas for Sankey chart
-        total_farmland_area = 0.0
+        remaining_farmland = 0.0
         total_to_barren = 0.0
         total_to_scrub = 0.0
+        total_to_built_up = 0.0
 
         total_all_area = 0.0
         #float(df_cropIntensity["total_change_crop_intensity_area_in_ha"].sum())
 
         for uid in matched_uids:
-
-            area_row = df_area[df_area["UID"] == uid]
-            if not area_row.empty:
-                farmland_area = area_row.iloc[0]["sum_area_in_ha"]
-                if pd.notna(farmland_area):
-                    total_farmland_area += float(farmland_area)
 
             intensity_row = df_cropIntensity[df_cropIntensity["UID"] == uid]
             if not intensity_row.empty:
@@ -2082,14 +2077,17 @@ def get_agri_low_yield_data(state, district, block):
             if not degrade_row.empty:
                 barren_val = degrade_row.iloc[0]["farm_to_barren_area_in_ha"]
                 scrub_val = degrade_row.iloc[0]["farm_to_scrub_land_area_in_ha"]
+                built_up_val = degrade_row.iloc[0]["farm_to_built_up_area_in_ha"]
+                farm_val = degrade_row.iloc[0]["farm_to_farm_area_in_ha"]
 
                 if pd.notna(barren_val):
                     total_to_barren += float(barren_val)
                 if pd.notna(scrub_val):
                     total_to_scrub += float(scrub_val)
-
-        # Calculate remaining farmland
-        remaining_farmland = total_farmland_area - total_to_barren - total_to_scrub
+                if pd.notna(built_up_val):
+                    total_to_built_up += float(built_up_val)
+                if pd.notna(farm_val):
+                    remaining_farmland += float(farm_val)
 
         sankey_data = {
             "nodes": [
@@ -2097,6 +2095,7 @@ def get_agri_low_yield_data(state, district, block):
                 {"name": "Barren Land"},
                 {"name": "Scrub Land"},
                 {"name": "Remaining Farmlands"},
+                {"name": "Built-up"},
             ],
             "links": [
                 {"source": 0, "target": 1, "value": round(total_to_barren, 2)},
@@ -2104,10 +2103,9 @@ def get_agri_low_yield_data(state, district, block):
                 {
                     "source": 0,
                     "target": 3,
-                    "value": (
-                        round(remaining_farmland, 2) if remaining_farmland > 0 else 0
-                    ),
+                    "value": round(remaining_farmland, 2),
                 },
+                {"source": 0, "target": 4, "value": round(total_to_built_up, 2)},
             ],
         }
 
