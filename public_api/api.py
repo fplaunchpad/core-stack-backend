@@ -82,6 +82,7 @@ from .basin_index import (
     list_basins_inventory,
 )
 from .aggregation import (
+    add_mine_counts,
     build_state_summary,
     extract_mws_area_map,
     summarize_tehsil_payload,
@@ -1443,6 +1444,9 @@ def generate_tehsil_data_v2(request):
             payload = paginate_tehsil_payload(
                 payload, limit=page_limit, offset=page_offset
             )
+
+        if summary_raw == "tehsil":
+            payload = add_mine_counts(payload)
 
         if requested_fields:
             try:
