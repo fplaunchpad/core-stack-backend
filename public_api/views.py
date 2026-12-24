@@ -750,6 +750,9 @@ def get_mws_time_series_data(state, district, tehsil, mws_id):
                 except Exception:
                     ndvi_layers[veg_type] = {}
 
+        if not water_data and not any(ndvi_layers.values()):
+            return {}
+
         # Collect all unique dates
         all_dates = set()
         for key in water_data:
