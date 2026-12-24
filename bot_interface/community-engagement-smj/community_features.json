@@ -55,7 +55,8 @@
     "transition": [
       {
         "ServiceMenu": [
-          "continue_single"
+          "continue_single",
+          "community_selected"
         ]
       },
       {
@@ -105,7 +106,8 @@
     "transition": [
       {
         "ServiceMenu": [
-          "continue_last"
+          "continue_last",
+          "community_selected"
         ]
       },
       {
@@ -452,7 +454,7 @@
         "JumpToStorySMJ": [
           "failure"
         ]
-      }`1
+      }
     ]
   },
   {

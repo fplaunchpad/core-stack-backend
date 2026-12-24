@@ -29,6 +29,7 @@ from bot_interface.helper import (
     _detect_flow_type,
     _build_misc_payload,
     _resolve_community_id,
+    _mark_last_accessed_community,
 )
 from geoadmin.models import State, District, Block
 import logging
@@ -446,6 +447,7 @@ class WhatsAppInterface(bot_interface.interface.generic.GenericInterface):
                 user.misc_data["navigation_context"] = "community_selection"
                 user.misc_data["last_service_event"] = "choose_other"
                 user.save()
+                _mark_last_accessed_community(user.user, community_id)
 
                 print(
                     f"DEBUG: Stored selected community {community_id} with context community_selection"
@@ -1374,6 +1376,7 @@ class WhatsAppInterface(bot_interface.interface.generic.GenericInterface):
             )
 
             user.save()
+            _mark_last_accessed_community(user.user, community_id)
 
             return "community_selected" if event_data.get("type") == "button" else event
 
@@ -1801,6 +1804,7 @@ class WhatsAppInterface(bot_interface.interface.generic.GenericInterface):
                 }
             )
             user_session.save()
+            _mark_last_accessed_community(user_session.user, community_id)
 
             return "success"
 
