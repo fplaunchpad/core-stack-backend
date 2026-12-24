@@ -27,7 +27,7 @@ GEOSERVER_WORKSPACE = "green_credit"
 def _compute_green_credit_for_watersheds(watersheds_gdf, green_credit_gdf):
     """
     Spatially joins Green Credit features with watershed polygons.
-    Equivalent to the GEE Join.saveFirst() with spatial intersection.
+    A site has one row for each watershed that it intersects.
     """
     if green_credit_gdf.empty:
         return green_credit_gdf
@@ -45,9 +45,6 @@ def _compute_green_credit_for_watersheds(watersheds_gdf, green_credit_gdf):
         predicate="intersects"
     )
 
-    # To mimic ee.Join.saveFirst(), drop duplicates based on the original feature index
-    joined_gdf = joined_gdf[~joined_gdf.index.duplicated(keep="first")]
-    
     if "index_right" in joined_gdf.columns:
         joined_gdf = joined_gdf.drop(columns=["index_right"])
 
