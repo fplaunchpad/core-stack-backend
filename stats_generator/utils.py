@@ -693,12 +693,28 @@ def _layer_result(layer_source, layer_name, workspace, ok):
     }
 
 
+# Sheets with one row per object found in a watershed. A row means that the
+# watershed has one, so a blank sheet has only the headers.
+_ONE_ROW_PER_OBJECT_SHEETS = {
+    EXCEL_SHEET_BY_KEY[key]
+    for key in (
+        "canal",
+        "factory_csr",
+        "green_credit",
+        "lcw_conflict",
+        "mws_intersect_swb",
+        "river",
+    )
+}
+
+
 def _write_blank_sheets(writer, layer_source, layer_keys):
     """
     Local mode: every sheet a layer normally produces must exist. Sheets a layer
     did not write here (data unavailable, or its writer failed) are added with
     the column headers learned from other tehsils, values left blank; a UID
-    column is pre-filled with the tehsil's MWS ids so the sheet still joins.
+    column is pre-filled with the tehsil's MWS ids so the sheet still joins,
+    except in _ONE_ROW_PER_OBJECT_SHEETS.
     """
     existing = set(writer.book.sheetnames)
     uids = None
@@ -715,7 +731,7 @@ def _write_blank_sheets(writer, layer_source, layer_keys):
             if sheet_name in existing:
                 continue
             df = pd.DataFrame(columns=columns)
-            if "UID" in columns:
+            if "UID" in columns and sheet_name not in _ONE_ROW_PER_OBJECT_SHEETS:
                 if uids is None:
                     uids = layer_source.mws_uids()
                 df = pd.DataFrame({"UID": uids}).reindex(columns=columns)
