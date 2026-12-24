@@ -97,13 +97,14 @@ class WaterRejExcelFileViewSet(viewsets.ModelViewSet):
                 return default
             if isinstance(val, bool):
                 return val
-            return str(val).lower() in ("true", "1", "yes")
+            # The words that the BooleanField of the serializer reads as true.
+            return str(val).lower() in ("true", "t", "1", "yes", "y", "on")
 
         for uploaded_file in files:
             # Validate file extension
             if not uploaded_file.name.lower().endswith(".xlsx"):
                 errors.append(
-                    f"File '{uploaded_file.name}' is not a KML file. Only KML files are allowed."
+                    f"File '{uploaded_file.name}' is not an Excel file. Only .xlsx files are allowed."
                 )
                 continue
 
