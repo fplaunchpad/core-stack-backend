@@ -17,6 +17,7 @@ from nrm_app.settings import (
     MONGODB_URI,
     MONGODB_WATERBODIES_COLLECTION,
 )
+from computing.models import Layer
 from utilities.auth_check_decorator import api_security_check
 from utilities.gee_utils import valid_gee_text
 from utilities.openmeteo_format import (
@@ -150,6 +151,27 @@ def _mongo_cache_key(state_norm, district_l, block_l):
     }
 
 
+def _is_older_than_layers(saved_at, district_l, block_l):
+    """
+    True when the waterbody or the ZOI layer was saved or pushed after
+    ``saved_at``, a UTC time (naive as returned by pymongo, or aware).
+    """
+    layer_updated_at = (
+        Layer.objects.filter(
+            layer_name__in=[
+                f"surface_waterbodies_{district_l}_{block_l}",
+                f"waterbodies_zoi_{district_l}_{block_l}",
+            ]
+        )
+        .order_by("-updated_at")
+        .values_list("updated_at", flat=True)
+        .first()
+    )
+    if layer_updated_at is None:
+        return False
+    return saved_at is None or saved_at.replace(tzinfo=timezone.utc) < layer_updated_at
+
+
 def _load_from_mongo(state_norm, district_l, block_l):
     client, collection = _get_mongo_collection()
     if collection is None:
@@ -157,9 +179,13 @@ def _load_from_mongo(state_norm, district_l, block_l):
     try:
         doc = collection.find_one(
             _mongo_cache_key(state_norm, district_l, block_l),
-            {"_id": 0, "data": 1},
+            {"_id": 0, "data": 1, "updated_at": 1},
         )
-        return doc.get("data") if doc else None
+        if not doc or _is_older_than_layers(
+            doc.get("updated_at"), district_l, block_l
+        ):
+            return None
+        return doc.get("data")
     except Exception as exc:
         print(f"Mongo read failed, falling back to file cache: {exc}")
         return None
@@ -197,6 +223,9 @@ def _load_or_generate_merged_data(state_norm, district_l, block_l, regenerate=Fa
             return mongo_data
 
     merged_path = resolve_waterbody_merged_path(state_norm, district_l, block_l)
+    if not regenerate and os.path.exists(merged_path):
+        saved_at = datetime.fromtimestamp(os.path.getmtime(merged_path), timezone.utc)
+        regenerate = _is_older_than_layers(saved_at, district_l, block_l)
 
     merged_data = None
     if not regenerate and os.path.exists(merged_path):
