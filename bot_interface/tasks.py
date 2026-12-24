@@ -770,6 +770,8 @@ def process_and_submit_work_demand(self, user_log_id):
         # ----------------------------
         # Prepare API payload
         # ----------------------------
+        if user_log.value1 == "grievance":
+            item_type = "GRIEVANCE"
 
         if user_log.value1 == "work_demand":
             item_type = "Asset_Demand"

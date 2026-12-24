@@ -1739,6 +1739,11 @@ class WhatsAppInterface(bot_interface.interface.generic.GenericInterface):
             bot_instance_id=bot_instance_id, data_dict=data_dict
         )
 
+    def log_grievance_completion(self, bot_instance_id, data_dict):
+        return self._log_flow_completion(
+            bot_instance_id=bot_instance_id, data_dict=data_dict
+        )
+
     def _extract_community_id_for_join(self, user_session, event_data):
         """
         Extract community_id from session or button event.
