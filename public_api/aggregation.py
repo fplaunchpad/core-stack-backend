@@ -52,6 +52,7 @@ _CATEGORICAL_FIELDS = {
     "monsoon_onset",
 }
 _ZERO_DEFAULT_SHEETS = {"forest_fire", "mining"}
+_POPULATION_SHARE_FIELDS = {"literacy_rate", "sc", "st"}
 
 _OVERLAP_NOTE = (
     "Values are aggregated per tehsil from its overlapping micro-watersheds "
@@ -159,6 +160,16 @@ def extract_mws_area_map(raw_json_data):
     return area_map
 
 
+def extract_village_populations(rows):
+    """Total population of each row, in row order, or ``None`` where it is absent."""
+    if not isinstance(rows, list):
+        return []
+    return [
+        _to_finite_float(row.get("total_population")) if isinstance(row, dict) else None
+        for row in rows
+    ]
+
+
 def _choose_agg_method(field_name, unit, sample_values, has_area_weights):
     fname = str(field_name or "").strip().lower()
     uname = str(unit or "").strip().lower()
@@ -226,7 +237,7 @@ def _aggregate_series_values(values_with_weights, method):
         return round(min(n for n, _ in nums_and_weights), 2)
     if method == "max":
         return round(max(n for n, _ in nums_and_weights), 2)
-    if method == "area_weighted_mean":
+    if method in ("area_weighted_mean", "population_weighted_mean"):
         weighted = [(n, w) for n, w in nums_and_weights if w is not None and w > 0]
         if weighted:
             total_w = sum(w for _, w in weighted)
@@ -239,10 +250,15 @@ def _aggregate_series_values(values_with_weights, method):
     )
 
 
-def aggregate_sheet_rows_to_tehsil(rows, sheet_units=None, uid_to_area=None):
+def aggregate_sheet_rows_to_tehsil(
+    rows, sheet_units=None, uid_to_area=None, populations=None
+):
     """
     Collapse watershed rows for a single structured sheet into one tehsil-level
     summary object plus its ``aggregation_methods`` map.
+
+    ``populations`` weights literacy and SC/ST shares. It is in row order, and is
+    read from the rows when omitted.
 
     Returns ``(summary_dict, kept_units_dict, agg_methods_dict)``.
     """
@@ -393,6 +409,10 @@ def aggregate_sheet_rows_to_tehsil(rows, sheet_units=None, uid_to_area=None):
                 seen_fk.add(key)
                 flat_keys.append(key)
 
+    if populations is None:
+        populations = extract_village_populations(rows)
+    has_population = any(p is not None and p > 0 for p in populations)
+
     values_out = {}
     for key in flat_keys:
         pairs = [
@@ -406,6 +426,13 @@ def aggregate_sheet_rows_to_tehsil(rows, sheet_units=None, uid_to_area=None):
         )
         if method is None:
             continue
+        if has_population and str(key).lower() in _POPULATION_SHARE_FIELDS:
+            method = "population_weighted_mean"
+            pairs = [
+                (row.get(key), population)
+                for row, population in zip(rows, populations)
+                if isinstance(row, dict)
+            ]
         values_out[key] = _aggregate_series_values(pairs, method)
         agg_methods[key] = method
         if key in sheet_units:
@@ -419,7 +446,7 @@ def aggregate_sheet_rows_to_tehsil(rows, sheet_units=None, uid_to_area=None):
     return round_floats(summary_obj, precision=2), kept_units, agg_methods
 
 
-def summarize_tehsil_payload(payload, uid_to_area=None):
+def summarize_tehsil_payload(payload, uid_to_area=None, sheet_populations=None):
     """
     Convert a structured ``get_tehsil_data`` v2 payload (one row per watershed)
     into a tehsil-level aggregated payload (one summary object per sheet).
@@ -443,6 +470,7 @@ def summarize_tehsil_payload(payload, uid_to_area=None):
             rows,
             sheet_units=tehsil_units.get(sheet),
             uid_to_area=uid_to_area,
+            populations=(sheet_populations or {}).get(sheet),
         )
         summary_data[sheet] = s_obj
         summary_units[sheet] = s_units
