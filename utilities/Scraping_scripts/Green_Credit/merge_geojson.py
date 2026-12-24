@@ -4,7 +4,7 @@ from pathlib import Path
 
 # Resolve paths dynamically relative to the script's directory
 SCRIPT_DIR = Path(__file__).parent.resolve()
-INPUT_FOLDER = SCRIPT_DIR / "ALL_state_geojson_2"
+INPUT_FOLDER = SCRIPT_DIR / "ALL_STATE_GEOJSON"
 OUTPUT_FILE = SCRIPT_DIR / "PAN_INDIA_merged_new_oct.geojson"
 
 merged_features = []
