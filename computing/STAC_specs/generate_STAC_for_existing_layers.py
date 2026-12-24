@@ -184,10 +184,9 @@ def generate_stac_spec():
 
                     formatted_layer_name = (
                         layer_name.replace(
-                            "dist", valid_gee_text(district.district_name.lower())
-                        )
-                        .replace(
-                            "block", valid_gee_text(tehsil.tehsil_name.lower())
+                            "dist_block",
+                            f"{valid_gee_text(district.district_name.lower())}"
+                            f"_{valid_gee_text(tehsil.tehsil_name.lower())}",
                         )
                         .replace("start_year", start_year_last_two_digits)
                         .replace("end_year", end_year_last_two_digits)
@@ -205,42 +204,42 @@ def generate_stac_spec():
                         .first()
                     )
 
-                if (layer_obj.is_stac_specs_generated == True):
-                                print(
-                                    f"stac spec {layer_name_to_generate_raster} already exists for for {state.state_name}_{district.district_name}_{tehsil.tehsil_name}"
+                    if (layer_obj and layer_obj.is_stac_specs_generated == True):
+                                    print(
+                                        f"stac spec {layer_name_to_generate_raster} already exists for for {state.state_name}_{district.district_name}_{tehsil.tehsil_name}"
+                                    )
+                    else:
+                        try:
+                            is_raster_stac_generated = (
+                                generate_STAC_layerwise.generate_raster_stac(
+                                    state=state.state_name,
+                                    district=district.district_name,
+                                    block=tehsil.tehsil_name,
+                                    layer_name=layer_name_to_generate_raster,
+                                    start_year=year,
+                                    upload_to_s3=upload_s3,
+                                    generate_stac = True
                                 )
-                else:
-                    try:
-                        is_raster_stac_generated = (
-                            generate_STAC_layerwise.generate_raster_stac(
-                                state=state.state_name,
-                                district=district.district_name,
-                                block=tehsil.tehsil_name,
-                                layer_name=layer_name_to_generate_raster,
-                                start_year=year,
-                                upload_to_s3=upload_s3,
-                                generate_stac = True
                             )
-                        )
 
-                        if is_raster_stac_generated:
-                            print(
-                                f"stac spec {layer_name_to_generate_raster} generated for {state.state_name}_{district.district_name}_{tehsil.tehsil_name}"
-                            )
-                            if layer_obj:
-                                layer_obj.is_stac_specs_generated = True
-                                layer_obj.save()
-                                print("db flag updated.....")
+                            if is_raster_stac_generated:
+                                print(
+                                    f"stac spec {layer_name_to_generate_raster} generated for {state.state_name}_{district.district_name}_{tehsil.tehsil_name}"
+                                )
+                                if layer_obj:
+                                    layer_obj.is_stac_specs_generated = True
+                                    layer_obj.save()
+                                    print("db flag updated.....")
+                                else:
+                                    print("db object not found========")
                             else:
-                                print("db object not found========")
-                        else:
+                                print(
+                                    f"ISSUE IN GENERATING {layer_name_to_generate_raster} for {state.state_name}_{district.district_name}_{tehsil.tehsil_name}"
+                                )
+                        except Exception as e:
                             print(
-                                f"ISSUE IN GENERATING {layer_name_to_generate_raster} for {state.state_name}_{district.district_name}_{tehsil.tehsil_name}"
+                                f"EXCEPTION IN GENERATING {layer_name_to_generate_raster} for {state.state_name}_{district.district_name}_{tehsil.tehsil_name} and error is:- {e}"
                             )
-                    except Exception as e:
-                        print(
-                            f"EXCEPTION IN GENERATING {layer_name_to_generate_raster} for {state.state_name}_{district.district_name}_{tehsil.tehsil_name} and error is:- {e}"
-                        )
             # elif layer_name_to_generate_raster in [
             #     "tree_canopy_cover_density_raster",
             #     "tree_canopy_height_raster",
@@ -310,9 +309,10 @@ def generate_stac_spec():
                     ]
                     formatted_layer_name = (
                         layer_name.replace(
-                            "dist", valid_gee_text(district.district_name.lower())
+                            "dist_block",
+                            f"{valid_gee_text(district.district_name.lower())}"
+                            f"_{valid_gee_text(tehsil.tehsil_name.lower())}",
                         )
-                        .replace("block", valid_gee_text(tehsil.tehsil_name.lower()))
                         .replace(" ", "_")
                     )
                     print(f"{formatted_layer_name = }")
@@ -327,7 +327,7 @@ def generate_stac_spec():
                         .first()
                     )
 
-                    if (layer_obj.is_stac_specs_generated == True):
+                    if (layer_obj and layer_obj.is_stac_specs_generated == True):
                                     print(
                                         f"stac spec {layer_name_to_generate_raster} already exists for {state.state_name}_{district.district_name}_{tehsil.tehsil_name}"
                                     )
@@ -369,8 +369,10 @@ def generate_stac_spec():
                 ]
 
                 formatted_layer_name = layer_name.replace(
-                    "dist", valid_gee_text(district.district_name.lower())
-                ).replace("block", valid_gee_text(tehsil.tehsil_name.lower()))
+                    "dist_block",
+                    f"{valid_gee_text(district.district_name.lower())}"
+                    f"_{valid_gee_text(tehsil.tehsil_name.lower())}",
+                )
                 layer_obj = (
                     Layer.objects.filter(
                         dataset__name=layer_obj_and_name[layer_name_to_generate_vector][
@@ -383,7 +385,7 @@ def generate_stac_spec():
                 )
                 # print(layer_obj)
 
-                if (layer_obj.is_stac_specs_generated == True):
+                if (layer_obj and layer_obj.is_stac_specs_generated == True):
                                     print(
                                         f"stac spec {layer_name_to_generate_vector} already exists for for {state.state_name}_{district.district_name}_{tehsil.tehsil_name}"
                                     )
