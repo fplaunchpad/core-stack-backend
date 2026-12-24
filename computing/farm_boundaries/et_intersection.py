@@ -1613,7 +1613,7 @@ def compute_multi_year_water_stress(
     # crop_intensity (x in the AET correction) needs only LULC + farm geometry: compute once for all years
     crop_intensity_by_year = _crop_intensity_by_year(base_gdf, years)
 
-    years_processed = 0
+    years_processed = []
 
     for year in years:
         logger.info("── Processing year %d ──", year)
@@ -1642,7 +1642,7 @@ def compute_multi_year_water_stress(
         _save_annual_parquet(year_gdf, state, district, block, year)
         _save_monthly_parquet(year_gdf, state, district, block, year)
 
-        years_processed += 1
+        years_processed.append(year)
 
     # Crop data for every processed year in one go (table built once)
     _populate_annual_crop_columns(base_gdf, state, district, block)
