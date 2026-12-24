@@ -5,6 +5,7 @@ from plans.models import PlanApp
 from django.db.models import Max
 from django.db.models.functions import Greatest
 from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
 DPR_STATUS_CHOICES = [
     ("PENDING", "PENDING"),
@@ -689,15 +690,28 @@ class DPR_Report(models.Model):
                 dt = normalize_datetime(agg[key])
                 if dt:
                     times.append(dt)
+
+        # ODK_agrohorticulture has no submission_time column. The time is in
+        # the submission itself.
+        for data, deleted_at, moderated_at in ODK_agrohorticulture.objects.filter(
+            plan_id=pid
+        ).values_list("data_agohorticulture", "deleted_at", "moderated_at"):
+            system = (data or {}).get("__system") or {}
+            submitted_at = parse_datetime(system.get("submissionDate") or "")
+            for value in (submitted_at, deleted_at, moderated_at):
+                dt = normalize_datetime(value)
+                if dt:
+                    times.append(dt)
         return max(times) if times else None
 
-    def needs_regeneration(self):
+    def needs_regeneration(self, stored_at):
+        """True if a record changed after stored_at, the time of the stored PDF."""
         if not self.dpr_generated_at or not self.dpr_report_s3_url:
             return True
         latest_change = self.get_latest_change_time(self.plan_id_id)
         if not latest_change:
             return False
-        return latest_change > self.dpr_generated_at
+        return latest_change > stored_at
 
 
 def normalize_datetime(dt):
