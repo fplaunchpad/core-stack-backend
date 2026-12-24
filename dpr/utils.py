@@ -582,10 +582,13 @@ def send_dpr_email(
 
     except socket.error as e:
         logger.error(f"Socket error: {e}")
+        raise
     except ssl.SSLError as e:
         logger.error(f"SSL error: {e}")
+        raise
     except Exception as e:
         logger.error(f"Failed to send email: {e}")
+        raise
 
 
 def upload_dpr_to_s3(pdf_bytes, plan_id, plan_name, language="en"):
