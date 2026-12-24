@@ -388,17 +388,18 @@ def fetch_generated_layer_urls(state_name, district_name, block_name):
 
     latest_layers = {}
     for is_synced, entry in layer_data:
-        name = entry["layer_name"].lower()
-        if name not in latest_layers:
-            latest_layers[name] = (is_synced, entry)
+        # Village boundaries and NREGA works share the name <district>_<tehsil>.
+        key = (entry["dataset_name"], entry["layer_name"].lower())
+        if key not in latest_layers:
+            latest_layers[key] = (is_synced, entry)
         else:
-            prev_synced, prev_entry = latest_layers[name]
+            prev_synced, prev_entry = latest_layers[key]
             current_version = float(prev_entry["layer_version"] or 0)
             new_version = float(entry["layer_version"] or 0)
             if new_version > current_version or (
                 new_version == current_version and is_synced and not prev_synced
             ):
-                latest_layers[name] = (is_synced, entry)
+                latest_layers[key] = (is_synced, entry)
 
     return sorted(
         (entry for _, entry in latest_layers.values()),
