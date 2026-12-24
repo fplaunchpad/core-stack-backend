@@ -578,14 +578,12 @@ def add_section_d(doc, plan, settlement_mws_ids, mws_gdf):
     unique_mws_ids = sorted(set([mws_id for _, mws_id in settlement_mws_ids]))
     create_table_mws(doc, plan, settlement_mws_ids, mws_gdf, unique_mws_ids)
 
-    populate_consolidated_water_structures(doc, plan, unique_mws_ids, mws_gdf)
+    populate_consolidated_water_structures(doc, plan, mws_gdf)
 
 
-def populate_consolidated_water_structures(doc, plan, unique_mws_ids, mws_gdf):
-    all_wells_with_mws = get_all_wells_with_mws(plan, unique_mws_ids, mws_gdf)
-    all_waterbodies_with_mws = get_all_waterbodies_with_mws(
-        plan, unique_mws_ids, mws_gdf
-    )
+def populate_consolidated_water_structures(doc, plan, mws_gdf):
+    all_wells_with_mws = get_all_wells_with_mws(plan, mws_gdf)
+    all_waterbodies_with_mws = get_all_waterbodies_with_mws(plan, mws_gdf)
 
     populate_consolidated_well_tables(doc, all_wells_with_mws)
     populate_consolidated_waterbody_tables(doc, all_waterbodies_with_mws)
@@ -612,7 +610,7 @@ def create_table_mws(doc, plan, settlement_mws_ids, mws_gdf, unique_mws_ids):
             row_cells[1].text = "NA"
 
 
-def get_all_wells_with_mws(plan, unique_mws_ids, mws_gdf):
+def get_all_wells_with_mws(plan, mws_gdf):
     """Get all wells across all MWS IDs with their corresponding MWS assignment"""
     wells_in_plan = (
         ODK_well.objects.filter(plan_id=plan.id)
@@ -626,7 +624,7 @@ def get_all_wells_with_mws(plan, unique_mws_ids, mws_gdf):
         well_mws_id = None
 
         for mws_id, mws_polygon in zip(mws_gdf["uid"], mws_gdf["geometry"]):
-            if mws_id in unique_mws_ids and well_point.within(mws_polygon):
+            if well_point.within(mws_polygon):
                 well_mws_id = mws_id
                 break
 
@@ -641,7 +639,7 @@ def get_all_wells_with_mws(plan, unique_mws_ids, mws_gdf):
     return all_wells_with_mws
 
 
-def get_all_waterbodies_with_mws(plan, unique_mws_ids, mws_gdf):
+def get_all_waterbodies_with_mws(plan, mws_gdf):
     """Get all waterbodies across all MWS IDs with their corresponding MWS assignment"""
     waterbodies_in_plan = (
         ODK_waterbody.objects.filter(plan_id=plan.id)
@@ -655,7 +653,7 @@ def get_all_waterbodies_with_mws(plan, unique_mws_ids, mws_gdf):
         waterbody_mws_id = None
 
         for mws_id, mws_polygon in zip(mws_gdf["uid"], mws_gdf["geometry"]):
-            if mws_id in unique_mws_ids and waterbody_point.within(mws_polygon):
+            if waterbody_point.within(mws_polygon):
                 waterbody_mws_id = mws_id
                 break
 
