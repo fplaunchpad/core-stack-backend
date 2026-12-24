@@ -474,12 +474,22 @@ def _village_service(
         item["key"]: str(item.get("rollup") or "direct").lower()
         for item in classification.get("l2_groups", [])
     }
+    required_l3: dict[str, set[str]] = {}
+    for item in classification.get("l3_classes", []):
+        required_l3.setdefault(str(item.get("class_l2_filter_group")), set()).add(
+            str(item["key"])
+        )
     selected_l2_rows: list[pd.Series] = []
     for _, group in l3.groupby(["_admin_key", "class_l2_filter_group"], dropna=False):
         distances = pd.to_numeric(group["nearest_distance_km"], errors="coerce")
         if distances.dropna().empty:
             continue
-        rollup = l2_rollups.get(str(group["class_l2_filter_group"].iloc[0]), "direct")
+        group_key = str(group["class_l2_filter_group"].iloc[0])
+        rollup = l2_rollups.get(group_key, "direct")
+        found_l3 = set(group.loc[distances.notna(), "class_l3_facility_class"])
+        if rollup == "max" and required_l3.get(group_key, set()) - found_l3:
+            # The distance to the full bundle is unknown if a member was not found.
+            continue
         selected_index = distances.idxmax() if rollup == "max" else distances.idxmin()
         selected_l2_rows.append(l3.loc[selected_index])
     l2 = pd.DataFrame(selected_l2_rows)
