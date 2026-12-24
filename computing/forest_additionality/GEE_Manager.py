@@ -20,7 +20,6 @@ from utilities.gee_utils import (
     sync_raster_to_gcs,
     check_task_status,
     download_tif_from_gcs,
-    gcs_file_exists,
 )
 
 
@@ -234,9 +233,7 @@ class GEEManager:
         # print(district.getInfo())  # or just print(district) if debugging in GEE Python API
 
         for year in years:
-            if year in forest_non_forest_cover_maps and not gcs_file_exists(
-                f"nrm_raster/{district_name}_{year}"
-            ):
+            if year in forest_non_forest_cover_maps:
                 image = forest_non_forest_cover_maps[year]
 
                 task_id = sync_raster_to_gcs(
@@ -357,15 +354,14 @@ class GEEManager:
                 properties=["mask_value"], reducer=ee.Reducer.first()  # ADM2_CODE
             ).rename("district_codes")
 
-            if not gcs_file_exists(f"nrm_raster/{district_name}_districts"):
-                task_id = sync_raster_to_gcs(
-                    rasterized_districts,
-                    30,
-                    f"{district_name}_districts",
-                    districts.geometry(),
-                )
+            task_id = sync_raster_to_gcs(
+                rasterized_districts,
+                30,
+                f"{district_name}_districts",
+                districts.geometry(),
+            )
 
-                check_task_status([task_id])
+            check_task_status([task_id])
 
             print("Task completed")
 
@@ -454,15 +450,14 @@ class GEEManager:
         if jurisdiction_mask == None:
             return
 
-        if not gcs_file_exists(f"nrm_raster/{district_name}_jurisdiction_mask"):
-            task_id = sync_raster_to_gcs(
-                jurisdiction_mask,
-                30,
-                f"{district_name}_jurisdiction_mask",
-                district.geometry(),
-            )
+        task_id = sync_raster_to_gcs(
+            jurisdiction_mask,
+            30,
+            f"{district_name}_jurisdiction_mask",
+            district.geometry(),
+        )
 
-            check_task_status([task_id])
+        check_task_status([task_id])
         print("Jurisdiction Mask Export completed")
 
         download_tif_from_gcs(
