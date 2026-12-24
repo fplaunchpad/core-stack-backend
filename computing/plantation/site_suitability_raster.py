@@ -518,9 +518,8 @@ def get_dataset(variable, state, roi, start_year, end_year):
             asset_id = (
                 f"{PAN_INDIA_RIVER_BASIN_LULC_V3_BASE_PATH}_{s_year}_{str(s_year + 1)}"
             )
-            lulc_img = (
-                ee.Image(asset_id).select(["predicted_label"]).clip(roi.geometry())
-            )
+            # not clipped, as the nearest settlement can be outside the roi
+            lulc_img = ee.Image(asset_id).select(["predicted_label"])
             lulc_years.append(lulc_img)
             s_year += 1
         lulc = ee.ImageCollection(lulc_years).mode()
