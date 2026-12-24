@@ -235,29 +235,15 @@ def et_fldas(
         mws = ee.List.sequence(0, size1)
         total = total.select(["b1"])
 
-        # Total pixels
-        pixel_count = total.reduceRegions(
-            reducer=ee.Reducer.count(), collection=shape, scale=1113.1949079327357
+        # Pixels with data, each weighted by its share inside the watershed as in the
+        # sum of ET below. The sum of an integer image is cut to an integer.
+        total_pix = (
+            total.gte(0)
+            .toFloat()
+            .reduceRegions(
+                reducer=ee.Reducer.sum(), collection=shape, scale=1113.1949079327357
+            )
         )
-        pixel_count = pixel_count.toList(size)
-
-        # Total Negative Pixels
-        negative_pixels = total.lt(0)
-
-        negative_pixel_count = negative_pixels.reduceRegions(
-            reducer=ee.Reducer.sum(), collection=shape, scale=1113.1949079327357
-        )
-
-        def ll(k):
-            pc = ee.Feature(pixel_count.get(k))
-            id = pc.get("uid")
-            nc = negative_pixel_count.filter(ee.Filter.eq("uid", id)).first()
-            p = ee.Number(pc.get("count"))
-            nc = ee.Number(nc.get("sum"))
-            val = p.subtract(nc)
-            return pc.set("tot", val)
-
-        total_pix = ee.FeatureCollection(mws.map(ll))
 
         total = total.expression("ET>0?86400*ET:0", {"ET": total.select(["b1"])})
 
@@ -275,7 +261,7 @@ def et_fldas(
             uid = f.get("uid")
             feat = shape.filter(ee.Filter.eq("uid", uid)).first()
             pix = total_pix.filter(ee.Filter.eq("uid", uid)).first()
-            pix = ee.Number(pix.get("tot"))
+            pix = ee.Number(pix.get("sum"))
             val = s.divide(pix)
             return feat.set(start_date, val)
 
