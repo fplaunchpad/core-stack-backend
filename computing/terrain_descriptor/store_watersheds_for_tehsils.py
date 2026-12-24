@@ -179,10 +179,16 @@ def _load_microwatersheds(microwatershed_path, fix_invalid=False):
 
 
 def _save_subset(subset_gdf, output_path, driver):
+    # Renamed when complete, so a file at output_path is never half written.
+    stem, extension = os.path.splitext(output_path)
+    partial_path = f"{stem}.partial{extension}"
+    if os.path.exists(partial_path):
+        os.remove(partial_path)
     if driver == "GPKG":
-        subset_gdf.to_file(output_path, driver=driver, layer="watersheds")
+        subset_gdf.to_file(partial_path, driver=driver, layer="watersheds")
     else:
-        subset_gdf.to_file(output_path, driver=driver)
+        subset_gdf.to_file(partial_path, driver=driver)
+    os.replace(partial_path, output_path)
 
 
 def _clip_microwatersheds_to_tehsil(candidates_gdf, tehsil_geom):
@@ -319,12 +325,12 @@ def generate_tehsil_watershed_copies(
                 intersection_gdf["District"] = district_name
                 intersection_gdf["TEHSIL"] = tehsil_name
 
+            # "written" means that the file is there; readers of the manifest use only these rows.
+            row_status = "written"
             if overwrite or not os.path.exists(out_path):
                 _save_subset(intersection_gdf, out_path, driver)
-                row_status = "written"
                 written_count += 1
             else:
-                row_status = "exists"
                 skipped_count += 1
         else:
             skipped_count += 1
