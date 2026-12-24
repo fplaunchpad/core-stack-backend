@@ -563,7 +563,15 @@ def create_classification(
             roi.geometry()
         )
 
-        classification = ee.Image(1)
+        # A project's own profile has labels 1 (ideal) and 0, and the default
+        # profile has 1 (best) to 5. Pixels without data get the worst label.
+        is_binary = set(labels) <= {"0", "1"}
+        if is_binary:
+            # So do values that are not listed, like soil code 0 (no soil)
+            classification = ee.Image(0)
+        else:
+            worst = max(float(label) for label in labels)
+            classification = ee.Image(worst).where(dataset.mask(), 1)
         classification = classification.rename(variable)
 
         for i in range(len(thresholds)):
