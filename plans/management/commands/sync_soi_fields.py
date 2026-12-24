@@ -197,7 +197,9 @@ class Command(BaseCommand):
 
                     if updated:
                         if not dry_run:
-                            planapp.save()
+                            # The savepoint keeps the other plans if this one fails.
+                            with transaction.atomic():
+                                planapp.save()
                         stats["total_updated"] += 1
 
                         if verbose:
