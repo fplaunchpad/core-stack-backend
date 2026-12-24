@@ -2388,7 +2388,9 @@ def swb_pond_merging(request):
         block = request.data.get("block").lower()
         gee_account_id = request.data.get("gee_account_id")
         merge_swb_ponds.apply_async(
-            args=[state, district, block, gee_account_id], queue="nrm"
+            args=[state, district, block],
+            kwargs={"gee_account_id": gee_account_id},
+            queue="nrm",
         )
         return Response(
             {"Success": "Successfully initiated"}, status=status.HTTP_200_OK
