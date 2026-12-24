@@ -1253,12 +1253,13 @@ def staged_unique_assignments(
     source_best: dict[object, HierarchyAssignment] = {}
     final: dict[object, HierarchyAssignment] = {}
     used_targets: set[int] = set()
+    ambiguous: set[object] = set()
 
     stages = sorted({village_assignment_stage(method) for candidates in candidates_by_source.values() for _, method, _ in candidates})
     for stage in stages:
         stage_candidates: dict[object, list[tuple[int, str, float]]] = {}
         for source_key, candidates in candidates_by_source.items():
-            if source_key in final:
+            if source_key in final or source_key in ambiguous:
                 continue
             filtered = [
                 (target_code, method, score)
@@ -1275,6 +1276,12 @@ def staged_unique_assignments(
             min_score=min_score,
             min_margin=min_margin,
         )
+        for source_key, filtered in stage_candidates.items():
+            # If the best free candidates are too close to choose from, a weaker
+            # stage must not pick a different village.
+            best_free = max(score for code, _, score in candidates_by_source[source_key] if code not in used_targets)
+            if source_key not in stage_best and max(score for _, _, score in filtered) >= best_free:
+                ambiguous.add(source_key)
         source_best.update({key: value for key, value in stage_best.items() if key not in source_best})
         for source_key, assignment in stage_final.items():
             if source_key in final or assignment.target_code in used_targets:
@@ -1635,7 +1642,7 @@ def match_source_rows_to_villages(
                     best_by_target[target_code] = (target_code, method, score)
             candidates_by_source[source.source_id] = list(best_by_target.values())
 
-    source_best, final = best_unique_assignments(
+    source_best, final = staged_unique_assignments(
         candidates_by_source,
         source_order=source_order,
         min_score=min_score,
