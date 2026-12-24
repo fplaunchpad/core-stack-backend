@@ -2780,58 +2780,38 @@ class WhatsAppInterface(bot_interface.interface.generic.GenericInterface):
             bool: True if all messages sent successfully, False otherwise
         """
         try:
-            # Create base header
             header = "📋 आपके संसाधन की मांग की स्थिति:\n\n"
+            next_header = "📋 आपके संसाधन की मांग की स्थिति (जारी):\n\n"
+            available_space = max_length - 50  # 50 chars buffer for part indicator
 
-            # Calculate approximate length per work demand entry
-            sample_entry = "1. संसाधन मांग ID: 123\n   शीर्षक: Asset Demand Request\n   स्थिति: UNMODERATED\n\n"
-            entry_length = len(sample_entry)
+            texts = [header]
+            for i, demand in enumerate(work_demands):
+                demand_id = demand.get("id", "N/A")
+                title = demand.get("title", "Asset Demand Request")
+                status = demand.get("status", "UNMODERATED")
+                transcription = demand.get("transcription", "")
 
-            # Calculate how many entries can fit in one message
-            available_space = (
-                max_length - len(header) - 50
-            )  # 50 chars buffer for part indicator
-            entries_per_message = max(1, available_space // entry_length)
+                entry = f"{i + 1}. संसाधन मांग ID: {demand_id}\n"
+                entry += f"   शीर्षक: {title}\n"
+                entry += f"   स्थिति: {status}\n"
 
-            total_messages = (
-                len(work_demands) + entries_per_message - 1
-            ) // entries_per_message
+                # Add transcription if available and not empty
+                if transcription and transcription.strip():
+                    # Truncate long transcriptions
+                    if len(transcription) > 50:
+                        transcription = transcription[:50] + "..."
+                    entry += f"   विवरण: {transcription}\n"
+
+                entry += "\n"
+
+                if len(texts[-1]) + len(entry) > available_space:
+                    texts.append(next_header)
+                texts[-1] += entry
+
+            total_messages = len(texts)
 
             # Send messages
-            for msg_num in range(total_messages):
-                start_idx = msg_num * entries_per_message
-                end_idx = min(start_idx + entries_per_message, len(work_demands))
-
-                # Create message text
-                if total_messages == 1:
-                    text = header
-                else:
-                    if msg_num == 0:
-                        text = header
-                    else:
-                        text = f"📋 आपके संसाधन की मांग की स्थिति (जारी):\n\n"
-
-                # Add work demand entries
-                for i in range(start_idx, end_idx):
-                    demand = work_demands[i]
-                    demand_id = demand.get("id", "N/A")
-                    title = demand.get("title", "Asset Demand Request")
-                    status = demand.get("status", "UNMODERATED")
-                    transcription = demand.get("transcription", "")
-
-                    text += f"{i + 1}. संसाधन मांग ID: {demand_id}\n"
-                    text += f"   शीर्षक: {title}\n"
-                    text += f"   स्थिति: {status}\n"
-
-                    # Add transcription if available and not empty
-                    if transcription and transcription.strip():
-                        # Truncate long transcriptions
-                        if len(transcription) > 50:
-                            transcription = transcription[:50] + "..."
-                        text += f"   विवरण: {transcription}\n"
-
-                    text += "\n"
-
+            for msg_num, text in enumerate(texts):
                 # Add part indicator for multiple messages
                 if total_messages > 1:
                     text += f"(भाग {msg_num + 1}/{total_messages})"

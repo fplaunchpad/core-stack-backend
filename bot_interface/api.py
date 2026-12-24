@@ -506,6 +506,12 @@ def send_button_msg(bot_instance_id, contact_number, text, menu_list):
     return response
 
 
+# Limits of a WhatsApp list message
+MAX_LIST_ROWS = 10
+MAX_ROW_TITLE = 24
+MAX_ROW_DESCRIPTION = 72
+
+
 def send_list_msg(
     bot_instance_id,
     contact_number,
@@ -514,7 +520,8 @@ def send_list_msg(
     button_label="Menu (मेनू)",
 ):
     """
-    This function sends a list message to a WhatsApp user.
+    This function sends a list message to a WhatsApp user. A menu with more
+    than MAX_LIST_ROWS options is sent as several messages.
     Args:
         bot_instance_id (int): The ID of the bot instance.
         contact_number (str): The phone number of the recipient.
@@ -526,6 +533,19 @@ def send_list_msg(
     print("List message content:", text)
     print("Menu list:", menu_list)
     print("Button label:", button_label)
+
+    if len(menu_list) > MAX_LIST_ROWS:
+        for start in range(0, len(menu_list), MAX_LIST_ROWS):
+            response_json = send_list_msg(
+                bot_instance_id,
+                contact_number,
+                text,
+                menu_list[start : start + MAX_LIST_ROWS],
+                button_label,
+            )
+            if not response_json.get("messages"):
+                return response_json
+        return response_json
 
     # Validate phone number format
     if not contact_number:
@@ -568,10 +588,15 @@ def send_list_msg(
                     if "description" in menu_list[i]
                     else ""
                 )
+                title = str(menu_list[i]["label"])
+                if len(title) > MAX_ROW_TITLE:
+                    # The full name goes in the description
+                    description = title
+                    title = title[: MAX_ROW_TITLE - 1] + "…"
                 reply = {
                     "id": str(menu_list[i]["value"]),
-                    "title": str(menu_list[i]["label"]),
-                    "description": description,
+                    "title": title,
+                    "description": description[:MAX_ROW_DESCRIPTION],
                 }
                 reply_json.append(reply)
         except Exception as e:
