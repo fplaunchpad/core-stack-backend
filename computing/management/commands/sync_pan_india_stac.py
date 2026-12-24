@@ -141,6 +141,11 @@ class Command(BaseCommand):
             f"built={summary['targets_built']} failed={summary['targets_failed']} "
             f"s3_failures={summary['s3_sync_failures']}"
         )
+        if summary["targets_failed"] or summary["s3_sync_failures"]:
+            raise CommandError(
+                f"{summary['targets_failed']} STAC target(s) and "
+                f"{summary['s3_sync_failures']} S3 upload(s) failed."
+            )
 
     def _handle_swap(self, options):
         if options["state"] and options["district"] and options["block"]:
@@ -171,3 +176,5 @@ class Command(BaseCommand):
             f"already_geoserver={summary['items_already_geoserver']} "
             f"skipped={summary['items_skipped']} s3_failures={summary['s3_failures']}"
         )
+        if summary["s3_failures"]:
+            raise CommandError(f"{summary['s3_failures']} S3 upload(s) failed.")
