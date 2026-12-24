@@ -44,8 +44,11 @@ class Command(BaseCommand):
             if not source.exists():
                 raise CommandError(f"{name}: source not found: {source}")
             target = source.with_suffix(".fgb")
-            if target.exists() and not options["overwrite"]:
-                self.stdout.write(f"{name}: {target} exists, skipping")
+            up_to_date = (
+                target.exists() and target.stat().st_mtime >= source.stat().st_mtime
+            )
+            if up_to_date and not options["overwrite"]:
+                self.stdout.write(f"{name}: {target} is up to date, skipping")
                 continue
 
             self.stdout.write(f"{name}: {source} -> {target}")
