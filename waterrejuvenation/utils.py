@@ -1201,18 +1201,24 @@ def get_waterbody_geometries_data(
     wanted_uid = id_text(uid) if uid else None
     wanted_digits = wanted_uid.replace("_", "") if wanted_uid else None
 
+    source_features = [
+        feat for feat in (fc or {}).get("features", []) if isinstance(feat, dict)
+    ]
+    # Digits alone can belong to two water bodies: 12_345_6 and 12_34_56.
+    exact_match = wanted_uid is not None and any(
+        _extract_feature_uid(feat.get("properties")) == wanted_uid
+        for feat in source_features
+    )
+
     features = []
-    for feat in (fc or {}).get("features", []):
-        if not isinstance(feat, dict):
-            continue
+    for feat in source_features:
         props = dict(feat.get("properties") or {})
         feat_uid = _extract_feature_uid(props)
         if wanted_uid is not None:
             if feat_uid is None:
                 continue
-            if (
-                feat_uid != wanted_uid
-                and feat_uid.replace("_", "") != wanted_digits
+            if feat_uid != wanted_uid and (
+                exact_match or feat_uid.replace("_", "") != wanted_digits
             ):
                 continue
 
@@ -1293,6 +1299,7 @@ def get_nearest_waterbodies_by_latlon(
     to the nearest point on each waterbody polygon boundary (``0`` if the point
     lies inside or on the waterbody polygon).
     """
+    from shapely.affinity import scale
     from shapely.geometry import Point, shape
     from shapely.ops import nearest_points
 
@@ -1305,6 +1312,8 @@ def get_nearest_waterbodies_by_latlon(
     )
     query_pt = Point(float(lon), float(lat))
     geod = _get_wgs84_geod()
+    # A degree of longitude is shorter than one of latitude by this factor.
+    lon_scale = math.cos(math.radians(float(lat)))
 
     candidates = []
     for feat in (fc or {}).get("features", []):
@@ -1323,9 +1332,12 @@ def get_nearest_waterbodies_by_latlon(
         if geom.covers(query_pt):
             dist_m = 0.0
         else:
-            _, nearest_pt = nearest_points(query_pt, geom)
+            _, nearest_pt = nearest_points(
+                query_pt, scale(geom, xfact=lon_scale, yfact=1, origin=query_pt)
+            )
+            nearest_lon = float(lon) + (nearest_pt.x - float(lon)) / lon_scale
             _, _, dist_m = geod.inv(
-                float(lon), float(lat), float(nearest_pt.x), float(nearest_pt.y)
+                float(lon), float(lat), nearest_lon, float(nearest_pt.y)
             )
             dist_m = abs(float(dist_m))
 
