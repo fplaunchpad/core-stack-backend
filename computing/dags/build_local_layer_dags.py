@@ -72,6 +72,21 @@ NODE_META = {
     "soil_type": ("Soil_Type", "Soil_Type_Asset", "Generates soil type vector data from local watershed geometry."),
 }
 
+# json node "name" -> path under /api/v1/, for nodes whose endpoint has another name
+API_PATHS = {
+    "lulc": "lulc_clip",
+    "lulc_v3": "lulc_clip",
+    "generate_zoi": "generate_zoi_data",
+    "tree_health_ch_raster": "tree_health_raster",
+    "tree_health_ch_vector": "tree_health_vector",
+    "tree_health_ccd_raster": "tree_health_raster",
+    "tree_health_ccd_vector": "tree_health_vector",
+    "tree_health_overall_change_raster": "tree_health_raster",
+    "tree_health_overall_change_vector": "tree_health_vector",
+    "soil_health": "generate_soil_health",
+    "soil_type": "generate_soil_type",
+}
+
 # nodes whose implicit (no depends_on) input is admin geometry rather than
 # the precomputed watershed boundary
 ADMIN_ROOT_NODES = {"generate_livestocks", "generate_antyodaya", "generate_facilities_proximity"}
@@ -243,7 +258,7 @@ def build_version_json(dag_id, algo_id, json_name):
                 "api": {
                     "enabled": True,
                     "priority": 1,
-                    "url": f"http://core-stack:8000/api/v1/{json_name}/",
+                    "url": f"http://core-stack:8000/api/v1/{API_PATHS.get(json_name, json_name)}/",
                 }
             },
             "stacd:assets": {"code": CODE_ASSET},
