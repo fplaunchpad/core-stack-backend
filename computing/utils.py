@@ -91,6 +91,9 @@ def push_shape_to_geoserver(
 
     geo = Geoserver()
 
+    zip_path = convert_to_zip(path, file_type)
+    print(f"Zip path: {zip_path}")
+
     print(f"layer_name: {layer_name}")
     if layer_name:
         try:
@@ -100,8 +103,6 @@ def push_shape_to_geoserver(
         except Exception as e:
             print(f"Store does not exist or error deleting: {str(e)}")
 
-    zip_path = convert_to_zip(path, file_type)
-    print(f"Zip path: {zip_path}")
     print(f"Store name: {store_name}")
     print(f"Workspace: {workspace}")
 

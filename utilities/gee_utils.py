@@ -25,7 +25,7 @@ import json
 import subprocess
 from google.cloud import storage
 from google.api_core import retry
-from utilities.geoserver_utils import Geoserver
+from utilities.geoserver_utils import Geoserver, GeoserverException
 from utilities.geoserver_sync_gate import skip_and_record
 from gee_computing.models import GEEAccount
 from google.oauth2 import service_account
@@ -671,13 +671,21 @@ def sync_raster_gcs_to_geoserver(workspace, gcs_file_name, layer_name, style_nam
     if skipped:
         return skipped
     geo = Geoserver()
-    geo.delete_raster_store(workspace=workspace, store=layer_name)
     bucket = gcs_config()
 
     blob = bucket.blob("nrm_raster/" + gcs_file_name + ".tif")
     tif_content = blob.download_as_bytes()
 
-    file_upload_res = geo.upload_raster(tif_content, workspace, layer_name)
+    try:
+        file_upload_res = geo.upload_raster(tif_content, workspace, layer_name)
+        geo.get_layer(layer_name, workspace=workspace)
+    except GeoserverException as e:
+        # 500: GeoServer cannot replace the existing store.
+        # 200 or 404: the store exists without a layer.
+        if e.status not in (200, 404, 500):
+            raise
+        geo.delete_raster_store(workspace=workspace, store=layer_name)
+        file_upload_res = geo.upload_raster(tif_content, workspace, layer_name)
     print("File response:", file_upload_res)
     if style_name and style_name != "default_style":
         style_found = False
