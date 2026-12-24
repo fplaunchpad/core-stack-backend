@@ -19,8 +19,10 @@ from rest_framework import status
 from pathlib import Path
 import pymannkendall as mk
 import contextvars
+from contextlib import contextmanager
 import logging
 import time
+import uuid
 
 from . import local_layers
 from .sheet_names import EXCEL_SHEET_BY_KEY
@@ -220,6 +222,29 @@ def get_url(workspace, layer_name):
     return geojson_url
 
 
+@contextmanager
+def _open_workbook(xlsx_file):
+    """
+    Writer for a stats excel. An existing file is updated in place. A new one
+    gets its name when it is complete, so a file at that path is never partial.
+    """
+    path = Path(xlsx_file)
+    if path.exists():
+        with pd.ExcelWriter(
+            path, engine="openpyxl", mode="a", if_sheet_exists="replace"
+        ) as writer:
+            yield writer
+        return
+
+    partial = path.with_name(f".{path.stem}.{uuid.uuid4().hex}.partial.xlsx")
+    try:
+        with pd.ExcelWriter(partial, engine="openpyxl") as writer:
+            yield writer
+        os.replace(partial, path)
+    finally:
+        partial.unlink(missing_ok=True)
+
+
 def get_vector_layer_geoserver(
     state,
     district,
@@ -269,8 +294,6 @@ def get_vector_layer_geoserver(
 
     # Handle existing sheets when adding specific workspaces
     results = []
-    file_exists = os.path.exists(xlsx_file)
-    mode = "a" if file_exists else "w"
 
     shrub_df = None
     tree_df = None
@@ -282,13 +305,7 @@ def get_vector_layer_geoserver(
     soge_keys = []
     soge_years_seen = set()
 
-    # Use append mode with if_sheet_exists='replace'
-    with pd.ExcelWriter(
-        xlsx_file,
-        engine="openpyxl",
-        mode=mode,
-        if_sheet_exists="replace" if mode == "a" else None,
-    ) as writer:
+    with _open_workbook(xlsx_file) as writer:
         for layer in layers:
             workspace = layer["workspace"]
 
