@@ -201,12 +201,18 @@ def find_nearest_water_pixel(lat, lon, distance_threshold, start_year=None, end_
     water_union = ee.ImageCollection(water_masks).sum()
     water_binary = water_union.gte(2).selfMask()
 
-    # Compute distance to nearest water pixel (in meters)
+    # fastDistanceTransform counts pixels, and the pixel size is the scale of
+    # the reduceRegion call that evaluates it.
+    pixel_size = 10
+    neighbourhood = math.ceil(distance_threshold / pixel_size)
     distance_img = (
-        water_binary.fastDistanceTransform(30).sqrt().multiply(30).rename("distance")
+        water_binary.fastDistanceTransform(neighbourhood)
+        .sqrt()
+        .multiply(pixel_size)
+        .rename("distance")
     )
     distance_to_water = distance_img.reduceRegion(
-        reducer=ee.Reducer.min(), geometry=point, scale=10, maxPixels=1e9
+        reducer=ee.Reducer.min(), geometry=point, scale=pixel_size, maxPixels=1e9
     ).get("distance")
 
     # Convert EE object to native value
@@ -222,13 +228,17 @@ def find_nearest_water_pixel(lat, lon, distance_threshold, start_year=None, end_
     vector_fc = water_binary.reduceToVectors(
         geometry=buffer,
         geometryType="centroid",
-        scale=10,
+        scale=pixel_size,
         labelProperty="water",
         maxPixels=1e8,
     )
 
-    first_feature = ee.Feature(vector_fc.first())
-    coords = first_feature.geometry().coordinates()
+    nearest_feature = ee.Feature(
+        vector_fc.map(lambda f: f.set("distance", f.geometry().distance(point)))
+        .sort("distance")
+        .first()
+    )
+    coords = nearest_feature.geometry().coordinates()
     coords_list = coords.getInfo()
 
     # Convert EE List to Python list
