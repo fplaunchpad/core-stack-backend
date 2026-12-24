@@ -424,7 +424,7 @@ def Upload_Desilting_Points(
             coord(lat),
             coord(lon),
             text(waterbody_name),
-            text(intervention_year),
+            text(id_text(intervention_year)),
         )
 
     def header_key(value):
@@ -452,7 +452,7 @@ def Upload_Desilting_Points(
         "id", "lat", "lon", "waterbody_name", "intervention_year", "process"
     ):
         key = point_key(log.lat, log.lon, log.waterbody_name, log.intervention_year)
-        location = (coord(log.lat), coord(log.lon), text(log.intervention_year))
+        location = (coord(log.lat), coord(log.lon), text(id_text(log.intervention_year)))
         if log.process:
             successful_keys.add(key)
             if not text(log.waterbody_name):
@@ -468,7 +468,8 @@ def Upload_Desilting_Points(
         lat = excel_cell(row, "Latitude")
         lon = excel_cell(row, "Longitude")
         waterbody_name = excel_cell(row, "Name of the waterbody")
-        intervention_year = excel_cell(row, "Intervention_year")
+        # A blank cell makes pandas read the whole column as decimals (2022.0).
+        intervention_year = id_text(excel_cell(row, "Intervention_year"))
         key = point_key(lat, lon, waterbody_name, intervention_year)
         if key in successful_keys:
             skipped_rows += 1
