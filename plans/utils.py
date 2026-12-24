@@ -341,6 +341,11 @@ def modify_reponse_list_cropping(res, block, plan_id):
 
 # MARK: Modify ODK Plan Data
 def modify_response_list_plan(res, block, plan_id):
+    """
+    Transform for new works and surface water body maintenance.
+    A repair that `populate_maintenance_from_waterbody` derives from a water
+    body has no block_name, __system or contact number in its blob.
+    """
     res_list = []
     for result in res:
         if result is None:
@@ -349,10 +354,8 @@ def modify_response_list_plan(res, block, plan_id):
         if result.get("__system", {}).get("reviewState") == "rejected":
             continue
 
-        try:
-            if normalize_name(result.get("block_name").lower()) != normalize_name(block):
-                continue
-        except AttributeError:
+        blob_block = result.get("block_name")
+        if blob_block and normalize_name(blob_block) != normalize_name(block):
             continue
 
         if str(result.get("plan_id")) != str(plan_id):
@@ -363,7 +366,8 @@ def modify_response_list_plan(res, block, plan_id):
             result["latitude"] = latitude
             result["longitude"] = longitude
 
-        result["status_re"] = result["__system"]["reviewState"]
+        if "__system" in result:
+            result["status_re"] = result["__system"]["reviewState"]
         result["work_id"] = result["work_id"]
 
         work_type = None
@@ -396,7 +400,7 @@ def modify_response_list_plan(res, block, plan_id):
 
         result["ben_settlement"] = result["beneficiary_settlement"]
         result["ben_name"] = result["Beneficiary_Name"]
-        result["ben_contact"] = result["Beneficiary_Contact_Number"]
+        result["ben_contact"] = result.get("Beneficiary_Contact_Number")
         res_list.append(result)
 
     return res_list
