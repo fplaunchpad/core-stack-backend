@@ -2029,6 +2029,7 @@ All endpoints accept `Authorization: Bearer <token>` **or** `X-API-Key: <key>`.
 - **Notes**:
   - All statuses from `DPR_STATUS_CHOICES` are always present in `breakdown`, even if their count is `0`.
   - `total` is the sum of all status counts within the filtered scope.
+  - Only reports of `enabled=True` plans are included.
 - **Error Responses**:
   - `400 Bad Request` — non-integer value passed for any filter parameter
 
