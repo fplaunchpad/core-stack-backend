@@ -164,12 +164,12 @@ def getWeekVector(fin_df, wkCt, year):
         spi = row[f"spi_{year}_week_{wkCt}"]
         vci = row[f"vci_{year}_week_{wkCt}"]
         mai = row[f"mai_{year}_week_{wkCt}"]
-        cas = row[f"kharif_cropped_sqkm_{year}"]
+        cas = row[f"percent_of_area_cropped_kharif_{year}"]
 
         vci_class = "mild"
-        if 60 < vci and vci <= 100:
+        if vci <= 40:
             vci_class = "severe"
-        elif 40 < vci and vci <= 60:
+        elif vci <= 60:
             vci_class = "moderate"
         else:
             vci_class = "mild"
@@ -373,7 +373,7 @@ def data_with_column(year, gdf, fin_df):
     sorted_dates_strings = [date[1] for date in sorted_dates]
 
     new_cols = []
-    singleLabels = ["monsoon_onset", "total_weeks", "kharif_cropped_sqkm"]
+    singleLabels = ["monsoon_onset", "total_weeks", "percent_of_area_cropped_kharif"]
     for label in singleLabels:
         colname = f"{label}_{year}"
         fin_df[colname] = gdf[colname]
