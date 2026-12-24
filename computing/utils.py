@@ -684,9 +684,10 @@ def _sync_layer_to_prod_db(payload: dict):
 def _update_layer_sync_remote(
     layer_id, sync_to_geoserver=None, is_stac_specs_generated=None, skip_stac=False
 ):
+    """Return the layer id if production updated the layer, and None if it did not."""
     prod_url = _get_prod_backend_url()
     if not prod_url or layer_id is None:
-        return
+        return None
 
     endpoint = prod_url + "/api/v1/update_layer_sync_remote/"
     payload = {
@@ -710,12 +711,17 @@ def _update_layer_sync_remote(
                 layer_id,
                 response.text,
             )
-        else:
-            logger.info("Layer sync status updated on prod DB for id=%s.", layer_id)
+            return None
+        if response.json().get("layer_id") is None:
+            logger.warning("Prod DB has no layer with id=%s.", layer_id)
+            return None
+        logger.info("Layer sync status updated on prod DB for id=%s.", layer_id)
+        return layer_id
     except requests.RequestException as e:
         logger.error(
             "Failed to update layer sync status on prod DB for id=%s: %s", layer_id, e
         )
+        return None
 
 
 
@@ -1091,20 +1097,20 @@ def update_layer_sync_status(
             return layer_id
 
     if _get_prod_backend_url():
-        _update_layer_sync_remote(
+        updated_id = _update_layer_sync_remote(
             layer_id,
             sync_to_geoserver=sync_to_geoserver,
             is_stac_specs_generated=is_stac_specs_generated,
             skip_stac=skip_stac,
         )
-        if sync_to_geoserver:
+        if updated_id is not None and sync_to_geoserver:
             try:
                 from utilities.layer_generation_mode import record_sync_layer_id
 
                 record_sync_layer_id(layer_id)
             except Exception:
                 pass
-        return layer_id
+        return updated_id
 
     try:
         layer_obj = Layer.objects.filter(id=layer_id).first()
