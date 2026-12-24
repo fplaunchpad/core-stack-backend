@@ -237,6 +237,8 @@ def build_final_class_asset(yearly_assets, asset_id, description):
         if asset_exists:
             existing_asset_ids.append(cls_asset_id)
             cls_asset_id = f"{cls_asset_id}_tmp"
+            if is_gee_asset_exists(cls_asset_id):
+                ee.data.deleteAsset(cls_asset_id)
 
         task_id = export_vector_asset_to_gee(
             merged, f"{description}_{cls_prefix}", cls_asset_id
@@ -244,6 +246,10 @@ def build_final_class_asset(yearly_assets, asset_id, description):
         task_ids.append(task_id)
 
     check_task_status(task_ids)
+
+    failed = [a for a in existing_asset_ids if not is_gee_asset_exists(f"{a}_tmp")]
+    if failed:
+        raise RuntimeError(f"NDVI export failed for {failed}, existing assets are kept")
 
     if len(existing_asset_ids) > 0:
         for asset_id in existing_asset_ids:
