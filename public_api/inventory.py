@@ -337,7 +337,7 @@ def _fetch_layer_index(state_obj=None, district_obj=None, block_ids=None):
                 for kw in _EXCLUDE_LAYER_KEYWORDS
             )
             if not excluded:
-                summary.layer_names.add(lname_lower)
+                summary.layer_names.add((dname, lname_lower))
 
     return index
 
