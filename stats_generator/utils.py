@@ -2846,6 +2846,8 @@ def create_excel_for_nrega_assets(
         "%Y/%m/%d %H:%M:%S.%f",
         "%Y/%m/%d %H:%M:%S",
         "%Y-%m-%dT%H:%M:%SZ",
+        "%Y-%m-%dT%H:%M:%S.%f",
+        "%Y-%m-%dT%H:%M:%S",
     ]
 
     for _, row in joined.iterrows():
