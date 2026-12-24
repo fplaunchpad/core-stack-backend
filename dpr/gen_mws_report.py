@@ -2008,14 +2008,15 @@ def get_green_credit_data(state, district, block, uid):
             # Split the land_info by "|"
             parts = [part.strip() for part in str(info).split("|")]
 
-            if len(parts) >= 4:
+            if len(parts) >= 2:
+                # The selected and available areas are not known for every site.
                 green_credits.append(
                     {
                         "division": div,
-                        "registration_no": parts[0],
-                        "total_area": parts[1],
-                        "selected_area": parts[2],
-                        "available_area": parts[3],
+                        "registration_no": parts[0] or "NA",
+                        "total_area": parts[1] or "NA",
+                        "selected_area": parts[2] if len(parts) >= 4 else None,
+                        "available_area": parts[3] if len(parts) >= 4 else None,
                     }
                 )
 

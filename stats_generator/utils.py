@@ -1701,11 +1701,17 @@ def create_excel_for_green_credit(data, writer):
 
         for feature in features:
             properties = feature["properties"]
+            land_info = properties.get("land_info")
+            if not land_info:
+                # Registration number and total area, the first two parts of land_info
+                registration_no = properties.get("registration_no") or ""
+                land_area = properties.get("land_area") or ""
+                land_info = f"{registration_no} | {land_area}"
             row = {
                 "UID": properties["uid"],
                 "division": properties["division"],
                 # "parcel_id": properties["parcel_id"],
-                "land_info": properties["land_info"],
+                "land_info": land_info,
                 "kml_url": properties["kml_url"],
             }
 

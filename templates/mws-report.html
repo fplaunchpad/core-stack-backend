@@ -2706,6 +2706,7 @@
                                 <span class="green-credit-info"><strong>Total Area:</strong> {{ credit.total_area
                                     }}</span>
                             </div>
+                            {% if credit.selected_area %}
                             <div class="green-credit-detail-row">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="2">
@@ -2715,6 +2716,8 @@
                                 <span class="green-credit-info"><strong>Selected Area:</strong> {{ credit.selected_area
                                     }}</span>
                             </div>
+                            {% endif %}
+                            {% if credit.available_area %}
                             <div class="green-credit-detail-row">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                     stroke-width="2">
@@ -2725,6 +2728,7 @@
                                 <span class="green-credit-info"><strong>Available Area:</strong> {{
                                     credit.available_area }}</span>
                             </div>
+                            {% endif %}
                         </div>
                     </div>
                 </div>
