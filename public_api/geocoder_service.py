@@ -108,7 +108,10 @@ def get_geocoder(db_path=None):
 
 
 def _enrich_candidates_active_status(candidate_lists: list[list[dict]]) -> None:
-    """Attach ``is_active`` from Postgres StateSOI/DistrictSOI/TehsilSOI in bulk."""
+    """Attach ``is_active`` from Postgres StateSOI/DistrictSOI/TehsilSOI in bulk.
+
+    A location is active only if the state and district it lies in are active too.
+    """
     tehsil_ids: set[int] = set()
     district_ids: set[int] = set()
     state_ids: set[int] = set()
@@ -127,12 +130,25 @@ def _enrich_candidates_active_status(candidate_lists: list[list[dict]]) -> None:
                 state_ids.add(int(sid))
 
     tehsil_active = (
-        dict(TehsilSOI.objects.filter(id__in=tehsil_ids).values_list("id", "active_status"))
+        {
+            pk: all(flags)
+            for pk, *flags in TehsilSOI.objects.filter(id__in=tehsil_ids).values_list(
+                "id",
+                "active_status",
+                "district__active_status",
+                "district__state__active_status",
+            )
+        }
         if tehsil_ids
         else {}
     )
     district_active = (
-        dict(DistrictSOI.objects.filter(id__in=district_ids).values_list("id", "active_status"))
+        {
+            pk: all(flags)
+            for pk, *flags in DistrictSOI.objects.filter(id__in=district_ids).values_list(
+                "id", "active_status", "state__active_status"
+            )
+        }
         if district_ids
         else {}
     )
