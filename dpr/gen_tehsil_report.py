@@ -14,6 +14,7 @@ from shapely.geometry import Polygon, MultiPolygon, Point, LineString
 from shapely.ops import unary_union
 from scipy.spatial.distance import jensenshannon
 
+from .gen_mws_report import latest_year_column
 from .models import Overpass_Block_Details
 
 from nrm_app.settings import GEOSERVER_URL
@@ -873,9 +874,10 @@ def get_pattern_intensity(state, district, block):
 
                             # Type 2: Class/category comparison
                             if indicator_type == 2:
+                                value_column = latest_year_column(df, column)
                                 for index, row in df.iterrows():
                                     uid = row["UID"]
-                                    value = row[column]
+                                    value = row[value_column]
 
                                     passed = False
 
@@ -1440,9 +1442,10 @@ def get_agri_water_stress_data(state, district, block):
 
         # Indicator 1: class_name != "Safe"
         indicator1_uids = set()
+        class_column = latest_year_column(df_soge, "class_name")
         for index, row in df_soge.iterrows():
             uid = row["UID"]
-            class_name = row["class_name"]
+            class_name = row[class_column]
 
             if str(class_name).lower() != "safe":
                 indicator1_uids.add(uid)
