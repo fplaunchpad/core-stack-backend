@@ -75,12 +75,17 @@ def net_value(
         s = "Net" + str(f_start_date.year) + "_" + str(curr_date.year)[-2:]
 
         def feat(f):
-            base = ee.Number(0)
-            for i in range(len(years)):
-                g = ee.Dictionary(ee.String(f.get(years[i])).decodeJSON())
-                base = base.add(ee.Number(g.get("WellDepth")))
-            f = f.set(s, base)
-            return f
+            depths = ee.List(
+                [
+                    ee.Dictionary(ee.String(f.get(year)).decodeJSON()).get("WellDepth")
+                    for year in years
+                ]
+            )
+            # A watershed without a yield has no well depths, and no net value
+            net = ee.Algorithms.If(
+                f.get("weighted_avg_yeild"), depths.reduce(ee.Reducer.sum()), None
+            )
+            return f.set(s, net)
 
         start_date = start_date + relativedelta(years=1)
         shape = shape.map(feat)

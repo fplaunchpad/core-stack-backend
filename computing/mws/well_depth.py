@@ -12,6 +12,10 @@ from utilities.gee_utils import (
 )
 from computing.models import Layer, Dataset
 
+# Well depth is left empty unless at least this share of the watershed has a yield in the
+# aquifer map. The local pipeline uses the same limit.
+MIN_KNOWN_YIELD_SHARE = 0.5
+
 
 def well_depth(
     asset_suffix=None,
@@ -132,10 +136,20 @@ def _generate_data(
 
             fraction = polygon_area.divide(mws_area)
             weighted_yeild = fraction.multiply(aquifer.get("y_value"))
-            return aquifer.set("weighted_yeild", weighted_yeild)
+            return aquifer.set("weighted_yeild", weighted_yeild).set(
+                "known_share", fraction
+            )
 
         mapped_filtered_aquifers = filtered_aquifers.map(fun3)
-        weighted_avg_yeild = mapped_filtered_aquifers.aggregate_sum("weighted_yeild")
+        # Average over the part of the watershed that has a yield
+        known_share = ee.Number(mapped_filtered_aquifers.aggregate_sum("known_share"))
+        weighted_avg_yeild = ee.Number(
+            mapped_filtered_aquifers.aggregate_sum("weighted_yeild")
+        ).divide(known_share)
+        # 0 where the yield is unknown
+        weighted_avg_yeild = weighted_avg_yeild.multiply(
+            known_share.gte(MIN_KNOWN_YIELD_SHARE)
+        )
         return mws.set("weighted_avg_yeild", weighted_avg_yeild)
 
     shape = delta_g.map(fun2)
@@ -155,7 +169,12 @@ def _generate_data(
             dg = d.get("DeltaG")
             y = n.get("weighted_avg_yeild")
 
-            wd = ee.Number(dg).divide(ee.Number(y).multiply(ee.Number(1000)))
+            # Null where the yield is unknown
+            wd = ee.Algorithms.If(
+                y,
+                ee.Number(dg).divide(ee.Number(y).multiply(ee.Number(1000))),
+                None,
+            )
             values = [p, q, et, dg, wd]
             d = ee.Dictionary.fromLists(keys, values)
             n = n.set(ee.String(str(col_date)), ee.String.encodeJSON(d))
