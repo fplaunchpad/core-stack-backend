@@ -223,17 +223,25 @@ def interpolate_timeseries(S1_TS):
     return interpolated_S1_TS
 
 
+# Function to mask cloud (bit 1), pixels next to cloud or shadow (bit 2) and
+# cloud shadow (bit 3) in an HLS image
+def mask_hls_clouds(image):
+    return image.updateMask(image.select("Fmask").bitwiseAnd(0b1110).eq(0))
+
+
 def get_hls_collection(start_date, end_date, roi_boundary):
     hls_l30 = (
         ee.ImageCollection(HARMONIZED_LANDSAT_SENTINEL)
         .filterDate(start_date, end_date)
         .filterBounds(roi_boundary)
+        .map(mask_hls_clouds)
     )
 
     hls_s30 = (
         ee.ImageCollection(NBAR_MSI)
         .filterDate(start_date, end_date)
         .filterBounds(roi_boundary)
+        .map(mask_hls_clouds)
     )
 
     def add_hls_l30_ndvi(image):
