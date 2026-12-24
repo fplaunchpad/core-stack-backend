@@ -1,5 +1,6 @@
 import json
 import hashlib
+import shapely
 from shapely.geometry import Polygon, Point, MultiPolygon, MultiPoint
 import geopandas as gpd
 import pandas as pd
@@ -199,6 +200,8 @@ def combine_kmls(kml_files_obj):
 
     # Combine all geodataframes
     combined_gdf = gpd.GeoDataFrame(pd.concat(gdfs, ignore_index=True))
+    # A site is an area, so pins, lines and empty placemarks are left out
+    combined_gdf = combined_gdf[combined_gdf["area_ha"] > 0]
     combined_gdf = combined_gdf.dropna(axis=1, how="any")
     return combined_gdf
 
@@ -213,14 +216,7 @@ def convert_to_2d(geometry):
     Returns:
     Shapely geometry object with only X,Y coordinates
     """
-    if geometry.has_z:
-        if isinstance(geometry, Polygon):
-            exterior_2d = [(x, y) for x, y, z in geometry.exterior.coords]
-            interiors_2d = [
-                [(x, y) for x, y, z in interior.coords]
-                for interior in geometry.interiors
-            ]
-            return Polygon(exterior_2d, interiors_2d)
+    return shapely.force_2d(geometry)
 
 
 def geometry_to_dict(geom):
