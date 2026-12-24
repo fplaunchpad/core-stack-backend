@@ -334,7 +334,7 @@ class ComputeParamApiTests(SimpleTestCase):
         from stats_generator import api
 
         response = self._get(api.generate_stats_excel_file_data, compute="foo")
-        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.status_code, 400)
         self.assertIn("compute must be", response.data["message"])
 
 

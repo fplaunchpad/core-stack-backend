@@ -36,6 +36,8 @@ _SKIP_ID_FIELDS = {
     "watershed_code",
     "basin_code",
     "sub_basin_code",
+    "st_area",
+    "st_length",
     "time",
 }
 _SUM_UNITS = {"ha", "sqkm", "km2", "m2", "count"}

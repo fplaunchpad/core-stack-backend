@@ -113,7 +113,10 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
             "user_consent",
         ]
         read_only_fields = ["id"]
-        extra_kwargs = {"user_consent": {"required": False, "default": False}}
+        extra_kwargs = {
+            "email": {"required": True},
+            "user_consent": {"required": False, "default": False},
+        }
 
     def validate(self, attrs):
         if attrs["password"] != attrs["password_confirm"]:
