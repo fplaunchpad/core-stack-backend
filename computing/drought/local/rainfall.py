@@ -214,11 +214,12 @@ def season_rain(paths, year, normals, history):
         index = spi(totals[i], *gamma_fit(history_window_totals(history, w)))
         dry_spell = rules.dry_spell_in_window(dry[w - 1:w - 1 + WINDOW_WEEKS])
         trigger = rules.rain_trigger(dry_spell, deviation, index)
-        bands += [trigger.astype(np.int16), to_int16(deviation), to_int16(index, 100), dry_spell.astype(np.int16)]
+        bands += [trigger.astype(np.int16), to_int16(deviation), index * 100, dry_spell.astype(np.int16)]
         names += [f"trigger_w{w:02d}", f"deviation_pct_w{w:02d}", f"spi_x100_w{w:02d}", f"dry_spell_w{w:02d}"]
 
-    data = np.stack(bands).astype(np.int16)
+    data = np.stack(bands).astype(np.float32)  # SPI is compared with a threshold: not rounded
     data[:, ~land] = -32768
+    data[np.isnan(data)] = -32768
     years = f"{first_year}-{last_year}"
     write_stack(season_file(paths, year), data, transform, crs, names, -32768,
                 {"season": year, "rain_normal_years": years, "onset_rule": onset.RULE,
