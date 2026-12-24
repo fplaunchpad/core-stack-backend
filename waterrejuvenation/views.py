@@ -131,10 +131,15 @@ class WaterRejExcelFileViewSet(viewsets.ModelViewSet):
 
             compute_enabled = _as_bool(is_compute, False)
             processing_enabled = _as_bool(is_processing_required, True)
-            if compute_enabled and processing_enabled and (not start_date or not end_date):
+            closest_enabled = _as_bool(request.data.get("is_closest_wp", True), True)
+            if (
+                compute_enabled
+                and (processing_enabled or closest_enabled)
+                and (not start_date or not end_date)
+            ):
                 errors.append(
-                    "start_date and end_date are required when compute processing "
-                    "is enabled (YYYY-MM-DD)."
+                    "start_date and end_date are required when is_compute is true "
+                    "with is_processing_required or is_closest_wp (YYYY-MM-DD)."
                 )
                 continue
 

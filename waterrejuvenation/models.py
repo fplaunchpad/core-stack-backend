@@ -83,10 +83,12 @@ class WaterbodiesFileUploadLog(models.Model):
         print(f"is processing required: {self.is_processing_required}")
         print(f"is lullc required: {self.is_lulc_required}")
         if self.is_compute:
-            if self.is_processing_required and (not start_date or not end_date):
+            if (self.is_processing_required or self.is_closest_wp) and (
+                not start_date or not end_date
+            ):
                 raise ValueError(
-                    "start_date and end_date are required when is_compute and "
-                    "is_processing_required are true (YYYY-MM-DD)."
+                    "start_date and end_date are required when is_compute is true "
+                    "with is_processing_required or is_closest_wp (YYYY-MM-DD)."
                 )
             task_kwargs = {
                 "file_obj_id": self.id,
