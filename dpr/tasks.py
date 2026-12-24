@@ -36,21 +36,17 @@ def get_or_generate_dpr(plan, regenerate=False, language="en"):
             return dpr_report, False
 
     logger.info(f"Generating new DPR for plan {plan.id}")
-    dpr_report.status = "GENERATING"
-    dpr_report.save(update_fields=["status"])
     sync_odk_to_csdb()
     doc = generate_dpr_pdf(plan, language=language)
     s3_url = upload_dpr_to_s3(doc, plan.id, plan.plan, language)
 
     dpr_report.dpr_report_s3_url = s3_url
     dpr_report.dpr_generated_at = timezone.now()
-    dpr_report.status = "COMPLETED"
     dpr_report.last_updated_at = timezone.now()
     dpr_report.save(
         update_fields=[
             "dpr_report_s3_url",
             "dpr_generated_at",
-            "status",
             "last_updated_at",
         ]
     )
