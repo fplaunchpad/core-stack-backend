@@ -76,12 +76,7 @@ def rename_column_with_transformation(old_name, new_name, fc, transform, args):
 
 
 def sqm2sqkm(args):
-    value = args.get("value")
-    scale = args.get("scale")
-    value = ee.Number(value)
-    scale = ee.Number(scale)
-    value = value.multiply((scale.multiply(scale)).divide(1000000))
-    return value
+    return ee.Number(args.get("value")).divide(1000000)
 
 
 def generate_drought_layers(
@@ -778,13 +773,18 @@ def drought_chunk(
             current_year_triple
         )
 
-        roi = kharif_cropable.reduceRegions(roi, ee.Reducer.sum(), lulc_scale)
-        args = ee.Dictionary({"scale": lulc_scale})
+        pixel_area = ee.Image.pixelArea()
+        roi = kharif_cropable.multiply(pixel_area).reduceRegions(
+            roi, ee.Reducer.sum(), lulc_scale
+        )
+        args = ee.Dictionary({})
         roi = rename_column_with_transformation(
             "sum", "kharif_croppable_sqkm", roi, sqm2sqkm, args
         )
 
-        roi = kharif_cropped.reduceRegions(roi, ee.Reducer.sum(), lulc_scale)
+        roi = kharif_cropped.multiply(pixel_area).reduceRegions(
+            roi, ee.Reducer.sum(), lulc_scale
+        )
         roi = rename_column_with_transformation(
             "sum", "kharif_cropped_sqkm_" + str(current_year), roi, sqm2sqkm, args
         )
