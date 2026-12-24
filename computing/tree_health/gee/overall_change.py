@@ -88,7 +88,7 @@ def tree_health_overall_change_raster(
         task_id_list = check_task_status([task_id])
         print("Overall Change task_id_list", task_id_list)
 
-    layer_at_geoserver = True
+    layer_at_geoserver = False
     if is_gee_asset_exists(asset_id):
         make_asset_public(asset_id)
         layer_id = save_layer_info_to_db(
@@ -107,7 +107,6 @@ def tree_health_overall_change_raster(
         res = sync_raster_gcs_to_geoserver(
             "tree_overall_raster", description, description, "tree_overall_style"
         )
-        layer_at_geoserver = True
 
         if res and layer_id:
             layer_at_geoserver = True
