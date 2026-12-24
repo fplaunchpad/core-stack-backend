@@ -40,7 +40,23 @@ class SyncFormTypeTest(TestCase):
         from moderation.utils.update_csdb import _FORM_SYNC_CONFIG
         from moderation.utils.form_mapping import corestack
 
-        for resource_type, (form_key, _) in _FORM_SYNC_CONFIG.items():
+        forms = {
+            "settlement": "Settlement Form",
+            "well": "Well Form",
+            "waterbody": "water body form",
+            "cropping": "cropping pattern form",
+            "plan_gw": "new recharge structure form",
+            "plan_agri": "new irrigation form",
+            "livelihood": "livelihood form",
+            "main_swb": "propose maintenance on water structure form",
+            "main_gw": "propose maintenance on existing water recharge form",
+            "main_swb_rs": "propose maintenance of remotely sensed water structure form",
+            "main_agri": "propose maintenance on existing irrigation form",
+            "agrohorticulture": "Agrohorticulture",
+        }
+        self.assertEqual(set(_FORM_SYNC_CONFIG), set(forms))
+
+        for resource_type, form_key in forms.items():
             mock_client.get_edited_updated_submissions.reset_mock()
             sync_form_type(resource_type)
             call_kwargs = mock_client.get_edited_updated_submissions.call_args[1]
@@ -66,7 +82,11 @@ class SyncFormTypeTest(TestCase):
         mock_client.get_edited_updated_submissions.return_value = []
         mock_client_cls.return_value = mock_client
 
+        row = MagicMock()
         with patch("moderation.models.SyncMetadata.objects") as mock_meta:
-            sync_form_type("settlement")
+            mock_meta.get_or_create.return_value = (row, False)
+            self.assertTrue(sync_form_type("settlement"))
+            row.update_last_synced.assert_not_called()
+            row.save.assert_not_called()
             mock_meta.update.assert_not_called()
             mock_meta.filter.assert_not_called()
