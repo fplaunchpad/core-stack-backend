@@ -25,6 +25,7 @@ from utilities.gee_utils import (
     get_gee_dir_path,
     export_vector_asset_to_gee,
     check_task_status,
+    is_gee_asset_exists,
     make_asset_public,
 )
 from nrm_app.celery import app
@@ -219,6 +220,8 @@ def generate_forest_fire_layer(
     # --------------------------------------------------------------
     # Export to GEE
     # --------------------------------------------------------------
+    if is_gee_asset_exists(asset_id):
+        ee.data.deleteAsset(asset_id)
     task_id = export_vector_asset_to_gee(fc, description, asset_id)
 
     if sync_to_geoserver and task_id:
