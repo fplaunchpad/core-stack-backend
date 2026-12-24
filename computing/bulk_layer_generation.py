@@ -372,6 +372,7 @@ def layer_exists_locally(name: str, location: Mapping[str, str]) -> bool:
 DATASET_ALIAS_GROUPS = (
     frozenset({"LULC_v3", "LULC_level_3"}),
     frozenset({"Livestock Census", "Livestock Census 2019"}),
+    frozenset({"Facilities Points", "Facilities Proximity"}),
 )
 
 
@@ -409,7 +410,7 @@ def _layer_output_present(
     layer: Layer, location: Mapping[str, str] | None = None
 ) -> bool:
     path = layer.gee_asset_path
-    if not path or str(path).startswith("projects/"):
+    if not path or str(path).startswith(("projects/", "not applicable")):
         # Not a local file path; the Layer row is the only evidence we have.
         return True
     from computing.pending_geoserver_sync import _resolve_local_path

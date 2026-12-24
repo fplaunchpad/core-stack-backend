@@ -1328,11 +1328,7 @@ def run_facilities_pipeline(
         block = registration_scope.tehsil_name
         registrations: dict[str, dict[str, Any]] = {}
         for role, published in registrable_layers.items():
-            dataset_name = (
-                output_config.get("dataset_name", "Facilities Proximity")
-                if role == "village_properties"
-                else output_config.get("points_dataset_name", "Facilities Proximity")
-            )
+            dataset_name = output_config.get("dataset_name", "Facilities Proximity")
             layer_id = save_layer_info_to_db(
                 state=state,
                 district=district,
@@ -1343,7 +1339,7 @@ def run_facilities_pipeline(
                     if published_layers
                     else published["gpkg_path"]
                 ),
-                dataset_name="Facilities Proximity",
+                dataset_name=dataset_name,
                 algorithm=ALGORITHM,
                 algorithm_version=ALGORITHM_VERSION,
                 misc={"is_generated_locally": True},
