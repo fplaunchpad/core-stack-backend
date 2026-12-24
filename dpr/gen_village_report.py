@@ -76,6 +76,11 @@ def _cluster_to_color(raw):
     return "red"
 
 
+def _map_color(raw):
+    """Color of a village on a map. Villages without a cluster are black."""
+    return _cluster_to_color(raw) if _safe_cluster(raw) else "black"
+
+
 def _cluster_label(raw):
     """Convert a cat_cluster string to a title-cased label (High/Medium/Low)."""
     c = str(raw).strip().title() if raw is not None else ""
@@ -1795,33 +1800,13 @@ def get_all_villages_land_cultivation(state, district, block, df=None):
             .str.strip()
         )
 
-        village_ids = [
-            str(v).strip()
-            for v in df["village_id"].dropna().unique()
-            if str(v).strip() not in ("", "0")
-        ]
-
         village_data = {}
-
-        for village_id in village_ids:
-
-            cultivation_info = get_land_cultivation(
-                state,
-                district,
-                block,
-                village_id,
-                df=df
-            )
-
-            if not cultivation_info:
-                village_data[village_id] = {
-                    "land_utilization_color": "black",
-                }
+        for _, row in df.iterrows():
+            village_id = str(row.get("village_id", "")).strip()
+            if not village_id or village_id == "0":
                 continue
-
-            colors = cultivation_info.get("colors", ["black"])
             village_data[village_id] = {
-                "land_utilization_color": colors[0] if len(colors) > 0 else "black",
+                "land_utilization_color": _map_color(row.get("agriculture_land_cultivation_cat_cluster")),
             }
 
         return village_data
@@ -2392,16 +2377,10 @@ def get_all_villages_basic_infrastructure(state, district, block, df=None, df_nr
 
             row = matched.iloc[0]
 
-            def _c2col(raw):
-                c = str(raw).strip().upper() if raw is not None else ""
-                if c == "HIGH":   return "green"
-                if c == "MEDIUM": return "yellow"
-                return "red"
-
             result[village_id] = {
-                "road_color":    _c2col(row.get("road_connectivity_cat_cluster")),
-                "energy_color":  _c2col(row.get("energy_access_cat_cluster")),
-                "housing_color": _c2col(row.get("housing_quality_cat_cluster")),
+                "road_color":    _map_color(row.get("road_connectivity_cat_cluster")),
+                "energy_color":  _map_color(row.get("energy_access_cat_cluster")),
+                "housing_color": _map_color(row.get("housing_quality_cat_cluster")),
             }
 
         return result
@@ -2456,8 +2435,8 @@ def get_all_villages_health_and_wash(state, district, block, df=None):
             row = matched_rows.iloc[0]
 
             village_data[village_id] = {
-                "maternal_child_health_color": _cluster_to_color(row.get("maternal_child_health_cat_cluster")),
-                "water_sanitation_color":      _cluster_to_color(row.get("water_sanitation_cat_cluster")),
+                "maternal_child_health_color": _map_color(row.get("maternal_child_health_cat_cluster")),
+                "water_sanitation_color":      _map_color(row.get("water_sanitation_cat_cluster")),
             }
 
         return village_data
@@ -2540,7 +2519,7 @@ def get_all_villages_financial_inclusion(state, district, block, df=None, df_fac
             if not village_id or village_id == "0":
                 continue
             result[village_id] = {
-                "financial_color": _cluster_to_color(row.get("financial_inclusion_cat_cluster")),
+                "financial_color": _map_color(row.get("financial_inclusion_cat_cluster")),
             }
 
         return result
@@ -2571,7 +2550,7 @@ def get_all_villages_welfare_inclusion(state, district, block, df=None, df_facil
             if not village_id or village_id == "0":
                 continue
             result[village_id] = {
-                "welfare_color": _cluster_to_color(row.get("social_protection_cat_cluster")),
+                "welfare_color": _map_color(row.get("social_protection_cat_cluster")),
             }
 
         return result
@@ -2602,8 +2581,8 @@ def get_all_villages_community_institutes(state, district, block, df=None):
             if not village_id or village_id == "0":
                 continue
             village_data[village_id] = {
-                "community_color": _cluster_to_color(row.get("institutionalization_cat_cluster")),
-                "civic_color":     _cluster_to_color(row.get("civic_infrastructure_cat_cluster")),
+                "community_color": _map_color(row.get("institutionalization_cat_cluster")),
+                "civic_color":     _map_color(row.get("civic_infrastructure_cat_cluster")),
             }
 
         return village_data
@@ -2636,8 +2615,8 @@ def get_all_villages_livestock_management(state, district, block, df=None, df_fa
             if not village_id or village_id == "0":
                 continue
             village_data[village_id] = {
-                "veterinary_color": _cluster_to_color(row.get("livestock_veterinary_cat_cluster")),
-                "pasture_color":    _cluster_to_color(row.get("livelihoods_common_resources_cat_cluster")),
+                "veterinary_color": _map_color(row.get("livestock_veterinary_cat_cluster")),
+                "pasture_color":    _map_color(row.get("livelihoods_common_resources_cat_cluster")),
             }
 
         return village_data
@@ -2679,7 +2658,10 @@ def get_all_villages_irrigation_infra(state, district, block, df=None):
                     score = float(row.get("agriculture_irrigation_watershed_cat_value", 0))
                 except Exception:
                     pass
-                color = "green" if score > 0.66 else ("yellow" if score >= 0.33 else "red")
+                if pd.isna(score):
+                    color = "black"
+                else:
+                    color = "green" if score > 0.66 else ("yellow" if score >= 0.33 else "red")
             village_data[village_id] = {"irrigation_watershed_color": color}
 
         return village_data
@@ -2712,8 +2694,8 @@ def get_all_villages_agri_support_service(state, district, block, df=None, df_fa
             if not village_id or village_id == "0":
                 continue
             village_data[village_id] = {
-                "agri_support_color": _cluster_to_color(row.get("agriculture_support_services_cat_cluster")),
-                "agri_market_color":  _cluster_to_color(row.get("agricultural_markets_cat_cluster")),
+                "agri_support_color": _map_color(row.get("agriculture_support_services_cat_cluster")),
+                "agri_market_color":  _map_color(row.get("agricultural_markets_cat_cluster")),
             }
 
         return village_data
@@ -2781,7 +2763,7 @@ def get_all_villages_ecological_climate_resiliance(state, district, block, df=No
                 continue
             total = nrega_totals.get(village_id, 0)
             village_data[village_id] = {
-                "organic_farming_color": _cluster_to_color(row.get("agriculture_organic_farming_cat_cluster")),
+                "organic_farming_color": _map_color(row.get("agriculture_organic_farming_cat_cluster")),
                 "nrega_work_color":      _nrega_color(total),
             }
 
