@@ -6,6 +6,9 @@ from moderation.utils.utils import LULC_MODE_BY_STRUCTURE
 
 EE_AVAILABLE = ee_initialize()
 
+# A cell of the HydroSHEDS 03DIR flow directions is 3 arc-seconds wide.
+FLOW_CELL_DEG = 3 / 3600
+
 
 def _lulc_image():
     return ee.Image(LULC_ASSET).select(0).rename("lulc")
@@ -141,18 +144,10 @@ def compute_lulc_downstream(lat: float, lon: float, n_steps: int = 3) -> str | N
 
         dx_cell, dy_cell = D8[dir_val]
 
-        dx_m = dx_cell * cell.getInfo()
-        dy_m = dy_cell * cell.getInfo()
-
-        # Move in projected coordinate system
-        pt_3857 = current_pt.transform("EPSG:3857", 1)
-        coords = pt_3857.coordinates().getInfo()
-
-        new_x = coords[0] + dx_m
-        new_y = coords[1] + dy_m
-
-        current_pt = ee.Geometry.Point([new_x, new_y], "EPSG:3857").transform(
-            "EPSG:4326", 1
+        # Move by one cell of the flow direction grid
+        cur_lon, cur_lat = current_pt.coordinates().getInfo()
+        current_pt = ee.Geometry.Point(
+            [cur_lon + dx_cell * FLOW_CELL_DEG, cur_lat + dy_cell * FLOW_CELL_DEG]
         )
 
     # -----------------------------
