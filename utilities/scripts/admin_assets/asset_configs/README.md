@@ -6,17 +6,17 @@ sanitised village boundary layer.
 Validate a config without writing outputs:
 
 ```bash
-python utilities/scripts/build_admin_boundary_assets.py \
+python utilities/scripts/admin_assets/build_cs_admin_boundary_assets.py \
   asset antyodaya --validate-only
 ```
 
 Build both GeoPackage and GeoJSON outputs:
 
 ```bash
-python utilities/scripts/build_admin_boundary_assets.py \
+python utilities/scripts/admin_assets/build_cs_admin_boundary_assets.py \
   asset antyodaya --overwrite
 
-python utilities/scripts/build_admin_boundary_assets.py \
+python utilities/scripts/admin_assets/build_cs_admin_boundary_assets.py \
   asset livestock --overwrite
 ```
 
