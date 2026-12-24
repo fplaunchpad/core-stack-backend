@@ -1319,8 +1319,7 @@
         try {
             blockAverageScores = JSON.parse('{{ block_average_scores|escapejs }}');
         } catch (error) {
-            blockAverageScores = [0.65, 0.58, 0.70, 0.62, 0.60, 0.68, 0.72, 0.65, 0.68, 0.65];
-            console.warn('Using dummy block average scores');
+            console.warn('Tehsil average scores not available:', error);
         }
 
         if (villageScores && Array.isArray(villageScores) && villageScores.length > 0) {
