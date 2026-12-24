@@ -599,12 +599,16 @@ def download_to_file(url: str, destination: Path, timeout: int = DEFAULT_TIMEOUT
         url,
         headers={"User-Agent": "corestack-public-api-client/2.0"},
     )
-    with urllib.request.urlopen(request, timeout=timeout) as response, destination.open("wb") as handle:
-        while True:
-            chunk = response.read(1024 * 128)
-            if not chunk:
-                break
-            handle.write(chunk)
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        chunk = response.read(1024 * 128)
+        # GeoServer reports errors as an XML page with status 200.
+        if chunk.lstrip().startswith(b"<"):
+            snippet = " ".join(chunk.decode("utf-8", errors="replace").split())[:280]
+            raise PublicAPIError(f"The reply is an XML or HTML page, not a layer: {snippet}")
+        with destination.open("wb") as handle:
+            while chunk:
+                handle.write(chunk)
+                chunk = response.read(1024 * 128)
 
 
 def resolve_runtime_config(
@@ -1044,6 +1048,9 @@ def maybe_limit(items: list[Any], limit: int | None) -> list[Any]:
 
 
 def infer_layer_extension(layer: dict[str, Any]) -> str:
+    layer_format = str(layer.get("format") or "").lower()
+    if layer_format in {"gpkg", "fgb", "zip"}:
+        return layer_format
     layer_type = str(layer.get("layer_type", "")).lower()
     if layer_type == "raster":
         return "tif"
@@ -1156,6 +1163,10 @@ def filter_village_geometries(
             == normalize_match_text(matched_name)
         ]
         if selected:
+            print(
+                f"Auto-resolved village {village_name!r} -> {matched_name!r} "
+                f"(score {resolution.best_match.score:.3f}, margin {resolution.margin:.3f})"
+            )
             return {**geojson, "features": selected}
     raise PublicAPIError(
         "\n".join(
@@ -2071,6 +2082,8 @@ def download_for_tehsil_target(
         selected_layers = filter_layers_by_type(generated_layers, args.layer_types)
         if args.layer_types:
             write_json(metadata_dir / "selected_layer_urls.json", selected_layers)
+        else:
+            (metadata_dir / "selected_layer_urls.json").unlink(missing_ok=True)
         generated_layers = selected_layers
         print(f"Discovered {len(generated_layers)} selected generated layers.")
 
@@ -2141,6 +2154,9 @@ def download_for_tehsil_target(
         mws_ids = [args.mws_id]
     elif point_mws_id and not args.all_mws_in_tehsil and {"mws_data", "mws_kyl", "mws_report"} & streams:
         mws_ids = [point_mws_id]
+    elif location.get("resolved_via") == "latlon" and not args.all_mws_in_tehsil:
+        if {"mws_data", "mws_kyl", "mws_report"} & streams:
+            print("No MWS contains this point. Use --all-mws-in-tehsil to download all of the tehsil.")
     elif mws_geometries is not None:
         mws_ids = maybe_limit(extract_mws_ids(mws_geometries), args.mws_limit)
 
