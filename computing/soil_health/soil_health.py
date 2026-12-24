@@ -391,6 +391,7 @@ def vectorize_soil_health(
     block=None,
     asset_suffix=None,
     roi=None,
+    precomputed_roi_dir=PRECOMPUTED_TEHSIL_WATERSHED_DIR,
     push_to_geoserver=True,
     sync_layer_metadata=True,
     lulc_mode=None,
@@ -403,7 +404,7 @@ def vectorize_soil_health(
         district,
         roi,
         state,
-        precomputed_roi_dir=PRECOMPUTED_TEHSIL_WATERSHED_DIR,
+        precomputed_roi_dir=precomputed_roi_dir,
     )
     base_layer_name = f"{asset_suffix}_soil_health"
     output_layer_name = f"{base_layer_name}_vector"
@@ -519,6 +520,7 @@ def soil_health_local(
         block,
         asset_suffix,
         roi,
+        precomputed_roi_dir,
         push_to_geoserver,
         sync_layer_metadata,
         lulc_mode=cached_lulc_mode,
