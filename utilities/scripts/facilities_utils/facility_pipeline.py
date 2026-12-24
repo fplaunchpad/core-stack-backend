@@ -92,6 +92,9 @@ def run_clean(args: argparse.Namespace) -> None:
             sample_rows=args.sample_rows,
             chunksize=args.chunksize,
         )
+        # A sample has no fingerprint, so that a full run processes the source.
+        if args.sample_rows:
+            fingerprint = None
         summary["fingerprint"] = fingerprint
         summary["processed_at_utc"] = datetime.now(timezone.utc).replace(microsecond=0).isoformat()
         summary["sample_rows"] = args.sample_rows
