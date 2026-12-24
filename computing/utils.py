@@ -335,6 +335,29 @@ def merge_chunks(
         return None
 
 
+def delete_merged_chunks(chunk_asset_ids, merged_asset_id, size, account_id=None):
+    """Delete the chunk assets, once the merged asset has all the features.
+
+    They are kept when the merged asset is incomplete, so that another run only has to
+    make the missing ones. account_id is the account that owns the chunks, if it is not
+    the current one.
+    """
+    if not is_gee_asset_exists(merged_asset_id):
+        return
+    if ee.FeatureCollection(merged_asset_id).size().getInfo() != size:
+        return
+    if account_id:
+        ee_initialize(account_id)
+    for chunk_asset_id in chunk_asset_ids:
+        try:
+            if is_gee_asset_exists(chunk_asset_id):
+                ee.data.deleteAsset(chunk_asset_id)
+        except Exception as e:
+            print(f"Failed to delete {chunk_asset_id}: {e}")
+    if account_id:
+        ee_initialize()
+
+
 def fix_invalid_geometry_in_gdf(gdf):
     invalid = gdf[~gdf.is_valid]
     if not invalid.empty:
