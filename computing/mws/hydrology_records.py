@@ -10,9 +10,10 @@ and the next step reads it before using that output:
   runoff without a record (made before records existed, i.e. the LULC v3-era runoff, or a run
   that did not finish), runoff whose record does not match the current inputs, and runoff made
   before the lead-in (no runoff on July 1-5; it has to be made again).
-* base layer (hydrology_<period>_<Y>_<Y+1>_record.json): the hydrology algorithm version and the
-  runoff records it was built from. An out-of-date base layer is rebuilt; the tehsil API refuses
-  base layers without a current record.
+* base layer (hydrology_<period>_<Y>_<Y+1>_record.json): the hydrology algorithm version, the
+  runoff records it was built from and a fingerprint of the ET rasters (and, for the annual layer,
+  of the aquifer map). An out-of-date base layer is rebuilt; the tehsil API refuses base layers
+  without a current record.
 * tehsil layer (<layer name>_record.json): the algorithm version and the base layer records it
   was cut from. An up-to-date tehsil layer is not rebuilt unless overwrite is asked.
 
@@ -136,6 +137,16 @@ def lulc_identity(path, year, lulc_version=None):
         identity["status"] = entry.get("status")
         identity["written"] = entry.get("written")
     return identity
+
+
+def files_digest(paths):
+    """Short fingerprint of the names, sizes and write times of files: changes when one is added,
+    removed or written again. None when none of them is on this machine."""
+    files = sorted(Path(path) for path in paths if Path(path).is_file())
+    if not files:
+        return None
+    stats = [(path.name, path.stat().st_size, int(path.stat().st_mtime)) for path in files]
+    return hashlib.sha1(json.dumps(stats).encode()).hexdigest()[:16]
 
 
 def record_path_for(output_path):
@@ -314,20 +325,23 @@ def check_runoff_record(year_dir, year, *, lulc_path=None, slope_path=RUNOFF_SLO
 # ----------------------------------------------------------------------------------- base layers
 
 
-def base_layer_record(*, algorithm_version, runoff_records):
+def base_layer_record(*, algorithm_version, runoff_records, input_digests=None):
+    """input_digests: files_digest of each input other than the runoff, by name."""
     return {
         "kind": "hydrology_base_layer",
         "algorithm_version": algorithm_version,
         "runoff": {record["year"]: digest(record) for record in runoff_records},
+        "inputs": input_digests or {},
         "created": _now(),
     }
 
 
-def base_layer_problem(output_path, *, algorithm_version, runoff_records=None):
+def base_layer_problem(output_path, *, algorithm_version, runoff_records=None, input_digests=None):
     """None when the base layer at output_path is up to date, otherwise why it is not.
 
-    Without runoff_records only the record's algorithm version is checked (for callers that
-    don't have the runoff, like the tehsil API)."""
+    Without runoff_records and input_digests only the record's algorithm version is checked (for
+    callers that don't have the inputs, like the tehsil API). An input is compared only if it is
+    on this machine (its digest is not None) and the record has a fingerprint of it."""
     output_path = Path(output_path)
     if not output_path.is_file():
         return "missing"
@@ -340,6 +354,10 @@ def base_layer_problem(output_path, *, algorithm_version, runoff_records=None):
         expected = {item["year"]: digest(item) for item in runoff_records}
         if record.get("runoff") != expected:
             return "built from runoff that has since been rerun"
+    recorded = record.get("inputs") or {}
+    for name, value in (input_digests or {}).items():
+        if value is not None and recorded.get(name) not in (None, value):
+            return f"not built from the {name} files that are there now"
     return None
 
 
