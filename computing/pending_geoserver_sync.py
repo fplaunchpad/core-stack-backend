@@ -429,8 +429,8 @@ def _expand_soil_health_raster(entry):
     """
     A soil health raster row holds one nutrient's path under the bare layer
     name, but each nutrient is a separate GeoServer layer
-    ``<layer_name>_<nutrient>``. Returns one entry per nutrient file (the row
-    is only flipped by the last one), or the entry itself if it doesn't apply.
+    ``<layer_name>_<nutrient>``. Returns one entry per nutrient file (only the
+    last one has the ``layer_id`` of the row), or the entry itself if it doesn't apply.
     """
     path = entry.get("path")
     if (
@@ -561,13 +561,18 @@ def _queue_local_entries(entries, dry_run, skip_stac=True):
     from computing.tasks import GEOSERVER_QUEUE, publish_local_layer
 
     summary = _empty_summary()
-    expanded = [sub for entry in entries for sub in _expand_soil_health_raster(entry)]
+    expanded = []  # (entry, args), args None if there is no local file
+    for entry in entries:
+        subs = [(s, _publish_args(s)) for s in _expand_soil_health_raster(entry)]
+        if any(args is None for _, args in subs):
+            # A row is synced only when all of its nutrients can be pushed.
+            subs = [(s, args and {**args, "layer_id": None}) for s, args in subs]
+        expanded.extend(subs)
     planned = []  # (info, args), args shared by layers of one datastore
     groups = {}
-    for entry in expanded:
+    for entry, args in expanded:
         summary["found"] += 1
         info = _layer_info(entry)
-        args = _publish_args(entry)
         if args is None:
             logger.warning(
                 "Cannot push %s:%s (no local file at %s); leaving it unsynced",
