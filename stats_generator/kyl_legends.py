@@ -57,6 +57,8 @@ SOGE_CLASS_MAP = {
     4: "Not Assessed",
 }
 SOGE_CLASS_TO_ID = {label: code for code, label in SOGE_CLASS_MAP.items()}
+# Spellings used in the yearly SOGE layers
+SOGE_CLASS_TO_ID.update({"Semi Critical": 1, "Not Accessed": 4})
 SOGE_CLASS_LEGEND = {
     str(code): label for code, label in SOGE_CLASS_MAP.items()
 }
