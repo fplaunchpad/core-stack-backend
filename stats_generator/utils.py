@@ -2809,7 +2809,7 @@ def create_excel_for_nrega_assets(
 ):
     workCategoryMapping = {
         "SWC - Landscape level impact": "Soil and water conservation",
-        "Agri Impact - HH, Community": "Land restoration",
+        "Agri Impact - HH,  Community": "Land restoration",
         "Plantation": "Plantations",
         "Irrigation - Site level impact": "Irrigation on farms",
         "Irrigation Site level - Non RWH": "Other farm works",
