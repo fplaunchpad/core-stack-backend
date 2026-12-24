@@ -25,8 +25,20 @@ reset_local_migrations() {
     find . -path "*/migrations/*.pyc" -delete
 }
 
+# Prints 1 if the database has a record of applied migrations.
+database_has_migrations() {
+    python manage.py shell -c "from django.db import connection; print(int('django_migrations' in connection.introspection.table_names()))" |
+        tail -n 1
+}
+
+# Django records applied migrations by name. In an existing database a new
+# 0001_initial counts as applied, and its changes are skipped.
 if [ "${RESET_LOCAL_MIGRATIONS:-0}" = "1" ]; then
-    reset_local_migrations
+    if [ "$(database_has_migrations)" = "0" ]; then
+        reset_local_migrations
+    else
+        echo "Keeping the migrations: the database is not empty (RESET_LOCAL_MIGRATIONS=1)."
+    fi
 fi
 
 ensure_local_migration_packages
@@ -39,6 +51,41 @@ python manage.py migrate --plan --skip-checks
 
 echo "Applying Django migrations (including restored initial tables)..."
 python manage.py migrate --fake-initial --noinput --skip-checks
+
+echo "Checking that the database has all tables and columns of the models..."
+database_complete=1
+python manage.py shell <<'PY' || database_complete=0
+import sys
+from django.apps import apps
+from django.db import connection
+
+missing = []
+with connection.cursor() as cursor:
+    tables = set(connection.introspection.table_names(cursor))
+    for model in apps.get_models(include_auto_created=True):
+        table = model._meta.db_table
+        if not model._meta.managed or model._meta.proxy:
+            continue
+        if table not in tables:
+            missing.append(table)
+            continue
+        columns = {
+            column.name
+            for column in connection.introspection.get_table_description(cursor, table)
+        }
+        missing += [
+            f"{table}.{field.column}"
+            for field in model._meta.local_concrete_fields
+            if field.column not in columns
+        ]
+if missing:
+    print("WARNING: The database does not have: " + ", ".join(missing))
+    print(
+        "The migration files are newer than the database, and Django has skipped them. "
+        "Add these by hand, or start with an empty database."
+    )
+    sys.exit(1)
+PY
 
 echo "Collecting static files..."
 python manage.py collectstatic --noinput --clear --skip-checks
@@ -85,4 +132,8 @@ else:
 PY
 fi
 
-echo "Database and static setup completed."
+if [ "$database_complete" = "1" ]; then
+    echo "Database and static setup completed."
+else
+    echo "WARNING: Setup finished, but the check of the tables and columns failed. See the messages above."
+fi
