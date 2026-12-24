@@ -19,7 +19,7 @@ logger = setup_logger(__name__)
 
 @app.task(bind=True, name="plans.send_monthly_plan_report")
 def send_monthly_plan_report(self, force=False):
-    now = timezone.now()
+    now = timezone.localtime()
     _, last_day = calendar.monthrange(now.year, now.month)
     if not force and now.day != last_day:
         logger.info(f"Not last day of month ({now.day}/{last_day}), skipping.")
