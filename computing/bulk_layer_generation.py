@@ -300,6 +300,24 @@ LOCAL_TASK_LAYER_PREFIXES = {
     "computing.zoi_layers.zoi_local.generate_zoi": "waterbodies_zoi_",
 }
 
+# Both terrain land use pipelines write to "Terrain LULC", and their layer names
+# differ only at the end.
+LOCAL_TASK_LAYER_SUFFIXES = {
+    "computing.lulc_X_terrain.lulc_on_plain_cluster_local.lulc_on_plain_cluster_local": "_lulc_plain",
+    "computing.lulc_X_terrain.lulc_on_slope_cluster_local.lulc_on_slope_cluster_local": "_lulc_slope",
+}
+
+
+def layer_name_filters(task_name: str | None) -> dict[str, str]:
+    """Arguments of ``datasets_exist_locally`` that select the layers of one task."""
+    filters = {}
+    if task_name in LOCAL_TASK_LAYER_PREFIXES:
+        filters["layer_name_prefix"] = LOCAL_TASK_LAYER_PREFIXES[task_name]
+    if task_name in LOCAL_TASK_LAYER_SUFFIXES:
+        filters["layer_name_suffix"] = LOCAL_TASK_LAYER_SUFFIXES[task_name]
+    return filters
+
+
 # Hydrology pipelines are plain-function runners writing one shared "Hydrology"
 # dataset; fortnightly and annual layers differ only by layer-name prefix (see
 # generate_hydrology_local._layer_name), so a sync filter needs both.
@@ -360,11 +378,15 @@ def layer_exists_locally(name: str, location: Mapping[str, str]) -> bool:
         dataset_names, layer_name_prefix = get_layer_sync_filter(name)
     except ValueError:
         return False
+    filters = {}
     if layer_name_prefix:
-        return datasets_exist_locally(
-            dataset_names, location, layer_name_prefix=layer_name_prefix
-        )
-    return datasets_exist_locally(dataset_names, location)
+        filters["layer_name_prefix"] = layer_name_prefix
+    try:
+        task_name = getattr(get_pipeline(name, compute="local"), "name", None)
+    except ValueError:
+        task_name = None
+    filters.update(layer_name_filters(task_name))
+    return datasets_exist_locally(dataset_names, location, **filters)
 
 
 # Dataset names that are alternatives for the same layer (a task writes
@@ -389,6 +411,7 @@ def datasets_exist_locally(
     dataset_names: tuple[str, ...],
     location: Mapping[str, str],
     layer_name_prefix: str | None = None,
+    layer_name_suffix: str | None = None,
 ) -> bool:
     for group in _required_dataset_groups(dataset_names):
         layers = Layer.objects.filter(
@@ -400,6 +423,8 @@ def datasets_exist_locally(
         ).select_related("dataset")
         if layer_name_prefix:
             layers = layers.filter(layer_name__startswith=layer_name_prefix)
+        if layer_name_suffix:
+            layers = layers.filter(layer_name__endswith=layer_name_suffix)
         if not any(_layer_output_present(layer, location=location) for layer in layers):
             return False
     return True
