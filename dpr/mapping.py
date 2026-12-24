@@ -1,3 +1,5 @@
+from django.utils import timezone
+
 from dpr.models import (
     Agri_maintenance,
     GW_maintenance,
@@ -342,6 +344,28 @@ def _sync_maintenance_activity(
     return True
 
 
+def delete_derived_maintenance(plan_id):
+    """
+    Soft-delete the maintenance records that populate_maintenance_from_waterbody
+    derived from water bodies and wells that are deleted. Records that came from
+    an ODK maintenance form have a submission_time and are left alone.
+    """
+    for source in (ODK_waterbody, ODK_well):
+        deleted_ids = list(
+            source.objects.filter(plan_id=plan_id, is_deleted=True).values_list(
+                "pk", flat=True
+            )
+        )
+        for model in (GW_maintenance, Agri_maintenance, SWB_maintenance):
+            model.objects.filter(
+                plan_id=plan_id,
+                work_id__in=deleted_ids,
+                submission_time__isnull=True,
+            ).exclude(is_deleted=True).update(
+                is_deleted=True, deleted_at=timezone.now()
+            )
+
+
 # MARK: Water Structures Data and Well Data
 def populate_maintenance_from_waterbody(plan, create_missing=True):
     """
@@ -349,6 +373,9 @@ def populate_maintenance_from_waterbody(plan, create_missing=True):
     (GW_maintenance, Agri_maintenance, SWB_maintenance) based on the structure type.
 
     Does the same for wells maintenance -- populating the irrigation table
+
+    Deleted water bodies and wells are skipped, and the maintenance records
+    derived from them are deleted as well.
 
     Args:
         plan: Plan object containing plan details
@@ -362,11 +389,18 @@ def populate_maintenance_from_waterbody(plan, create_missing=True):
         dict with "created" and "refreshed" counts.
     """
     stats = {"created": 0, "refreshed": 0}
+    delete_derived_maintenance(plan.id)
     # Get all waterbody records for the plan
-    waterbodies = ODK_waterbody.objects.filter(plan_id=plan.id).exclude(
-        status_re="rejected"
+    waterbodies = (
+        ODK_waterbody.objects.filter(plan_id=plan.id)
+        .exclude(status_re="rejected")
+        .exclude(is_deleted=True)
     )
-    wells = ODK_well.objects.filter(plan_id=plan.id).exclude(status_re="rejected")
+    wells = (
+        ODK_well.objects.filter(plan_id=plan.id)
+        .exclude(status_re="rejected")
+        .exclude(is_deleted=True)
+    )
     print(f"Found {waterbodies.count()} waterbody records for plan {plan.id}")
     print(f"Found {wells.count()} well records for plan {plan.id}")
 

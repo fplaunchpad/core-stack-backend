@@ -6,6 +6,7 @@ from django.utils import timezone
 from rest_framework.decorators import api_view, schema
 from rest_framework.response import Response
 
+from dpr.mapping import delete_derived_maintenance
 from moderation.tasks import sync_odk_data_task
 from moderation.views import sync_odk_to_csdb
 from .utils.utils import MODEL_FIELD_EXTRACTORS
@@ -132,6 +133,8 @@ def delete_submission(request, form_name, uuid):
         obj.deleted_at = timezone.now()
         obj.deleted_by = request.user if request.user.is_authenticated else None
         obj.save(update_fields=["is_deleted", "deleted_at", "deleted_by"])
+        if form_name in ("Waterbody", "Well"):
+            delete_derived_maintenance(obj.plan_id)
         return Response({"success": True})
     except Model.DoesNotExist:
         return Response({"success": False, "message": "Not found"}, status=404)
