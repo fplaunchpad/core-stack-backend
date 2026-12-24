@@ -7,7 +7,8 @@ from utilities.constants import (
 )
 
 """
-Function to get the first date of the month of input start date and the last date of this month.
+Function to get the first date of the month of input start date and the first date of the next month.
+filterDate leaves out the end date, so the two dates cover the whole month.
 It is used to advance the time range by 1 month in future code.
 """
 
@@ -17,7 +18,7 @@ def get_start_and_end_of_month(input_date):
     month = input_date.get("month")
 
     start_of_month = ee.Date.fromYMD(year, month, 1)
-    end_of_month = start_of_month.advance(1, "month").advance(-1, "day")
+    end_of_month = start_of_month.advance(1, "month")
 
     return start_of_month, end_of_month
 
