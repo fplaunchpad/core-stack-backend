@@ -1,5 +1,6 @@
 import ee
 from computing.utils import (
+    get_asset_start,
     sync_layer_to_geoserver,
     save_layer_info_to_db,
     update_layer_sync_status,
@@ -192,6 +193,7 @@ def sync_to_db_and_geoserver(
     """
     if is_gee_asset_exists(asset_id):
         make_asset_public(asset_id)
+        start_year = int(get_asset_start(asset_id, "doubly_cropped_area_"))
         layer_id = save_layer_info_to_db(
             state,
             district,
