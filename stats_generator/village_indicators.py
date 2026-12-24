@@ -411,14 +411,6 @@ def extract_antyodaya(df_antyodaya, v_id):
     if village_rows.empty:
         return default_row
 
-    missing_columns = [
-        column for column in required_columns if column not in df_antyodaya.columns
-    ]
-    if missing_columns:
-        raise ValueError(
-            "Antyodaya sheet is missing required columns: " + ", ".join(missing_columns)
-        )
-
     row = village_rows.iloc[0]
 
     def excel_value(value):
@@ -426,7 +418,9 @@ def extract_antyodaya(df_antyodaya, v_id):
             return None
         return value.item() if hasattr(value, "item") else value
 
-    return {column: excel_value(row[column]) for column in required_columns}
+    return {
+        column: excel_value(row.get(column, -9999)) for column in required_columns
+    }
 
 
 def clean_results(results):
