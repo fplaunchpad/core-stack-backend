@@ -9,6 +9,7 @@ APP_ENV_FILE="${APP_ENV_FILE:-/app/nrm_app/.env}"
 DATA_DIR="${DATA_DIR:-/var/tmp/core-stack-data}"
 MARKER="${DATA_DIR}/.gee_config_checked"
 RUNTIME_ENV="${DATA_DIR}/.gee_runtime.env"
+KEY_PROJECTS="${DATA_DIR}/.gee_key_projects"
 
 read_project_id() {
     local json_path="$1"
@@ -36,6 +37,24 @@ upsert_env() {
     else
         echo "${key}=${value}" >> "$file"
     fi
+}
+
+# Print the value of a project variable, or nothing if it came from a key on an
+# earlier start. Both the environment and .env are checked, as "docker compose
+# start" passes the environment of the last "up".
+set_by_user() {
+    local key="$1"
+    local value="${!key:-}"
+    local from_key=""
+    if [ -f "$KEY_PROJECTS" ]; then
+        from_key="$(grep "^${key}=." "$KEY_PROJECTS" || true)"
+    fi
+    if [ -n "$from_key" ]; then
+        if [ "$from_key" = "${key}=${value}" ] || grep -qxF "$from_key" "$APP_ENV_FILE" 2>/dev/null; then
+            value=""
+        fi
+    fi
+    echo "$value"
 }
 
 mkdir -p "$GEE_DIR" "$DATA_DIR"
@@ -66,6 +85,12 @@ if [ -z "$primary" ] || [ ! -f "$primary" ]; then
         primary="$GEE_DIR/gee-service-account.json"
     else
         primary="${jsons[0]}"
+        for path in "${jsons[@]}"; do
+            case "$(basename "$path")" in
+                gee-helper-account.json|gee-datasets-account.json) ;;
+                *) primary="$path"; break ;;
+            esac
+        done
     fi
 fi
 
@@ -84,13 +109,19 @@ for path in "${jsons[@]}"; do
 done
 
 json_project="$(read_project_id "$primary")"
-project="${GEE_STORAGE_PROJECT:-$json_project}"
+user_project="$(set_by_user GEE_STORAGE_PROJECT)"
+project="${user_project:-${json_project:-${GEE_STORAGE_PROJECT:-}}}"
 helper_project=""
 if [ -n "$helper" ]; then
     helper_project="$(read_project_id "$helper")"
 fi
-helper_project="${GEE_STORAGE_PROJECT_HELPER:-${helper_project:-$project}}"
+user_helper_project="$(set_by_user GEE_STORAGE_PROJECT_HELPER)"
+helper_project="${user_helper_project:-${helper_project:-$project}}"
 gcs_bucket="${GCS_BUCKET_NAME:-}"
+
+: > "$KEY_PROJECTS"
+[ -n "$user_project" ] || echo "GEE_STORAGE_PROJECT=$project" >> "$KEY_PROJECTS"
+[ -n "$user_helper_project" ] || echo "GEE_STORAGE_PROJECT_HELPER=$helper_project" >> "$KEY_PROJECTS"
 
 : > "$RUNTIME_ENV"
 upsert_env "$RUNTIME_ENV" "GEE_SERVICE_ACCOUNT_KEY_PATH" "$primary"
@@ -113,6 +144,9 @@ fi
 
 echo "$primary" > "$MARKER"
 echo "GEE project: ${project:-<empty>}"
+if [ -n "$json_project" ] && [ "$project" != "$json_project" ]; then
+    echo "NOTE: GEE_STORAGE_PROJECT in nrm_app/.env is used, and the key is for $json_project."
+fi
 echo "GEE helper project: ${helper_project:-<empty>}"
 if [ -n "$gcs_bucket" ]; then
     echo "GCS bucket: $gcs_bucket"
