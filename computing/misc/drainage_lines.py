@@ -77,6 +77,8 @@ def clip_drainage_lines(
     print(asset_id)
     clipped_drainage = pan_india_drainage.filterBounds(roi.geometry())
 
+    if is_gee_asset_exists(asset_id):
+        ee.data.deleteAsset(asset_id)
     task = export_vector_asset_to_gee(clipped_drainage, description, asset_id)
 
     task_id_list = check_task_status([task])

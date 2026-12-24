@@ -60,6 +60,8 @@ def generate_factory_csr_data(self, state, district, block, gee_account_id):
         return feature.set("uid", uid).set("roi_match", None)
 
     clipped_data_with_uid = joined_data.map(add_uid)
+    if is_gee_asset_exists(asset_id):
+        ee.data.deleteAsset(asset_id)
     task = export_vector_asset_to_gee(clipped_data_with_uid, description, asset_id)
 
     task_id_list = check_task_status([task])
