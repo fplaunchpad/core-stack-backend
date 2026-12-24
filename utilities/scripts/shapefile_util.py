@@ -191,7 +191,6 @@ except Exception as exc:  # pragma: no cover - exercised only outside GDAL env
 
 DEFAULT_ENCODING = "UTF-8"
 DEFAULT_HEAD = 5
-DEFAULT_BUFFER_SRS = "EPSG:3857"
 DEFAULT_RADIUS_UNIT = "m"
 DEFAULT_SHAPEFILE_STRING_WIDTH = 254
 DEFAULT_SHAPEFILE_INT_WIDTH = 10
@@ -1007,6 +1006,8 @@ def srs_from_user_input(srs_text: Optional[str]) -> Optional[Any]:
     srs = osr.SpatialReference()
     if srs.SetFromUserInput(srs_text) != 0:
         raise ValueError(f"Could not parse spatial reference: {srs_text}")
+    # Coordinates are longitude, latitude, as in the layers GDAL reads from files.
+    srs.SetAxisMappingStrategy(osr.OAMS_TRADITIONAL_GIS_ORDER)
     return srs
 
 
@@ -1072,13 +1073,12 @@ def make_geometry_from_center_radius(
     target_srs: Optional[Any],
     radius_value: float,
     radius_unit: str,
-    buffer_srs_text: str = DEFAULT_BUFFER_SRS,
 ) -> Any:
     """
     Create a circular filter geometry.
 
-    If the center SRS is geographic and radius is metric, buffering happens in
-    `buffer_srs_text` and is then transformed to the target SRS.
+    A metric radius is buffered in a projection centred on the point, where
+    distances from the point are true, and then transformed to the target SRS.
     """
     require_gdal()
     source_srs = center_srs.Clone() if center_srs else None
@@ -1095,18 +1095,18 @@ def make_geometry_from_center_radius(
         return buffered
 
     metric_distance = distance_to_meters(radius_value, radius_unit)
-    buffer_srs = srs_from_user_input(buffer_srs_text)
-    if buffer_srs is None:
-        raise ValueError(f"Invalid buffer CRS: {buffer_srs_text}")
-
     if source_srs is None:
         raise ValueError("A center SRS is required when using a radius clip")
 
-    to_buffer = clone_geometry(point)
-    transformer_to_buffer = make_coordinate_transformation(source_srs, buffer_srs)
-    if transformer_to_buffer:
-        to_buffer.Transform(transformer_to_buffer)
-    buffered = to_buffer.Buffer(metric_distance)
+    to_wgs84 = make_coordinate_transformation(source_srs, srs_from_user_input("EPSG:4326"))
+    if to_wgs84:
+        point.Transform(to_wgs84)
+    buffer_srs = srs_from_user_input(
+        f"+proj=aeqd +lat_0={point.GetY()} +lon_0={point.GetX()} +datum=WGS84 +units=m"
+    )
+    origin = ogr.Geometry(ogr.wkbPoint)
+    origin.AddPoint(0, 0)
+    buffered = origin.Buffer(metric_distance)
     buffered.AssignSpatialReference(buffer_srs)
 
     transformer_to_target = make_coordinate_transformation(buffer_srs, target_srs)
