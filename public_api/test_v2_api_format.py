@@ -1380,6 +1380,8 @@ class KylIndicatorsV2Tests(V2ApiTestCase):
             "monsoon_onset_day_range": "days",
             "shg_penetration": "score",
             "max_livestock_score": "score",
+            "avg_number_dry_spell": "weeks",
+            "tree_cover_gain_75_percent": "ha",
         }
         row = {"mws_id": "12_100174"}
         for key in expected_units:

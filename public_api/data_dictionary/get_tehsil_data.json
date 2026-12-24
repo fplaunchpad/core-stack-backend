@@ -5306,205 +5306,205 @@
         "type": "string",
         "description": "ground water resource categorization(Safe, Semi-Critical, Critical, Over-Exploited, Saline, Lake, Hilly Area) for year 2025."
       },
-      "extraction_for_domestic_and_industrial_in_bcm_2011": {
+      "extraction_for_domestic_and_industrial_in_ham_2011": {
         "type": "float",
-        "description": "groundwater withdrawal or extraction for domestic and industrial (in bcm) in year 2011",
-        "unit": "bcm"
+        "description": "groundwater withdrawal or extraction for domestic and industrial (in ha m) in year 2011",
+        "unit": "ha m"
       },
-      "extraction_for_domestic_and_industrial_in_bcm_2013": {
+      "extraction_for_domestic_and_industrial_in_ham_2013": {
         "type": "float",
-        "description": "groundwater withdrawal or extraction for domestic and industrial (in bcm) in year 2013",
-        "unit": "bcm"
+        "description": "groundwater withdrawal or extraction for domestic and industrial (in ha m) in year 2013",
+        "unit": "ha m"
       },
-      "extraction_for_domestic_and_industrial_in_bcm_2017": {
+      "extraction_for_domestic_and_industrial_in_ham_2017": {
         "type": "float",
-        "description": "groundwater withdrawal or extraction for domestic and industrial (in bcm) in year 2017",
-        "unit": "bcm"
+        "description": "groundwater withdrawal or extraction for domestic and industrial (in ha m) in year 2017",
+        "unit": "ha m"
       },
-      "extraction_for_domestic_and_industrial_in_bcm_2020": {
+      "extraction_for_domestic_and_industrial_in_ham_2020": {
         "type": "float",
-        "description": "groundwater withdrawal or extraction for domestic and industrial (in bcm) in year 2020",
-        "unit": "bcm"
+        "description": "groundwater withdrawal or extraction for domestic and industrial (in ha m) in year 2020",
+        "unit": "ha m"
       },
-      "extraction_for_domestic_and_industrial_in_bcm_2022": {
+      "extraction_for_domestic_and_industrial_in_ham_2022": {
         "type": "float",
-        "description": "groundwater withdrawal or extraction for domestic and industrial (in bcm) in year 2022",
-        "unit": "bcm"
+        "description": "groundwater withdrawal or extraction for domestic and industrial (in ha m) in year 2022",
+        "unit": "ha m"
       },
-      "extraction_for_domestic_and_industrial_in_bcm_2023": {
+      "extraction_for_domestic_and_industrial_in_ham_2023": {
         "type": "float",
-        "description": "groundwater withdrawal or extraction for domestic and industrial (in bcm) in year 2023",
-        "unit": "bcm"
+        "description": "groundwater withdrawal or extraction for domestic and industrial (in ha m) in year 2023",
+        "unit": "ha m"
       },
-      "extraction_for_domestic_and_industrial_in_bcm_2024": {
+      "extraction_for_domestic_and_industrial_in_ham_2024": {
         "type": "float",
-        "description": "groundwater withdrawal or extraction for domestic and industrial (in bcm) in year 2024",
-        "unit": "bcm"
+        "description": "groundwater withdrawal or extraction for domestic and industrial (in ha m) in year 2024",
+        "unit": "ha m"
       },
-      "extraction_for_domestic_and_industrial_in_bcm_2025": {
+      "extraction_for_domestic_and_industrial_in_ham_2025": {
         "type": "float",
-        "description": "groundwater withdrawal or extraction for domestic and industrial (in bcm) in year 2025",
-        "unit": "bcm"
+        "description": "groundwater withdrawal or extraction for domestic and industrial (in ha m) in year 2025",
+        "unit": "ha m"
       },
-      "extraction_for_irrigation_in_bcm_2011": {
+      "extraction_for_irrigation_in_ham_2011": {
         "type": "float",
         "description": "groundwater withdrawal or extraction for irrigation in year 2011",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "extraction_for_irrigation_in_bcm_2013": {
+      "extraction_for_irrigation_in_ham_2013": {
         "type": "float",
         "description": "groundwater withdrawal or extraction for irrigation in year 2013",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "extraction_for_irrigation_in_bcm_2017": {
+      "extraction_for_irrigation_in_ham_2017": {
         "type": "float",
         "description": "groundwater withdrawal or extraction for irrigation in year 2017",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "extraction_for_irrigation_in_bcm_2020": {
+      "extraction_for_irrigation_in_ham_2020": {
         "type": "float",
         "description": "groundwater withdrawal or extraction for irrigation in year 2020",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "extraction_for_irrigation_in_bcm_2022": {
+      "extraction_for_irrigation_in_ham_2022": {
         "type": "float",
         "description": "groundwater withdrawal or extraction for irrigation in year 2022",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "extraction_for_irrigation_in_bcm_2023": {
+      "extraction_for_irrigation_in_ham_2023": {
         "type": "float",
         "description": "groundwater withdrawal or extraction for irrigation in year 2023",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "extraction_for_irrigation_in_bcm_2024": {
+      "extraction_for_irrigation_in_ham_2024": {
         "type": "float",
         "description": "groundwater withdrawal or extraction for irrigation in year 2024",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "extraction_for_irrigation_in_bcm_2025": {
+      "extraction_for_irrigation_in_ham_2025": {
         "type": "float",
         "description": "groundwater withdrawal or extraction for irrigation in year 2025",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "groundwater_availability_in_bcm_2011": {
+      "groundwater_availability_in_ham_2011": {
         "type": "float",
         "description": "groundwater availability in year 2011",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "groundwater_availability_in_bcm_2013": {
+      "groundwater_availability_in_ham_2013": {
         "type": "float",
         "description": "groundwater availability in year 2013",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "groundwater_availability_in_bcm_2017": {
+      "groundwater_availability_in_ham_2017": {
         "type": "float",
         "description": "groundwater availability in year 2017",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "groundwater_availability_in_bcm_2020": {
+      "groundwater_availability_in_ham_2020": {
         "type": "float",
         "description": "groundwater availability in year 2020",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "groundwater_availability_in_bcm_2022": {
+      "groundwater_availability_in_ham_2022": {
         "type": "float",
         "description": "groundwater availability in year 2022",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "groundwater_availability_in_bcm_2023": {
+      "groundwater_availability_in_ham_2023": {
         "type": "float",
         "description": "groundwater availability in year 2023",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "groundwater_availability_in_bcm_2024": {
+      "groundwater_availability_in_ham_2024": {
         "type": "float",
         "description": "groundwater availability in year 2024",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "groundwater_availability_in_bcm_2025": {
+      "groundwater_availability_in_ham_2025": {
         "type": "float",
         "description": "groundwater availability in year 2025",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "groundwater_recharge_in_bcm_2011": {
+      "groundwater_recharge_in_ham_2011": {
         "type": "float",
         "description": "groundwater recharge in year 2011",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "groundwater_recharge_in_bcm_2013": {
+      "groundwater_recharge_in_ham_2013": {
         "type": "float",
         "description": "groundwater recharge in year 2013",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "groundwater_recharge_in_bcm_2017": {
+      "groundwater_recharge_in_ham_2017": {
         "type": "float",
         "description": "groundwater recharge in year 2017",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "groundwater_recharge_in_bcm_2020": {
+      "groundwater_recharge_in_ham_2020": {
         "type": "float",
         "description": "groundwater recharge in year 2020",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "groundwater_recharge_in_bcm_2022": {
+      "groundwater_recharge_in_ham_2022": {
         "type": "float",
         "description": "groundwater recharge in year 2022",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "groundwater_recharge_in_bcm_2023": {
+      "groundwater_recharge_in_ham_2023": {
         "type": "float",
         "description": "groundwater recharge in year 2023",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "groundwater_recharge_in_bcm_2024": {
+      "groundwater_recharge_in_ham_2024": {
         "type": "float",
         "description": "groundwater recharge in year 2024",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "groundwater_recharge_in_bcm_2025": {
+      "groundwater_recharge_in_ham_2025": {
         "type": "float",
         "description": "groundwater recharge in year 2025",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "natural_discharge_in_bcm_2011": {
+      "natural_discharge_in_ham_2011": {
         "type": "float",
         "description": "natural discharge in year 2011",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "natural_discharge_in_bcm_2013": {
+      "natural_discharge_in_ham_2013": {
         "type": "float",
         "description": "natural discharge in year 2013",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "natural_discharge_in_bcm_2017": {
+      "natural_discharge_in_ham_2017": {
         "type": "float",
         "description": "natural discharge in year 2017",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "natural_discharge_in_bcm_2020": {
+      "natural_discharge_in_ham_2020": {
         "type": "float",
         "description": "natural discharge in year 2020",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "natural_discharge_in_bcm_2022": {
+      "natural_discharge_in_ham_2022": {
         "type": "float",
         "description": "natural discharge in year 2022",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "natural_discharge_in_bcm_2023": {
+      "natural_discharge_in_ham_2023": {
         "type": "float",
         "description": "natural discharge in year 2023",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "natural_discharge_in_bcm_2024": {
+      "natural_discharge_in_ham_2024": {
         "type": "float",
         "description": "natural discharge in year 2024",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "natural_discharge_in_bcm_2025": {
+      "natural_discharge_in_ham_2025": {
         "type": "float",
         "description": "natural discharge in year 2025",
-        "unit": "bcm"
+        "unit": "ha m"
       },
       "soge_dev_percent_2011": {
         "type": "float",
@@ -5546,45 +5546,45 @@
         "description": "stage of ground water development in percentage in year 2025",
         "unit": "percent"
       },
-      "total_extraction_in_bcm_2011": {
+      "total_extraction_in_ham_2011": {
         "type": "float",
         "description": "groundwater withdrawal or total extraction in year 2011",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "total_extraction_in_bcm_2013": {
+      "total_extraction_in_ham_2013": {
         "type": "float",
         "description": "groundwater withdrawal or total extraction in year 2013",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "total_extraction_in_bcm_2017": {
+      "total_extraction_in_ham_2017": {
         "type": "float",
         "description": "groundwater withdrawal or total extraction in year 2017",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "total_extraction_in_bcm_2020": {
+      "total_extraction_in_ham_2020": {
         "type": "float",
         "description": "groundwater withdrawal or total extraction in year 2020",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "total_extraction_in_bcm_2022": {
+      "total_extraction_in_ham_2022": {
         "type": "float",
         "description": "groundwater withdrawal or total extraction in year 2022",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "total_extraction_in_bcm_2023": {
+      "total_extraction_in_ham_2023": {
         "type": "float",
         "description": "groundwater withdrawal or total extraction in year 2023",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "total_extraction_in_bcm_2024": {
+      "total_extraction_in_ham_2024": {
         "type": "float",
         "description": "groundwater withdrawal or total extraction in year 2024",
-        "unit": "bcm"
+        "unit": "ha m"
       },
-      "total_extraction_in_bcm_2025": {
+      "total_extraction_in_ham_2025": {
         "type": "float",
         "description": "groundwater withdrawal or total extraction in year 2025",
-        "unit": "bcm"
+        "unit": "ha m"
       },
       "UID": {
         "type": "string",
