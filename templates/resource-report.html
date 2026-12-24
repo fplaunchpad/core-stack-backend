@@ -705,6 +705,14 @@
             });
         }
 
+        // Says above a map that some of its data are not there.
+        function noteMissing(mapId, what) {
+            const note = document.createElement('p');
+            note.className = 'legend-note';
+            note.textContent = `${what} are not shown: there are none, or they could not be loaded.`;
+            document.getElementById(mapId).before(note);
+        }
+
         async function addMwsLayer() {
             const url = "https://geoserver.core-stack.org:8443/geoserver/mws_layers/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=mws_layers:deltaG_well_depth_{{district}}_{{block}}&outputFormat=application/json";
             const resp = await fetch(url);
@@ -822,6 +830,7 @@
                 villageMap.getView().setCenter(mapcenter);
                 villageMap.getView().setZoom(15);
             } catch (error) {
+                noteMissing('mainMap', 'Settlements');
                 console.log(error);
             }
         }
@@ -910,6 +919,7 @@
                 wellMap.getView().setZoom(16);
                 wellMap.getView().setCenter(mapcenter);
             } catch (error) {
+                noteMissing('wellMap', 'Wells');
                 console.log(error);
             }
         }
@@ -986,6 +996,7 @@
                 waterStructureMap.getView().setZoom(16);
                 waterStructureMap.getView().setCenter(mapcenter);
             } catch (error) {
+                noteMissing('waterStructureMap', 'Water structures');
                 console.log(error);
             }
         }
@@ -1006,29 +1017,34 @@
 
             const urlDrainage = "https://geoserver.core-stack.org:8443/geoserver/drainage/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=drainage:{{district}}_{{block}}&outputFormat=application/json";
 
-            const resp = await fetch(urlDrainage);
-            const data = await resp.json();
+            try {
+                const resp = await fetch(urlDrainage);
+                const data = await resp.json();
 
-            const vectorSource = new ol.source.Vector({
-                features: readFeaturesFromGeoJSON(data)
-            });
+                const vectorSource = new ol.source.Vector({
+                    features: readFeaturesFromGeoJSON(data)
+                });
 
-            const drainageColors = [
-                "03045E", "023E8A", "0077B6", "0096C7", "00B4D8", "48CAE4", "90E0EF", "ADE8F4", "CAF0F8",
-            ];
+                const drainageColors = [
+                    "03045E", "023E8A", "0077B6", "0096C7", "00B4D8", "48CAE4", "90E0EF", "ADE8F4", "CAF0F8",
+                ];
 
-            const drainageLayer = new ol.layer.Vector({
-                source: vectorSource,
-                style: (feature) => {
-                    let order = feature.get('ORDER') || 1
-                    return new ol.style.Style({
-                        stroke: new ol.style.Stroke({ color: `#${drainageColors[order - 1] || drainageColors[0]}`, width: 2 }),
-                    })
-                },
-                zIndex: 10
-            });
+                const drainageLayer = new ol.layer.Vector({
+                    source: vectorSource,
+                    style: (feature) => {
+                        let order = feature.get('ORDER') || 1
+                        return new ol.style.Style({
+                            stroke: new ol.style.Stroke({ color: `#${drainageColors[order - 1] || drainageColors[0]}`, width: 2 }),
+                        })
+                    },
+                    zIndex: 10
+                });
 
-            demandStructureMap.addLayer(drainageLayer)
+                demandStructureMap.addLayer(drainageLayer)
+            } catch (error) {
+                noteMissing('demandStructureMap', 'Streams');
+                console.log(error);
+            }
 
             try {
                 const respIrr = await fetch(urlIrrigation);
@@ -1069,6 +1085,7 @@
                 demandStructureMap.getView().setZoom(16)
                 demandStructureMap.getView().setCenter(mapcenter);
             } catch (error) {
+                noteMissing('demandStructureMap', 'Irrigation demands');
                 console.log(error)
             }
 
@@ -1111,6 +1128,7 @@
                 demandStructureMap.getView().setZoom(15)
                 demandStructureMap.getView().setCenter(mapcenter);
             } catch (error) {
+                noteMissing('demandStructureMap', 'Recharge demands');
                 console.log(error)
             }
 
@@ -1164,22 +1182,21 @@
                     livelihoodMap.getView().setCenter(mapcenterLvlh);
                 }
             } catch (error) {
+                noteMissing('livelihoodMap', 'Livelihood demands');
                 console.log(error)
             }
         }
 
         // Run in order
         (async function init() {
-            try {
-                await addMwsLayer();
-                await addVillageBoundary();
-                await addSettlementLayer();
-                await addWellLayer();
-                await addWaterLayer();
-                await addDemandLayer();
-                await addLivelihoodLayer();
-            } catch (err) {
-                console.error('Error building layers:', err);
+            const steps = [addMwsLayer, addVillageBoundary, addSettlementLayer, addWellLayer,
+                addWaterLayer, addDemandLayer, addLivelihoodLayer];
+            for (const step of steps) {
+                try {
+                    await step();
+                } catch (err) {
+                    console.error('Error building layers:', step.name, err);
+                }
             }
         })();
 
