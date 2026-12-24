@@ -666,6 +666,13 @@ class GeoServerClient:
         if envelope is None:
             return None
 
+        # The corners are read as latitude and longitude. For any other CRS the
+        # caller takes the lat/lon box from the REST API.
+        srs = envelope.get("srsName", "")
+        if srs and not srs.endswith("4326"):
+            log.info("Raster envelope is in %s, not EPSG:4326: %s", srs, describe_url)
+            return None
+
         lower = envelope.find("gml:lowerCorner", ns).text.split()
         upper = envelope.find("gml:upperCorner", ns).text.split()
         bbox = [float(lower[1]), float(lower[0]), float(upper[1]), float(upper[0])]
@@ -695,6 +702,8 @@ class GeoServerClient:
     # -- raster metadata via REST API (fallback) ------------------------------
     # WCS 2.0 DescribeCoverage returns 500 when the GeoTIFF's native CRS has no
     # EPSG match (e.g. "GCS Name = WGS 84" from GEE exports); REST still works.
+    # For projected rasters DescribeCoverage gives metres; REST also has the
+    # box in degrees.
 
     def fetch_raster_metadata_rest(self, workspace, layer_name):
         url = (
