@@ -330,8 +330,13 @@ class PlantationProfileViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        # A partial edit keeps the answers that are not sent
+        user_input = request.data
+        if partial:
+            user_input = {**(instance.config_user_input or {}), **request.data}
+
         try:
-            config_variables, config_weight = process_project_profile(request.data)
+            config_variables, config_weight = process_project_profile(user_input)
         except Exception as e:
             return Response(
                 {"detail": f"Error processing profile data: {str(e)}"},
@@ -349,7 +354,9 @@ class PlantationProfileViewSet(viewsets.ModelViewSet):
         serializer = self.get_serializer(instance, data=update_data, partial=partial)
         serializer.is_valid(raise_exception=True)
         updated_instance = serializer.save(
-            config_variables=config_variables, config_weight=config_weight
+            config_user_input=user_input,
+            config_variables=config_variables,
+            config_weight=config_weight,
         )
 
         return Response(self.get_serializer(updated_instance).data)
