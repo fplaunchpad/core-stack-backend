@@ -133,6 +133,7 @@ def clip_lulc(
             )
 
     task_list = []
+    exported_asset_ids = set()
     geometry = roi.geometry()
     # A short incremental window may replace the latest year. A full window
     # must not start another export for a year whose asset is already on GEE.
@@ -155,10 +156,12 @@ def clip_lulc(
         )
         if task_id:
             task_list.append(task_id)
+            exported_asset_ids.add(asset_id)
 
     if task_list:
         task_id_list = check_task_status(task_list)
         print("LULC task_id_list", task_id_list)
+        exported_asset_ids = set(filter(is_gee_asset_exists, exported_asset_ids))
 
     layer_ids = []
     lulc_workspaces = ["LULC_level_1", "LULC_level_2", "LULC_level_3"]
@@ -197,6 +200,7 @@ def clip_lulc(
         final_output_filename_array_new,
         final_output_assetid_array_new,
         scale,
+        exported_asset_ids,
     )
 
     layer_at_geoserver = sync_lulc_to_geoserver(
@@ -212,17 +216,22 @@ def clip_lulc(
 
 
 def sync_lulc_to_gcs(
-    final_output_filename_array_new, final_output_assetid_array_new, scale
+    final_output_filename_array_new,
+    final_output_assetid_array_new,
+    scale,
+    exported_asset_ids,
 ):
+    """Upload the assets exported in this run and those with no file on GCS."""
     task_ids = []
     for i in range(0, len(final_output_assetid_array_new)):
         make_asset_public(final_output_assetid_array_new[i])
-        image = ee.Image(final_output_assetid_array_new[i])
+        asset_id = final_output_assetid_array_new[i]
+        image = ee.Image(asset_id)
         name_arr = final_output_filename_array_new[i].split("_20")
         s_year = name_arr[1][:2]
         e_year = name_arr[2][:2]
         layer_name = "LULC_" + s_year + "_" + e_year + "_" + name_arr[0]
-        if not gcs_file_exists(layer_name):
+        if asset_id in exported_asset_ids or not gcs_file_exists(layer_name):
             task_ids.append(sync_raster_to_gcs(image, scale, layer_name))
 
     task_id_list = check_task_status(task_ids)

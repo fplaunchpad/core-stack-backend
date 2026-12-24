@@ -416,7 +416,8 @@ def sync_to_db_and_geoserver(state, district, tehsil, specs_list):
 
             """Sync image to google cloud storage and then to geoserver"""
             image = ee.Image(asset_id)
-            if not gcs_file_exists(layer_name):
+            # A spec with a task has a freshly exported asset.
+            if layer["task"] or not gcs_file_exists(layer_name):
                 task_id = sync_raster_to_gcs(image, 30, layer_name)
                 gcs_tasks.append(task_id)
 
