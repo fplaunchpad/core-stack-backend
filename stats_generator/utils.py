@@ -3327,7 +3327,7 @@ def process_feature(feature):
         "G": "g",
     }
 
-    for key, value in feature["properties"].items():
+    for key, value in sorted(feature["properties"].items()):
         if key.startswith("20"):
             try:
                 date = datetime.strptime(key, "%Y-%m-%d")
@@ -3344,6 +3344,10 @@ def process_feature(feature):
 
                 for json_var, result_var in variable_mapping.items():
                     if json_var in data:
+                        if json_var == "G":
+                            # G is a running total: keep the value at the season's end.
+                            results["g"][season][current_year] = float(data["G"])
+                            continue
                         if current_year not in results[result_var][season]:
                             results[result_var][season][current_year] = 0.0
                         results[result_var][season][current_year] += float(
