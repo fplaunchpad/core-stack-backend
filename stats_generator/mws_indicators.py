@@ -360,7 +360,7 @@ def generate_mws_data_for_kyl_filters(
                     crp_intensity_T = df_crp_intensity_mws_data.filter(
                         like="cropping_intensity_unit_less"
                     ).dropna()  # Drop rows with NaN for trend calculation
-                    crp_intensity_T = crp_intensity_T.squeeze().tolist()[:-3]
+                    crp_intensity_T = crp_intensity_T.squeeze().tolist()
                     result = mk.original_test(crp_intensity_T)
 
                     def sens_slope(data):
