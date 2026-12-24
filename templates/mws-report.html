@@ -4497,6 +4497,7 @@
                         degradRaster1.addFilter(crop);
                         treeReduceRaster1.addFilter(crop);
                         urbanRaster1.addFilter(crop);
+                        waterRaster1.addFilter(crop);
 
                         demLayer.addFilter(crop);
                         demContourLayer.addFilter(crop);
@@ -4616,7 +4617,7 @@
         // FETCH SURFACE WATERBODIES
         // ============================================================================
 
-        // Waterbodies for this MWS, colored by type (river vs other), for the village maps
+        // Waterbodies for this MWS, colored by type (river vs other), for the water and village maps
         (async () => {
             const typeName = `swb:surface_waterbodies_{{district}}_{{block}}`;
             const url = `https://geoserver.core-stack.org:8443/geoserver/swb/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=${typeName}&outputFormat=application/json`;
@@ -4626,22 +4627,26 @@
                 const data = await response.json();
 
                 const waterbodyStyleFunction = feature => {
+                    const isRiver = feature.get('waterbody_type') === 'river';
                     return new ol.style.Style({
                         stroke: new ol.style.Stroke({
-                            color: 'rgb(0, 150, 255)',
+                            color: isRiver ? 'rgb(8, 48, 107)' : 'rgb(0, 150, 255)',
                             width: 2,
                         }),
                         fill: new ol.style.Fill({
-                            color:'rgba(137, 207, 240, 0.4)',
+                            color: isRiver ? 'rgba(8, 48, 107, 0.4)' : 'rgba(137, 207, 240, 0.4)',
                         }),
                     });
                 };
 
+                // mws_uid_list holds every watershed of the waterbody, separated by "|".
                 const swbVillageSource = new ol.source.Vector({
-                    features: new ol.format.GeoJSON().readFeatures(data),
+                    features: new ol.format.GeoJSON().readFeatures(data).filter(
+                        f => (f.get('mws_uid_list') || '').split('|').includes('{{mws_id}}')
+                    ),
                 });
 
-                // swbMap.addLayer(new ol.layer.Vector({ source: swbVillageSource, style: waterbodyStyleFunction, zIndex: 4 }));
+                swbVillageMap.addLayer(new ol.layer.Vector({ source: swbVillageSource, style: waterbodyStyleFunction, zIndex: 6 }));
                 const swbWaterbodyLayer = new ol.layer.Vector({
                     source: swbVillageSource,
                     style: waterbodyStyleFunction,
