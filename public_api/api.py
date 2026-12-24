@@ -1450,11 +1450,13 @@ def generate_tehsil_data_v2(request):
             except ValueError as exc:
                 return _error_response(str(exc), status.HTTP_400_BAD_REQUEST)
 
-        if year_filter:
+        if year_filter and summary_raw != "tehsil":
             payload = filter_tehsil_years(payload, year_filter)
 
         if summary_raw == "tehsil":
-            payload = summarize_tehsil_payload(payload, uid_to_area=uid_to_area)
+            payload = summarize_tehsil_payload(
+                payload, uid_to_area=uid_to_area, year_filter=year_filter
+            )
         elif compact:
             payload = compact_tehsil_payload(payload)
 

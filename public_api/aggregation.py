@@ -419,10 +419,13 @@ def aggregate_sheet_rows_to_tehsil(rows, sheet_units=None, uid_to_area=None):
     return round_floats(summary_obj, precision=2), kept_units, agg_methods
 
 
-def summarize_tehsil_payload(payload, uid_to_area=None):
+def summarize_tehsil_payload(payload, uid_to_area=None, year_filter=None):
     """
     Convert a structured ``get_tehsil_data`` v2 payload (one row per watershed)
     into a tehsil-level aggregated payload (one summary object per sheet).
+
+    ``year_filter`` applies to the summary: watersheds can end in different years,
+    and ``latest`` is the last year of the tehsil.
     """
     if not isinstance(payload, dict):
         return payload
@@ -443,6 +446,9 @@ def summarize_tehsil_payload(payload, uid_to_area=None):
             rows,
             sheet_units=tehsil_units.get(sheet),
             uid_to_area=uid_to_area,
+        )
+        s_obj, s_units, s_methods = _apply_summary_fields_and_years(
+            s_obj, s_units, s_methods, None, year_filter
         )
         summary_data[sheet] = s_obj
         summary_units[sheet] = s_units
