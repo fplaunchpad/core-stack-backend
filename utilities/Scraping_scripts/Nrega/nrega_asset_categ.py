@@ -172,12 +172,23 @@ def getKeywork2category(category2keyword):
 
     return res
 
+# These keywords also occur inside unrelated words ("Damodar", "nahar").
+WORD_PATTERNS = {
+    'ahar': re.compile(r'\bahar\b'),
+    'dam': re.compile(r'\b(ch\w*[hk])?dams?\b'),
+}
+
+def has_keyword(keyword, text):
+    if keyword in WORD_PATTERNS:
+        return WORD_PATTERNS[keyword].search(text) is not None
+    return keyword in text
+
 def check3(row, keyword, category, col_name):
     keyword = keyword.strip()
 
     if row['Keyword Found | Work Category'] != '':
         return row['Keyword Found | Work Category']
-    if keyword in row[f'{col_name} Cleaned']:
+    if has_keyword(keyword, row[f'{col_name} Cleaned']):
         return f"{keyword} | {category}"
     else:
         return ''
