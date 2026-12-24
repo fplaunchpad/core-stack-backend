@@ -91,7 +91,8 @@ At request time, for the villages in the requested scope:
 3. Facilities inside the scope are recorded as the **inventory**.
 4. For each village (represented by a point inside its polygon) and each L3
    class, the nearest facility is found with a KD-tree and its great-circle
-   distance in km is computed.
+   distance in km is computed. Classes come from `facility_memberships`, so a
+   school counts for every level it teaches.
 5. L3 results are collapsed into the L2 category distances using the
    `max`/`min`/`direct` rollups above.
 

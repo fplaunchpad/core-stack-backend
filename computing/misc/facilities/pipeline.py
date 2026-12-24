@@ -67,7 +67,7 @@ from utilities.pipelines import api_request_payload
 
 CONFIG_PATH = Path(__file__).with_name("facilities_pipeline.yaml")
 ALGORITHM = "local-facilities-live-proximity"
-ALGORITHM_VERSION = "2.1"
+ALGORITHM_VERSION = "2.2"
 SOURCE_DEFAULTS = {
     "admin_gpkg": ADMIN_BOUNDARY_GPKG,
     "facilities_gpkg": FACILITIES_GPKG,
@@ -118,16 +118,12 @@ def _cli_request(
 
 
 def _ensure_facility_indexes(config: Mapping[str, Any]) -> list[str]:
-    table = config["sources"]["facilities_layer"]
+    table = config["sources"]["memberships_table"]
     specs = (
         IndexSpec(
-            name=f"idx_{table}_class_l3_lat_lon",
+            name="idx_membership_uid",
             table=table,
-            expressions=(
-                column_expression("class_l3_facility_class"),
-                column_expression("latitude"),
-                column_expression("longitude"),
-            ),
+            expressions=(column_expression("facility_uid"),),
         ),
     )
     return ensure_indexes(_repo_path(config["sources"]["facilities_gpkg"]), specs)
@@ -219,13 +215,24 @@ def _bbox(admin_rows) -> tuple[float, float, float, float]:
     return float(minx), float(miny), float(maxx), float(maxy)
 
 
+CLASS_COLUMNS = (
+    "class_l1_domain",
+    "class_l2_filter_group",
+    "class_l3_facility_class",
+)
+
+
 def _read_facilities_bbox(
     config: Mapping[str, Any],
     bbox: tuple[float, float, float, float],
     *,
+    by_membership: bool = False,
     class_l3_values: list[str] | None = None,
     expansion_degrees: float = 0,
 ) -> gpd.GeoDataFrame:
+    """Facilities in the box, one row each. With `by_membership`, one row for each
+    class a facility belongs to, such as every level a school teaches."""
+
     minx, miny, maxx, maxy = bbox
     minx -= expansion_degrees
     miny -= expansion_degrees
@@ -234,32 +241,36 @@ def _read_facilities_bbox(
     path = _repo_path(config["sources"]["facilities_gpkg"])
     table = config["sources"]["facilities_layer"]
     columns = ["fid", *config["facility_columns"]]
-    select_columns = ", ".join(f"f.{quote_identifier(col)}" for col in columns)
+    class_source = "m" if by_membership else "f"
+    select_columns = ", ".join(
+        f"{class_source if col in CLASS_COLUMNS else 'f'}.{quote_identifier(col)}"
+        for col in columns
+    )
+    membership_join = ""
+    if by_membership:
+        memberships = quote_identifier(config["sources"]["memberships_table"])
+        membership_join = f"JOIN {memberships} m ON m.facility_uid = f.facility_uid"
+    params: list[Any] = [minx, maxx, miny, maxy]
+    class_filter = ""
     if class_l3_values:
         placeholders = ", ".join(["?"] * len(class_l3_values))
-        params: list[Any] = [*class_l3_values, minx, maxx, miny, maxy]
-        sql = f"""
-            SELECT {select_columns}
-            FROM {quote_identifier(table)} f
-            WHERE f.class_l3_facility_class IN ({placeholders})
-              AND f.longitude BETWEEN ? AND ?
-              AND f.latitude BETWEEN ? AND ?
-              AND f.latitude IS NOT NULL
-              AND f.longitude IS NOT NULL
-        """
-    else:
-        params = [minx, maxx, miny, maxy]
-        sql = f"""
-            SELECT {select_columns}
-            FROM {quote_identifier(table)} f
-            JOIN rtree_facilities_geom r ON r.id = f.fid
-            WHERE r.maxx >= ?
-              AND r.minx <= ?
-              AND r.maxy >= ?
-              AND r.miny <= ?
-              AND f.latitude IS NOT NULL
-              AND f.longitude IS NOT NULL
-        """
+        class_filter = (
+            f"AND {class_source}.class_l3_facility_class IN ({placeholders})"
+        )
+        params.extend(class_l3_values)
+    sql = f"""
+        SELECT {select_columns}
+        FROM {quote_identifier(table)} f
+        JOIN rtree_facilities_geom r ON r.id = f.fid
+        {membership_join}
+        WHERE r.maxx >= ?
+          AND r.minx <= ?
+          AND r.maxy >= ?
+          AND r.miny <= ?
+          AND f.latitude IS NOT NULL
+          AND f.longitude IS NOT NULL
+          {class_filter}
+    """
     with connect_gpkg(path, read_only=True) as connection:
         frame = pd.read_sql_query(sql, connection, params=params)
     if frame.empty:
@@ -328,7 +339,10 @@ def _candidate_pool(
 ) -> tuple[gpd.GeoDataFrame, dict[str, Any]]:
     search = config["search"]
     base = _read_facilities_bbox(
-        config, bbox, expansion_degrees=float(search["base_expansion_degrees"])
+        config,
+        bbox,
+        expansion_degrees=float(search["base_expansion_degrees"]),
+        by_membership=True,
     )
     required = taxonomy["class_l3_facility_class"].dropna().astype(str).tolist()
     covered = (
@@ -344,6 +358,7 @@ def _candidate_pool(
             bbox,
             class_l3_values=missing,
             expansion_degrees=float(search["supplemental_expansion_degrees"]),
+            by_membership=True,
         )
     frames = [
         frame.dropna(axis=1, how="all")
@@ -356,7 +371,7 @@ def _candidate_pool(
     else:
         pool = gpd.GeoDataFrame(
             pool, geometry="geometry", crs="EPSG:4326"
-        ).drop_duplicates(subset=["facility_uid"])
+        ).drop_duplicates(subset=["facility_uid", "class_l3_facility_class"])
     metadata = {
         "base_candidates": int(len(base)),
         "supplemental_candidates": int(len(supplemental)),
