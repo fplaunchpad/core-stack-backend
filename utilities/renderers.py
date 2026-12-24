@@ -4,12 +4,25 @@ from decimal import Decimal
 from rest_framework.renderers import JSONRenderer
 
 
+COORDINATE_KEYS = {"latitude", "longitude", "latitude_dec", "longitude_dec"}
+
+
+def _key_precision(key, precision):
+    """Decimals for the values of ``key``: 6 for a position, 8 for a trend."""
+    name = str(key).strip().lower()
+    if name in COORDINATE_KEYS:
+        return max(precision, 6)
+    if name.endswith(("_slope", "_trend_value")):
+        return max(precision, 8)
+    return precision
+
+
 def round_floats(payload, precision=2):
     if isinstance(payload, dict):
         return {
             key: value
             if key == "coordinates"
-            else round_floats(value, precision)
+            else round_floats(value, _key_precision(key, precision))
             for key, value in payload.items()
         }
     if isinstance(payload, list):
@@ -55,7 +68,7 @@ def round_floats(payload, precision=2):
 
 class RoundedJSONRenderer(JSONRenderer):
     """
-    Global JSON renderer that trims all float/Decimal values to 2 decimals.
+    Global JSON renderer that trims float/Decimal values to 2 decimals, except positions and trends.
     """
 
     def render(self, data, accepted_media_type=None, renderer_context=None):

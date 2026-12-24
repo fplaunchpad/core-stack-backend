@@ -1131,6 +1131,26 @@ class PublicApiSchemaDocsTests(SimpleTestCase):
             structured["tehsil_units"]["lulc_vector"]["plantation_area"], "ha"
         )
 
+    def test_positions_and_trends_keep_their_decimals(self):
+        from utilities.renderers import round_floats
+
+        self.assertEqual(
+            round_floats(
+                {
+                    "latitude": 20.853611,
+                    "crop_slope": 0.00041234,
+                    "cropping_intensity_trend_value": 0.0045,
+                    "area": 1.23456,
+                }
+            ),
+            {
+                "latitude": 20.853611,
+                "crop_slope": 0.00041234,
+                "cropping_intensity_trend_value": 0.0045,
+                "area": 1.23,
+            },
+        )
+
     def test_docs_advise_preferring_tabular_apis_over_geometries_and_layers(self):
         from nrm_app.urls import _PUBLIC_API_REDOC_DESCRIPTION
         from public_api.swagger_schemas import (
