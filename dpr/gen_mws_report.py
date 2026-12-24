@@ -2739,7 +2739,9 @@ def get_surface_Water_bodies_data(state, district, block, uid):
                         (area_under_kh_nd - area_under_rb_nd) / area_under_kh_nd
                     ) * 100
                     percent_rb_kh_non_drought = percent_rb_kh
-                    hectare_drop_non_drought = area_under_kh_nd - area_under_rb_nd
+                    hectare_drop_non_drought = (
+                        area_under_kh_nd - area_under_rb_nd
+                    ) / len(non_drought_year)
 
                     if result.trend == "increasing":
                         parameter_swb_3 += f"In non-drought years, surface water typically decreases by {round(percent_rb_kh, 2)}% from the Kharif to the Rabi season."
@@ -2784,11 +2786,13 @@ def get_surface_Water_bodies_data(state, district, block, uid):
                     percent_rb_kh = (
                         (area_under_kh - area_under_rb) / area_under_kh
                     ) * 100
-                    hectare_drop_drought = area_under_kh - area_under_rb
+                    hectare_drop_drought = (area_under_kh - area_under_rb) / len(
+                        drought_years
+                    )
 
                     if result.trend == "increasing":
-                        # Increasing-trend wording compares raw hectares dropped (both quantities
-                        # are already in hectares), rather than percentages.
+                        # Increasing-trend wording compares the hectares dropped in an average
+                        # year, rather than percentages.
                         if (
                             hectare_drop_non_drought is None
                             or hectare_drop_drought > hectare_drop_non_drought
