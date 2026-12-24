@@ -2828,9 +2828,9 @@ def _run_clip_hydrology_area_from_base_layers(
                 sync_to_geoserver=True,
             )
 
-    # Last, and only when the GeoServer push (if asked) went through, so a failed push is
-    # retried by the next call instead of being skipped as up to date.
-    if geoserver_synced or not push_to_geoserver:
+    # Last, and only when the GeoServer push and the database row (if asked) went through, so
+    # that the next call retries whichever failed.
+    if (geoserver_synced or not push_to_geoserver) and (layer_id or not sync_layer_metadata):
         hydrology_records.write_record(
             record_path,
             hydrology_records.tehsil_record(
