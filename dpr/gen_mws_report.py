@@ -776,7 +776,7 @@ def get_osm_data(state, district, block, uid):
         if final_data["hills"] or final_data["ridges"]:
             temp = [hill["name"] for hill in final_data["hills"]]
             temp += [hill["name"] for hill in final_data["ridges"]]
-            parameter_block += f". Key natural features such as {temp} shape the Tehsil landscape and impact water flow"
+            parameter_block += f". Key natural features such as {', '.join(temp)} shape the Tehsil landscape and impact water flow"
 
         if final_data["forests"]:
             large_forests = [
@@ -872,7 +872,7 @@ def get_osm_data(state, district, block, uid):
         if final_data["hills_mws"] or final_data["ridges_mws"]:
             temp = [hill["name"] for hill in final_data["hills_mws"]]
             temp += [hill["name"] for hill in final_data["ridges_mws"]]
-            parameter_mws += f". Key natural features such as {temp} shape the micro-watershed landscape and impact water flow"
+            parameter_mws += f". Key natural features such as {', '.join(temp)} shape the micro-watershed landscape and impact water flow"
 
         if final_data["forests_mws"]:
             large_forests_mws = [
@@ -1770,7 +1770,7 @@ def get_change_detection_data(state, district, block, uid):
         built_up_area = filtered_df.iloc[0]
 
         if built_up_area >= 20:
-            parameter_urban += f"There has been a considerate level of urbanization in this micro watershed with about {round(built_up_area, 2)} hectares of land covered with settlements."
+            parameter_urban += f"There has been a considerate level of urbanization in this micro watershed with about {round(built_up_area, 2)} hectares of land newly covered with settlements."
 
         # ? Wide Scale Restoration
         df_restore["wide_scale_restoration_area_in_ha"] = df_restore[
