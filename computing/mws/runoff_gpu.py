@@ -22,6 +22,7 @@ from computing.config_loader import (
     TERRAIN_RASTER_PATH,
 )
 from computing.hydrology_gpu import rainfall_archive
+from computing.hydrology_gpu.watershed_boundary import watershed_list_identity
 from computing.mws import hydrology_records
 from utilities.gee_utils import valid_gee_text
 
@@ -213,17 +214,21 @@ def _boundary_source_marker_path(boundary_path):
     return Path(boundary_path).with_suffix(f"{Path(boundary_path).suffix}.source_root")
 
 
+def _boundary_source(watershed_root):
+    return f"{Path(watershed_root).resolve()}\n{watershed_list_identity(watershed_root)}"
+
+
 def _boundary_uses_watershed_root(boundary_path, watershed_root):
     marker_path = _boundary_source_marker_path(boundary_path)
     if not marker_path.exists():
         return False
-    return marker_path.read_text().strip() == str(Path(watershed_root).resolve())
+    return marker_path.read_text().strip() == _boundary_source(watershed_root)
 
 
 def _write_boundary_source_marker(boundary_path, watershed_root):
     marker_path = _boundary_source_marker_path(boundary_path)
     marker_path.parent.mkdir(parents=True, exist_ok=True)
-    marker_path.write_text(str(Path(watershed_root).resolve()))
+    marker_path.write_text(_boundary_source(watershed_root))
 
 
 def _build_runner_args(
@@ -319,6 +324,7 @@ def runoff_already_done(
         record = hydrology_records.check_runoff_record(
             output_root, year, lulc_path=args.local_lulc, slope_path=args.local_slope,
             soil_path=args.local_soil, start_date=start_date, end_date=end_date,
+            watersheds=watershed_list_identity(args.watershed_root) if pan_india else None,
         )
     except hydrology_records.StaleInputError as reason:
         logger.info("Runoff %s has to be made: %s", annual_key, reason)
@@ -521,6 +527,7 @@ def run_runoff_gpu_local(
             "reused_archive": bool(args.reuse_rainfall),
         },
         lead_in=lead_in,
+        watersheds=watershed_list_identity(watershed_root) if args.pan_india else None,
     )
     hydrology_records.write_record(record_path, record)
 

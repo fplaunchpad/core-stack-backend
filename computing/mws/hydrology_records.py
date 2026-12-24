@@ -184,9 +184,11 @@ def _now():
 
 
 def runoff_record(*, year, start_date, end_date, lulc_path, slope_path, soil_path, rainfall,
-                  lead_in=None, lulc_version=None):
+                  lead_in=None, lulc_version=None, watersheds=None):
     """lead_in: rainfall_archive.lead_in_identity of the rain before start_date the run used, or
-    None when it had none (its first days then have no runoff)."""
+    None when it had none (its first days then have no runoff).
+    watersheds: watershed_boundary.watershed_list_identity of a pan-India run, whose series are
+    numbered by position in that list."""
     return {
         "kind": "runoff",
         "method_version": RUNOFF_METHOD_VERSION,
@@ -197,6 +199,7 @@ def runoff_record(*, year, start_date, end_date, lulc_path, slope_path, soil_pat
         "slope": file_identity(slope_path),
         "soil": file_identity(soil_path),
         "rainfall": rainfall,
+        "watersheds": watersheds,
         LEAD_IN_KEY: lead_in,
         "created": _now(),
     }
@@ -255,10 +258,13 @@ def _describe(identity):
 
 def check_runoff_record(year_dir, year, *, lulc_path=None, slope_path=RUNOFF_SLOPE_RASTER_PATH,
                         soil_path=SOIL_RASTER_PATH, lulc_version=None, start_date=None,
-                        end_date=None):
+                        end_date=None, watersheds=None):
     """The runoff record of year_dir, if that runoff was made by the current method from the
     current inputs over the whole hydrological year (or over start_date to end_date when given),
-    with the rain before it for its first days; StaleInputError otherwise.
+    with the rain before it for its first days, and for the watershed list `watersheds` when
+    given; StaleInputError otherwise.
+
+    A record that names no watershed list is accepted, because it cannot be compared.
 
     Input files that are not on this machine are not compared (only the method, the LULC version
     and the dates are)."""
@@ -301,6 +307,12 @@ def check_runoff_record(year_dir, year, *, lulc_path=None, slope_path=RUNOFF_SLO
         recorded = record.get(name) or {}
         if recorded != identity:
             problems.append(f"{name} was {_describe(recorded)}, now {_describe(identity)}")
+
+    recorded_watersheds = record.get("watersheds")
+    if watersheds and recorded_watersheds and recorded_watersheds != watersheds:
+        problems.append(
+            f"it is numbered by the watershed list {recorded_watersheds}, current {watersheds}"
+        )
 
     problems += _lead_in_problems(record, year_dir, year, wanted[0])
     if problems:

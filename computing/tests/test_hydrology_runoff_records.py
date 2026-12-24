@@ -73,9 +73,9 @@ class _Files(TestCase):
         record.update(overrides)
         return record
 
-    def check(self):
+    def check(self, **kwargs):
         return hr.check_runoff_record(self.year_dir, YEAR, lulc_path=self.lulc, slope_path=self.slope,
-                                      soil_path=self.soil, lulc_version="v4")
+                                      soil_path=self.soil, lulc_version="v4", **kwargs)
 
 
 class RunoffRecordTests(_Files):
@@ -122,6 +122,24 @@ class RunoffRecordTests(_Files):
         self.write_manifest(status="final", written="2027-01-05T10:00:00")
         with self.assertRaisesRegex(hr.StaleInputError, "lulc was .*now"):
             self.check()
+
+    def test_runoff_numbered_by_another_watershed_list_is_refused(self):
+        hr.write_record(hr.runoff_record_path(self.year_dir), self.record(watersheds="one"))
+        self.check(watersheds="one")
+        with self.assertRaisesRegex(hr.StaleInputError, "watershed list one, current two"):
+            self.check(watersheds="two")
+
+    def test_runoff_whose_record_names_no_watershed_list_is_accepted(self):
+        hr.write_record(hr.runoff_record_path(self.year_dir), self.record())
+        self.check(watersheds="one")
+
+    def test_the_boundary_is_not_reused_for_another_watershed_list(self):
+        boundary = self.root / "pan_india.geojson"
+        with mock.patch.object(runoff_gpu, "watershed_list_identity", return_value="one"):
+            runoff_gpu._write_boundary_source_marker(boundary, self.root)
+            self.assertTrue(runoff_gpu._boundary_uses_watershed_root(boundary, self.root))
+        with mock.patch.object(runoff_gpu, "watershed_list_identity", return_value="two"):
+            self.assertFalse(runoff_gpu._boundary_uses_watershed_root(boundary, self.root))
 
     def test_runoff_from_another_slope_raster_is_refused(self):
         hr.write_record(hr.runoff_record_path(self.year_dir), self.record())
