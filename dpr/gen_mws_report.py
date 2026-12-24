@@ -1058,7 +1058,7 @@ def get_terrain_data(state, district, block, uid):
         # ? Parameters Desc
         parameter_main = f""
         parameter_comp = f""
-        parameter_lulc = f"During  2017- 22, the micro-watershed's slopes and plains have exhibited distinct land-use patterns."
+        parameter_lulc = f"The micro-watershed's slopes and plains have exhibited distinct land-use patterns."
         mws_lulc_area_slope = [0, 0, 0, 0]
         block_lulc_area_slope = [0, 0, 0, 0]
 
@@ -2142,6 +2142,16 @@ def get_cropping_intensity(state, district, block, uid):
                 else:
                     if match_exp:
                         non_drought_years.append(match_exp.group(0))
+
+            # Only years that have a cropping intensity can be compared
+            intensity_years = {
+                year
+                for col in df.columns
+                if col.startswith("cropping_intensity_unit_less_")
+                for year in re.findall(r"\d{4}", col)[:1]
+            }
+            drought_years = [y for y in drought_years if y in intensity_years]
+            non_drought_years = [y for y in non_drought_years if y in intensity_years]
 
             drought_inten = 0
             non_drought_inten = 0
@@ -4052,7 +4062,7 @@ def get_drought_data(state, district, block, uid):
             district,
             block,
         )
-        return "", [], [], [], [], []
+        return "", [], np.array([]), np.array([]), [], []
 
 
 def get_village_data(state, district, block, uid):

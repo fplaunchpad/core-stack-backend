@@ -889,7 +889,9 @@ def create_excel_for_forest_fringe(geojson_data, writer):
                 lulc_rows = []
                 for row in ws.iter_rows(min_row=2, values_only=True):
                     tree_forest_sum = sum((row[i] or 0) for i in tree_forest_idxs)
-                    area_under_tree_cover = tree_forest_sum / 3
+                    area_under_tree_cover = tree_forest_sum / max(
+                        len(tree_forest_idxs), 1
+                    )
                     lulc_rows.append(
                         {
                             "UID": row[uid_idx],

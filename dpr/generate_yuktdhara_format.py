@@ -154,7 +154,8 @@ DEFAULT_ICON = "https://maps.google.com/mapfiles/kml/pushpin/blue-pushpin.png"
 
 
 def csv_to_kml(csv_file, output_kml):
-    df = pd.read_csv(csv_file).fillna("")
+    # "NA" is a value in this file, not an empty cell
+    df = pd.read_csv(csv_file, keep_default_na=False, na_values=["", "nan"]).fillna("")
 
     columns = list(df.columns)
 

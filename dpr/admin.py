@@ -616,6 +616,7 @@ class ODKCropAdmin(admin.ModelAdmin):
     readonly_fields = [
         "uuid",
         "system",
+        "gps_point",
         "data_before_moderation",
         "modified_data_crop",
     ]
@@ -672,6 +673,13 @@ class ODKCropAdmin(admin.ModelAdmin):
             "Soft Delete",
             {
                 "fields": ("is_deleted", "deleted_at", "deleted_by"),
+                "classes": ("collapse",),
+            },
+        ),
+        (
+            "Location Data",
+            {
+                "fields": ("latitude", "longitude", "gps_point"),
                 "classes": ("collapse",),
             },
         ),
@@ -854,6 +862,7 @@ class GWMaintenanceAdmin(admin.ModelAdmin):
             "Metadata",
             {
                 "fields": (
+                    "submission_time",
                     "uuid",
                     "data_gw_maintenance",
                     "modified_data_gw_maintenance",
@@ -923,6 +932,7 @@ class SWBRSMaintenanceAdmin(admin.ModelAdmin):
             "Metadata",
             {
                 "fields": (
+                    "submission_time",
                     "uuid",
                     "data_swb_rs_maintenance",
                     "modified_data_swb_rs_maintenance",
@@ -992,6 +1002,7 @@ class SWBMaintenanceAdmin(admin.ModelAdmin):
             "Metadata",
             {
                 "fields": (
+                    "submission_time",
                     "uuid",
                     "data_swb_maintenance",
                     "modified_data_swb_maintenance",
@@ -1064,6 +1075,7 @@ class AgriMaintenanceAdmin(admin.ModelAdmin):
             "Metadata",
             {
                 "fields": (
+                    "submission_time",
                     "uuid",
                     "data_agri_maintenance",
                     "modified_data_agri_maintenance",

@@ -525,7 +525,12 @@ def generate_mws_report(request):
 
     except Exception as e:
         logger.exception("Exception in generate_mws_report api :: ", e)
-        return render(request, "error-page.html", {})
+        return render(
+            request,
+            "error-page.html",
+            {},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
 
 
 @api_view(["GET"])
@@ -550,7 +555,12 @@ def generate_resource_report(request):
         return render(request, "resource-report.html", context)
     except Exception as e:
         logger.exception("Exception in generate_resource_report api :: ", e)
-        return render(request, "error-page.html", {})
+        return render(
+            request,
+            "error-page.html",
+            {},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
 
 
 @api_view(["GET"])
@@ -651,7 +661,12 @@ def generate_tehsil_report(request):
         )
     except Exception:
         logger.exception("Exception in generate_tehsil_report api")
-        return render(request, "error-page.html", {})
+        return render(
+            request,
+            "error-page.html",
+            {},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
 
 
 @api_view(["GET"])
