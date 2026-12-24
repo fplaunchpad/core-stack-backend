@@ -78,14 +78,19 @@ def calculate_drought(
         except Exception as e:
             print("DB layer not found for drought.")
 
+        # The merged layer covers the years that exist and the years requested.
+        # The database row can be that of the local layer, so the years come from the asset.
+        asset_years = get_asset_years(asset_id)
+        start_year = min(start_year, *asset_years)
+        end_year = max(end_year, *asset_years)
         existing_end_year = get_last_date(asset_id, layer_obj)
 
-        if existing_end_year < end_year:
+        if existing_end_year < end_year or start_year < min(asset_years):
             generate_drought_yearly(
                 app_type,
                 asset_folder_list,
                 asset_suffix,
-                existing_end_year,
+                start_year,
                 end_year,
                 gee_account_id,
                 roi,
@@ -195,6 +200,11 @@ def push_to_geoserver_db_stc(
             print("sync to geoserver flag updated")
             layer_at_geoserver = True
     return layer_at_geoserver
+
+
+def get_asset_years(asset_id):
+    col_names = ee.FeatureCollection(asset_id).first().propertyNames().getInfo()
+    return [int(col.split("_")[1]) for col in col_names if col.startswith("drlb_")]
 
 
 def get_last_date(asset_id, layer_obj):
