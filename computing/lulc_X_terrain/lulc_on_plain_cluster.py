@@ -126,6 +126,8 @@ def lulc_on_plain_cluster(
             chunk_size,
             chunk_asset_path=GEE_ASSET_PATH,
             merge_asset_id=asset_id,
+            # A chunk without plain watersheds has nothing to export.
+            allow_missing=True,
         )
         if final_task_id:
             final_task_status = check_task_status([final_task_id])
