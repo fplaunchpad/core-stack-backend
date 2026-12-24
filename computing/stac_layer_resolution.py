@@ -79,6 +79,7 @@ def _mapping_from_csv_row(row) -> SimpleNamespace:
     return SimpleNamespace(
         layer_type=str(row["layer_type"]),
         layer_name=str(row["layer_name"]),
+        geoserver_layer_name=str(row.get("geoserver_layer_name", "") or ""),
     )
 
 
@@ -202,9 +203,14 @@ def stac_task_kwargs_for_layer(layer: Layer, mapping=None):
     if mapping is None:
         return None
 
-    misc = layer.misc or {}
-    start_year = str(misc.get("start_year", "") or "")
-    end_year = str(misc.get("end_year", "") or "")
+    start_year = ""
+    end_year = ""
+    # A layer with one map for each year has the year in its GeoServer name.
+    # Any other layer is a single map, whatever period misc gives.
+    if "{start_year}" in (mapping.geoserver_layer_name or ""):
+        misc = layer.misc or {}
+        start_year = str(misc.get("start_year", "") or "")
+        end_year = str(misc.get("end_year", "") or "")
     lulc_year = lulc_calendar_start_year(layer.layer_name or "")
     if lulc_year:
         start_year = lulc_year
