@@ -36,9 +36,10 @@ def _compute_mws_connectivity_for_watersheds(watersheds_gdf, mws_gdf):
         print("No MWS connectivity found within the outer boundary.")
         return mws_gdf
 
-    # Step 1: Clip to the outer boundary of watersheds
+    # Step 1: Whole shapes of the watersheds that meet the outer boundary, like filterBounds
+    # in mws_connectivity.py
     outer_boundary = watersheds_gdf.geometry.unary_union
-    mws_in_roi = gpd.clip(mws_gdf, outer_boundary).copy()
+    mws_in_roi = mws_gdf[mws_gdf.intersects(outer_boundary)].copy()
 
     # Step 2: Drop empty/invalid geometries
     mws_in_roi = fix_invalid_geometry_in_gdf(mws_in_roi)
