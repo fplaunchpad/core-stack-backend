@@ -545,7 +545,7 @@ def delete_layer(request):
         return Response({"Success": response}, status=status.HTTP_200_OK)
     except Exception as e:
         logger.exception("Exception in delete_layer api")
-        return Response({"Exception": e}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response({"Exception": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 # Lowercased SOI names, e.g. "k.v.v.b. puram", "atmakur(m)", "lahul & spiti",
