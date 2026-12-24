@@ -281,7 +281,7 @@ def plot_mws_network(tehsils_df, all_mws_ids, tehsil_list, mws_data, geometries,
         'intersecting': '#FF0000',    # Red
         'upstream_l1': '#FFA500',     # Orange
         'upstream_l2': '#FFFF00',     # Yellow
-        'upstream_l3': '#FFF000',     # XXX
+        'upstream_l3': '#90EE90',     # Light green
         'downstream_l1': '#0000FF',   # Blue
         'other': '#808080'            # Gray
     }
@@ -498,7 +498,7 @@ def plot_mws_network(tehsils_df, all_mws_ids, tehsil_list, mws_data, geometries,
         )
 
         folium.Polygon(
-            locations=coords[0] if geom['type'] == 'Polygon' else coords[0][0],
+            locations=coords[0],
             color=color,
             fill=True,
             fill_color=color,
@@ -559,7 +559,7 @@ def plot_mws_network(tehsils_df, all_mws_ids, tehsil_list, mws_data, geometries,
     <p style="margin:2px 0"><span style="color:#FF0000">█</span> Intersecting</p>
     <p style="margin:2px 0"><span style="color:#FFA500">█</span> Upstream L1</p>
     <p style="margin:2px 0"><span style="color:#FFFF00">█</span> Upstream L2</p>
-    <p style="margin:2px 0"><span style="color:#FFFF00">█</span> Upstream L3</p>
+    <p style="margin:2px 0"><span style="color:#90EE90">█</span> Upstream L3</p>
     <p style="margin:2px 0"><span style="color:#0000FF">█</span> Downstream</p>
     </div>
     '''
