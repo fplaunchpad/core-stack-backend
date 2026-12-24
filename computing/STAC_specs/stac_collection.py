@@ -2682,6 +2682,7 @@ class STACCollectionGenerator:
         upload_to_s3=False,
         keep_local_alternate=True,
         dry_run=False,
+        unpublished_layers=(),
     ):
         """Swap local-serving STAC ``data`` asset URLs to GeoServer WCS/WFS URLs.
 
@@ -2689,7 +2690,11 @@ class STACCollectionGenerator:
         disk, rewrites ``assets["data"]`` using each item's stored GeoServer
         workspace/layer metadata (or ``layer_mapping.csv`` fallback), writes
         atomically, and runs one targeted S3 upload when ``upload_to_s3=True``.
+
+        ``unpublished_layers`` holds the (workspace, layer name) pairs that are
+        not on GeoServer. Their items keep the local URL.
         """
+        unpublished = {(ws, name.lower()) for ws, name in unpublished_layers}
         state_s, district_s, block_s = (
             sanitize_text(x.lower()) for x in (state, district, block)
         )
@@ -2762,6 +2767,10 @@ class STACCollectionGenerator:
                             {"item": entry, "reason": f"mapping lookup failed: {exc}"}
                         )
                         continue
+
+                if (ws, gs_layer.lower()) in unpublished:
+                    skipped.append({"item": entry, "reason": "not on GeoServer"})
+                    continue
 
                 if is_raster:
                     gs_url = self.geoserver.raster_data_url(ws, gs_layer)

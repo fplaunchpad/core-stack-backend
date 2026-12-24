@@ -461,6 +461,20 @@ def _expand_soil_health_raster(entry):
     return expanded
 
 
+def unpublished_layer_names(state, district, block):
+    """(workspace, layer name) of the tehsil's layers that are not on GeoServer."""
+    entries = [
+        *fetch_unsynced_layers(state, district, block, None, "local"),
+        *fetch_unsynced_layers(state, district, block, None, "gee"),
+    ]
+    return {
+        (sub["workspace"], sub["layer_name"])
+        for entry in entries
+        for sub in _expand_soil_health_raster(entry)
+        if sub.get("workspace") and sub.get("layer_name")
+    }
+
+
 def _publish_args(entry):
     """Map a layer entry to publish_local_layer arguments, or None if unusable."""
     path = entry.get("path")

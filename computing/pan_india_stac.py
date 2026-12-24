@@ -28,7 +28,10 @@ from django.db import connections
 
 from computing import config_loader
 from computing.models import Layer
-from computing.pending_geoserver_sync import _resolve_local_path
+from computing.pending_geoserver_sync import (
+    _resolve_local_path,
+    unpublished_layer_names,
+)
 from computing.STAC_specs import constants as stac_constants
 from computing.STAC_specs.stac_collection import (
     STACCollectionGenerator,
@@ -1306,6 +1309,9 @@ def swap_activated_tehsils_stac(
             upload_to_s3=bool(upload_to_s3),
             keep_local_alternate=keep_local_alternate,
             dry_run=dry_run,
+            unpublished_layers=unpublished_layer_names(
+                loc.state, loc.district, loc.block
+            ),
         )
         total_swapped += len(res["swapped"])
         total_already += res["already_geoserver"]

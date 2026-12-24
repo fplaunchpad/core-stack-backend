@@ -290,7 +290,8 @@ def swap_tehsil_stac_to_geoserver_task(
 
     Queued on ``GEOSERVER_QUEUE`` after ``publish_local_layer`` /
     ``publish_gee_layer`` tasks for an activated tehsil so the swap runs once
-    layers are published, with zero GeoServer requests.
+    layers are published, with zero GeoServer requests. Layers that are marked
+    as unsynced at that point keep their local URL.
     """
     import os
     from django.conf import settings
@@ -300,6 +301,7 @@ def swap_tehsil_stac_to_geoserver_task(
         STACConfig,
         sanitize_text,
     )
+    from computing.pending_geoserver_sync import unpublished_layer_names
 
     if upload_to_s3 is None:
         upload_to_s3 = bool(getattr(settings, "STAC_UPLOAD_TO_S3", False))
@@ -324,6 +326,7 @@ def swap_tehsil_stac_to_geoserver_task(
         upload_to_s3=bool(upload_to_s3),
         keep_local_alternate=bool(keep_local_alternate),
         dry_run=False,
+        unpublished_layers=unpublished_layer_names(state, district, block),
     )
     logger.info(
         "STAC URL swap for %s/%s/%s: swapped=%d already_geoserver=%d skipped=%d s3_synced=%s",
