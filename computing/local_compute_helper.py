@@ -646,15 +646,19 @@ def _style_exists(geo, style_name, workspace):
 
 
 def _verify_raster_layer(geo, workspace, layer_name):
-    """Return True iff a layer (not just the store) is registered on the server."""
+    """Return True iff a layer (not just the store) is registered on the server.
+
+    Only a 404 means that there is no layer. Any other error is raised, because
+    callers delete the store of a layer that does not exist.
+    """
     from utilities.geoserver_utils import GeoserverException
 
     try:
         geo.get_layer(layer_name=layer_name, workspace=workspace)
         return True
-    except GeoserverException:
-        return False
-    except Exception:
+    except GeoserverException as exc:
+        if exc.status != 404:
+            raise
         return False
 
 
@@ -812,10 +816,13 @@ def _resolve_local_admin_boundary_file(state, district, block):
 
 
 def _layer_exists_on_all_targets(workspace, layer_name):
-    return all(
-        _verify_raster_layer(geo, workspace, layer_name)
-        for _, geo in _geoserver_targets()
-    )
+    try:
+        return all(
+            _verify_raster_layer(geo, workspace, layer_name)
+            for _, geo in _geoserver_targets()
+        )
+    except Exception:
+        return False
 
 
 def _push_boundary_to_geoserver(source_path, workspace, layer_name, overwrite):
