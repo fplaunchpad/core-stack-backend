@@ -459,7 +459,7 @@ def filter_kyl_v1_rows(rows, requested_fields):
     return filtered_rows
 
 
-_TEHSIL_ROW_ID_KEYS = ("uid", "mws_id", "vill_id", "village_id")
+_TEHSIL_ROW_ID_KEYS = ("uid", "mws_id", "mws_uid", "vill_id", "village_id")
 _YEAR_SINGLE_RE = re.compile(r"^\d{4}$")
 _YEAR_RANGE_RE = re.compile(r"^(\d{4})-(\d{4})$")
 
@@ -540,7 +540,7 @@ def _row_mws_uid(row):
         return None
     sources = [row.get("metadata"), row] if isinstance(row.get("metadata"), dict) else [row]
     for src in sources:
-        for key in ("uid", "UID", "mws_id", "MWS_ID"):
+        for key in ("uid", "UID", "mws_id", "MWS_ID", "mws_uid"):
             val = src.get(key)
             if val is not None:
                 text = str(val).strip()
@@ -631,7 +631,7 @@ def filter_tehsil_fields(payload, requested_fields):
     """
     Keep only requested fields/series in ``get_tehsil_data`` v2 payload.
 
-    Always preserves identifier keys (``uid`` / ``mws_id`` / ``vill_id``) and
+    Always preserves identifier keys (``uid`` / ``mws_id`` / ``mws_uid`` / ``vill_id``) and
     ``annual.time``, and trims ``tehsil_units`` / per-row unit dicts to match.
     """
     if not requested_fields or not isinstance(payload, dict):
