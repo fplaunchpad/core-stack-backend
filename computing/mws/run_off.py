@@ -438,9 +438,8 @@ def generate_run_off(roi, description, asset_id, start_date, end_date, is_annual
         total = runoffTotal
         total = total.clip(roi)
         total = total.select("runoff_sum")
-        total = total.expression("p*30*30", {"p": total.select("runoff_sum")}).rename(
-            "p"
-        )
+        # Pixels in EPSG:4326 get narrower away from the equator
+        total = total.multiply(ee.Image.pixelArea()).rename("p")
         stats2 = total.reduceRegions(reducer=ee.Reducer.sum(), collection=roi, scale=30)
 
         statsl = ee.List(stats2.toList(size))
