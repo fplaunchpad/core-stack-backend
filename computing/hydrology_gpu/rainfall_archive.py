@@ -17,6 +17,7 @@ No CuPy here, so it can be checked (and tested) on machines without a GPU.
 """
 
 import hashlib
+import math
 import os
 from pathlib import Path
 
@@ -31,6 +32,31 @@ COMPLETE_ATTR = "download_complete"
 RAINFALL_FOLDER_NAME = "rainfall"
 # Days of rain before a day that set its antecedent moisture class (P5).
 ANTECEDENT_DAYS = 5
+# GSMaP cells are 0.1 degree wide, with edges at multiples of 0.1 degree.
+CELL_DEGREES = 0.1
+
+
+def snap_to_cells(bounds):
+    """The smallest box of whole GSMaP cells around bounds = (west, south, east, north).
+
+    xee starts its pixel grid at the corner of the box it is given and keeps the coordinates of
+    that grid. From a box that starts inside a cell, each value gets coordinates up to half a cell
+    (about 5 km) away from the cell it comes from."""
+    west, south, east, north = (float(value) / CELL_DEGREES for value in bounds)
+    near = 1e-6  # an edge computed as 77.70000000001 is the edge 77.7
+    edges = (math.floor(west + near), math.floor(south + near),
+             math.ceil(east - near), math.ceil(north - near))
+    return tuple(round(edge * CELL_DEGREES, 6) for edge in edges)
+
+
+def _grid_problem(zarr_path, x, y):
+    """None when the pixel centres x, y are centres of GSMaP cells, otherwise why not."""
+    for name, values in (("x", x), ("y", y)):
+        off = np.abs((values / CELL_DEGREES) % 1 - 0.5).max() * CELL_DEGREES
+        if off > 0.001:
+            return (f"rainfall archive {zarr_path} is not on the GSMaP grid: its {name} "
+                    f"coordinates are {off:.3f} degrees off the centres of the cells")
+    return None
 
 
 def archive_path(rainfall_folder):
@@ -45,7 +71,8 @@ def mark_complete(zarr_path):
 
 def archive_covers(zarr_path, start_date, end_date, bounds):
     """(True, summary) when the archive has every day in [start_date, end_date) downloaded and
-    covers bounds = (west, south, east, north) in degrees; otherwise (False, why not)."""
+    covers bounds = (west, south, east, north) in degrees on the GSMaP grid; otherwise
+    (False, why not)."""
     zarr_path = Path(zarr_path)
     if not zarr_path.exists():
         return False, f"no rainfall archive at {zarr_path}"
@@ -74,9 +101,9 @@ def archive_covers(zarr_path, start_date, end_date, bounds):
                 "days have no rain anywhere in it (an interrupted download leaves days of zeros)"
             )
 
-    uncovered = _coverage_problem(zarr_path, x, y, bounds)
-    if uncovered:
-        return False, uncovered
+    problem = _grid_problem(zarr_path, x, y) or _coverage_problem(zarr_path, x, y, bounds)
+    if problem:
+        return False, problem
     how = "marked complete" if marked else "rain on every day"
     return True, f"rainfall archive {zarr_path}: {len(days)} days, {how}, covers the area"
 
@@ -144,10 +171,11 @@ def lead_in_available(zarr_path, dates, bounds=None):
                 f"rainfall archive {zarr_path} is not marked complete and {empty} of "
                 f"{len(dates)} lead-in days have no rain anywhere in it"
             )
-    if bounds is not None:
-        uncovered = _coverage_problem(zarr_path, x, y, bounds)
-        if uncovered:
-            return False, uncovered
+    problem = _grid_problem(zarr_path, x, y)
+    if problem is None and bounds is not None:
+        problem = _coverage_problem(zarr_path, x, y, bounds)
+    if problem:
+        return False, problem
     return True, (
         f"rainfall archive {zarr_path} has {dates[0].date()} to {dates[-1].date()}"
         + (", covers the area" if bounds is not None else "")

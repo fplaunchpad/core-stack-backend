@@ -313,6 +313,18 @@ class RainfallArchiveTests(TestCase):
         self.write()
         self.assertFalse(self.covers(bounds=(70.0, 10.0, 75.0, 11.0))[0])
 
+    def test_archive_off_the_gsmap_grid_is_not_reused(self):
+        self.write(x=(69.936, 70.536, 71.136), y=(11.113, 10.513, 9.913), mark=True)
+        reusable, note = self.covers()
+        self.assertFalse(reusable)
+        self.assertIn("not on the GSMaP grid", note)
+
+    def test_the_download_box_has_whole_cells(self):
+        self.assertEqual(rainfall_archive.snap_to_cells((68.086, 6.642, 97.523, 37.163)),
+                         (68.0, 6.6, 97.6, 37.2))
+        self.assertEqual(rainfall_archive.snap_to_cells((77.7, 12.6, 78.9, 13.8)),
+                         (77.7, 12.6, 78.9, 13.8))
+
     def test_the_real_archives_on_disk_cover_their_year(self):
         root = runoff_gpu.PAN_INDIA_RUNOFF_OUTPUT_ROOT / "2023_2024" / "rainfall"
         if not rainfall_archive.archive_path(root).exists():
@@ -564,6 +576,12 @@ class LeadInArchiveTests(TestCase):
 
     def test_no_archive(self):
         self.assertFalse(rainfall_archive.lead_in_available(self.archive, LEAD_IN_DAYS)[0])
+
+    def test_an_archive_off_the_gsmap_grid(self):
+        write_archive(self.archive, LEAD_IN_DAYS, mark=True, x=(69.936, 70.536, 71.136))
+        available, note = rainfall_archive.lead_in_available(self.archive, LEAD_IN_DAYS)
+        self.assertFalse(available)
+        self.assertIn("not on the GSMaP grid", note)
 
     def test_a_missing_day(self):
         write_archive(self.archive, LEAD_IN_DAYS[:4], mark=True)

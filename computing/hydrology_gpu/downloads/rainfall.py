@@ -63,7 +63,7 @@ class DownloaderBase(GenericDownloader):
         metric_gdf = gdf.to_crs("EPSG:3857")
         minx, miny, maxx, maxy = metric_gdf.geometry.buffer(buffer_m).total_bounds
         bounds_geom = gpd.GeoSeries([box(minx, miny, maxx, maxy)], crs="EPSG:3857").to_crs("EPSG:4326")
-        west, south, east, north = [float(value) for value in bounds_geom.total_bounds]
+        west, south, east, north = rainfall_archive.snap_to_cells(bounds_geom.total_bounds)
         self.logger.info("Using local buffered boundary bounds: [%s, %s, %s, %s]", west, south, east, north)
         return ee.Geometry.Rectangle([west, south, east, north], proj="EPSG:4326", geodesic=False)
 
