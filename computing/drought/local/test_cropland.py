@@ -17,9 +17,10 @@ from rasterio.transform import Affine, from_origin
 from rasterio.windows import Window
 
 from computing.drought.local import cropland as cl
+from computing.drought.local import rules
 from computing.drought.local.config import LULC_VERSION, Paths
 from computing.drought.local.grid import EARTH_RADIUS
-from computing.drought.local.store import write_stack
+from computing.drought.local.store import read_bands, write_stack
 
 PIXEL = 1111950.5196666666 / 2400
 GRID_TRANSFORM = Affine(PIXEL, 0, 6498424.162018612, 0, -PIXEL, 4133212.7441443047)  # the real India grid
@@ -116,6 +117,22 @@ class LulcFileTests(unittest.TestCase):
         lulc = self.paths.lulc_file(2023)
         os.utime(lulc, ns=(lulc.stat().st_atime_ns, lulc.stat().st_mtime_ns + 10**9))  # the year was finalised
         self.assertFalse(cl.share_current(self.paths, 2023, "normal-a"))
+
+    def test_area_sown_is_stored_unrounded(self):
+        """A season at 75.08% of the usual share is moderate, one at 84.8% too."""
+        for sown, stored in ((75.08, 75.08), (84.8, 84.8), (np.nan, np.nan)):
+            data = cl.share_bands(np.array([[7]]), np.array([[9]]), np.array([[sown]]), np.array([[True]]))
+            path = cl.share_file(self.paths, 2023)
+            write_stack(path, data, from_origin(0, 1, 1, 1), "EPSG:4326", cl.SHARE_BANDS, cl.UINT16_NODATA)
+            kharif, valid, read = read_bands(path)[:, 0, 0]
+            self.assertEqual((kharif, valid), (7, 9))
+            np.testing.assert_allclose(read, stored, rtol=1e-6)
+            if not np.isnan(sown):
+                self.assertEqual(rules.sown_class(read), rules.IMPACT_MODERATE)
+
+    def test_pixel_outside_has_no_share(self):
+        data = cl.share_bands(np.array([[7]]), np.array([[9]]), np.array([[80.0]]), np.array([[False]]))
+        self.assertTrue((data == cl.UINT16_NODATA).all())
 
     def test_share_without_lulc_tag_is_made_again(self):
         """Files made from LULC v3 have no lulc tag."""

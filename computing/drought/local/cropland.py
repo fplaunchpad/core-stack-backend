@@ -38,6 +38,7 @@ N_CLASSES = 12
 TREE, PLANTATION = 6, 13  # LULC v4's plantation is counted as tree
 OTHER_CLASSES = tuple(c for c in range(1, N_CLASSES + 1) if c not in KHARIF_CLASSES)
 UINT16_NODATA = 65535
+SHARE_BANDS = ["kharif_cells", "valid_cells", "area_sown_pct"]
 BLOCK_PX = 128  # 500 m pixels per block side: about 6,000 x 6,000 LULC cells
 ROWS_PER_CHUNK = 512
 
@@ -187,6 +188,14 @@ def area_sown_pct(kharif, valid, normal_share):
         return np.where(normal_share > 0, share / normal_share * 100, np.nan)
 
 
+def share_bands(kharif, valid, sown, inside):
+    """The bands of share_file, float32: the rules compare the area sown with 75 and 85, so it is not rounded."""
+    data = np.stack([kharif, valid, sown]).astype(np.float32)
+    data[np.isnan(data)] = UINT16_NODATA
+    data[:, ~inside] = UINT16_NODATA
+    return data
+
+
 def _uint16(values, scale=1.0):
     values = np.asarray(values, dtype=np.float64) * scale
     out = np.clip(np.round(np.nan_to_num(values, nan=0)), 0, UINT16_NODATA - 1)
@@ -265,10 +274,8 @@ def run(paths, seasons, region, workers=8):
         if share_current(paths, year, stamp_of_normal):
             continue
         sown = area_sown_pct(kharif[year].astype(np.float64), valid[year].astype(np.float64), normal_share)
-        data = np.stack([kharif[year], valid[year], _uint16(sown)])
-        data[:, ~inside] = UINT16_NODATA
-        write_stack(share_file(paths, year), data, transform, grid.crs,
-                    ["kharif_cells", "valid_cells", "area_sown_pct"], UINT16_NODATA,
+        write_stack(share_file(paths, year), share_bands(kharif[year], valid[year], sown, inside), transform,
+                    grid.crs, SHARE_BANDS, UINT16_NODATA,
                     {**tags, "season": year, "lulc": lulc_stamp(paths, year), "normal_lulc": stamp_of_normal,
                      "lulc_status": paths.lulc_status(year) or "unknown"})
         written.append(year)
