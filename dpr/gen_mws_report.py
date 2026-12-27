@@ -1340,6 +1340,11 @@ def get_terrain_data(state, district, block, uid):
                 f"Hill: {round(percent_hill, 2)}% | Valley: {round(percent_valley, 2)}%"
             )
 
+        elif filtered_df[0] != "Broad Plains and Slopes":
+            # The watershed has no landforms, so it has no terrain cluster.
+            parameter_main += f"The micro-watershed is spread across <strong>{round(mws_area, 2)}</strong> hectares. There is no terrain data for it."
+            terrain_category_pct = "no data"
+
         else:
             parameter_main += f"The micro-watershed is spread across <strong>{round(mws_area, 2)}</strong> hectares. The micro-watershed includes flat plains and gentle slopes with <strong>{round(percent_plain, 2)}</strong> % area as plains and <strong>{round(percent_slope, 2)}</strong> % area under broad slopes."
             if plain_farmland_percent > 15:
