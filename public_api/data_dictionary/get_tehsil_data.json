@@ -1036,7 +1036,7 @@
     "variables": {
       "area_in_ha": {
         "type": "float",
-        "description": "area in hectares identified as Tree Cover Gain",
+        "description": "total area of the micro watershed in hectares (ha)",
         "unit": "hectares"
       },
       "barren_to_forest_area_in_ha": {
@@ -1146,7 +1146,7 @@
     "variables": {
       "area_in_ha": {
         "type": "float",
-        "description": "area in hectares identified as tree cover loss",
+        "description": "total area of the micro watershed in hectares (ha)",
         "unit": "hectares"
       },
       "forest_to_barren_area_in_ha": {
@@ -1191,7 +1191,7 @@
     "variables": {
       "area_in_ha": {
         "type": "float",
-        "description": "area in hectares which is idenitified as Cropping reduction",
+        "description": "total area of the micro watershed in hectares (ha)",
         "unit": "hectares"
       },
       "farm_to_barren_area_in_ha": {
@@ -1281,7 +1281,7 @@
     "variables": {
       "area_in_ha": {
         "type": "float",
-        "description": "area in hectares identifed as urbanized",
+        "description": "total area of the micro watershed in hectares (ha)",
         "unit": "hectares"
       },
       "barren_shrub_to_built_up_area_in_ha": {
