@@ -408,6 +408,7 @@ class SwbSeasonalAreaTests(SimpleTestCase):
     def test_area_ored_derived_when_missing(self):
         row = self._sheet({"area_22-23": 6.0, "k_22-23": 60.0, "kr_22-23": 30.0})
         self.assertAlmostEqual(row["rabi_area_in_ha_2022-2023"], 3.0)
+        self.assertAlmostEqual(row["total_swb_area_in_ha"], 10.0)
 
 
 class SheetDependencyAndSelectiveUpdateTests(SimpleTestCase):

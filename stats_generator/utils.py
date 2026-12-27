@@ -2784,9 +2784,7 @@ def create_excel_for_swb(data, output_file, writer, start_year, end_year):
                 ) / len(num_uid_parts_is)
 
             # Add total SWB area
-            row["total_swb_area_in_ha"] = properties.get("area_ored", 0) / len(
-                num_uid_parts_is
-            )
+            row["total_swb_area_in_ha"] = ored_area / len(num_uid_parts_is)
             df_data.append(row)
 
     df = pd.DataFrame(df_data)
