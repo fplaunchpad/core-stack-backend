@@ -224,7 +224,10 @@ def generate_vector(
 
     description = f"change_vector_{valid_gee_text(district)}_{valid_gee_text(block)}_{layer_name}_{start_year}_{end_year}"
     task = export_vector_asset_to_gee(
-        fc, description, get_gee_asset_path(state, district, block) + description
+        fc,
+        description,
+        get_gee_asset_path(state, district, block) + description,
+        overwrite=True,
     )
     return task
 
