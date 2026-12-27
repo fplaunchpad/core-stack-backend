@@ -1690,7 +1690,7 @@ def get_change_detection_data(state, district, block, uid):
 
         if degradation >= 20:
             barren_percent = get_mws_barren_percent(state, district, block, uid)
-            parameter_land += f"There has been a considerate level of degradation of farmlands in this micro watershed over the years 2017-2024. As compared to average degraded land area of {round(avg, 2)} hectares for the entire block, the degraded land area in this micro-watershed is close to {round(degradation, 2)} hectares."
+            parameter_land += f"There has been a considerate level of degradation of farmlands in this micro watershed between the first and the last three years of land cover. As compared to average degraded land area of {round(avg, 2)} hectares for the entire block, the degraded land area in this micro-watershed is close to {round(degradation, 2)} hectares."
 
         # ? Tree Reduction
         df_defo["total_deforestation_area_in_ha"] = df_defo[
@@ -1717,12 +1717,12 @@ def get_change_detection_data(state, district, block, uid):
 
             if not degradation_area:
                 degradation_clause = (
-                    "but the reduction in Canopy density has been zero during 2017-24."
+                    "but the reduction in Canopy density has been zero."
                 )
             else:
-                degradation_clause = f"while reduction in canopy density and/or height of tree cover has been noted at about {round(degradation_area, 2)} hectares during 2017-24."
+                degradation_clause = f"while reduction in canopy density and/or height of tree cover has been noted at about {round(degradation_area, 2)} hectares."
 
-            parameter_tree += f"In about {round(reduction, 2)} hectares of area, there has been a total loss of tree cover, {degradation_clause}"
+            parameter_tree += f"In about {round(reduction, 2)} hectares of area, there has been a total loss of tree cover between the first and the last three years of land cover, {degradation_clause}"
 
             try:
                 df_soil_health = read_excel_sheet(excel_path, "soil_health")
@@ -1747,7 +1747,7 @@ def get_change_detection_data(state, district, block, uid):
         avg = df_affor["total_afforestation_area_in_ha"].mean()
 
         if afforestation >= 20:
-            parameter_afforest += f"There has been a considerate increase in tree cover in this micro watershed over the years 2017-2024, with about {round(afforestation, 2)} hectares of new tree cover gained, as compared to {round(avg, 2)} hectares per micro watershed in the entire block."
+            parameter_afforest += f"There has been a considerate increase in tree cover in this micro watershed between the first and the last three years of land cover, with about {round(afforestation, 2)} hectares of new tree cover gained, as compared to {round(avg, 2)} hectares per micro watershed in the entire block."
 
         # ? Shrubland Diversion
         df_shrub["total_change_area_in_ha"] = df_shrub["total_change_area_in_ha"].apply(
@@ -1758,7 +1758,7 @@ def get_change_detection_data(state, district, block, uid):
         avg = df_shrub["total_change_area_in_ha"].mean()
 
         if shrub_change >= 20:
-            parameter_shrub += f"There has been a considerate level of degradation of shrubland cover in this microwatershed over the years 2017-24, about {round(shrub_change, 2)} hectares, as compared to {round(avg, 2)} hectares per microwatershed in the entire block."
+            parameter_shrub += f"There has been a considerate level of degradation of shrubland cover in this microwatershed between the first and the last three years of land cover, about {round(shrub_change, 2)} hectares, as compared to {round(avg, 2)} hectares per microwatershed in the entire block."
 
         # ? Urbanization
         df_urban["total_urbanization_area_in_ha"] = df_urban[
