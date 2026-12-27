@@ -3072,6 +3072,14 @@ def fetch_village_asset_count(
 
     # 5. Find which village each asset belongs to
     joined_gdf = gpd.sjoin(points_gdf, village_gdf, how="inner", predicate="within")
+    # A village can have several polygons over the same place, such as a town
+    # and its wards. A work counts once in a village.
+    repeated = (
+        joined_gdf[["vill_ID", "vill_name"]]
+        .assign(point=joined_gdf.index)
+        .duplicated()
+    )
+    joined_gdf = joined_gdf[~repeated]
 
     # 6. Get asset + village info
     result_df = joined_gdf[
