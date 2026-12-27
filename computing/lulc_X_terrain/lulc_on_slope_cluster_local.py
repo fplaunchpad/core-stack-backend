@@ -5,6 +5,7 @@ from contextlib import ExitStack
 import numpy as np
 import pandas as pd
 import rasterio
+from rasterio.features import geometry_mask
 from rasterio.mask import mask
 from rasterio.warp import Resampling, reproject
 from utilities.gee_utils import valid_gee_text
@@ -68,11 +69,14 @@ def _compute_slope_lulc_properties_for_feature(geometry, terrain_src, lulc_sourc
     if ref_band.size == 0:
         return None
 
-    roi_mask = ~np.ma.getmaskarray(ref_band)
+    # The mask of ref_band also hides pixels without data in the first year.
+    roi_mask = geometry_mask(
+        [geometry.__geo_interface__], ref_band.shape, lulc_transform, invert=True
+    )
     if not roi_mask.any():
         return None
 
-    raw_ref = np.asarray(ref_band, dtype=np.float64)
+    raw_ref = ref_band.astype(np.float64).filled(0)
     ref_finite = np.isfinite(raw_ref)
     ref_values = np.rint(np.where(ref_finite, raw_ref, 0)).astype(
         np.int16, copy=False
@@ -126,6 +130,7 @@ def _compute_slope_lulc_properties_for_feature(geometry, terrain_src, lulc_sourc
         aligned_lulc.append(np.where(roi_mask & (destination > 0), destination, 0))
 
     lulc_mode = _compute_mode_lulc_array(aligned_lulc)
+    terrain_valid_mask &= lulc_mode > 0  # data in at least one year
     plains_mask = terrain_valid_mask & (terrain_values == 5)
     slopy_mask = terrain_valid_mask & (terrain_values == 6)
     plain_plus_slope_pixels = int((plains_mask | slopy_mask).sum())
