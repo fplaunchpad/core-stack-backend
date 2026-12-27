@@ -325,7 +325,7 @@ def generate_mws_data_for_kyl_filters(
 
                 rainfall_T = precipitation_columns.squeeze().tolist()
                 rainfall_trend = -9999
-                if years_with_precipitation:
+                if years_with_precipitation > 1:
                     result = mk.original_test(rainfall_T)
                     rainfall_trend = TREND_LABEL_TO_STR_CODE.get(result.trend, "-1")
                 try:
