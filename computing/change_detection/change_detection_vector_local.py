@@ -183,7 +183,11 @@ def run_change_detection_vector_local(
                 layer_name=published_layer_name,
                 asset_id=asset_id,
                 dataset_name="Change Detection Vector",
-                misc={"is_generated_locally": True},
+                misc={
+                    "start_year": start_year,
+                    "end_year": end_year,
+                    "is_generated_locally": True,
+                },
             )
 
         if push_to_geoserver:

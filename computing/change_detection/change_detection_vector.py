@@ -67,6 +67,7 @@ def vectorise_change_detection(
                 layer_name=f"change_vector_{valid_gee_text(district.lower())}_{valid_gee_text(block.lower())}_{param}",
                 asset_id=asset_id,
                 dataset_name="Change Detection Vector",
+                misc={"start_year": start_year, "end_year": end_year},
             )
             make_asset_public(asset_id)
             layer_at_geoserver = sync_change_to_geoserver(
