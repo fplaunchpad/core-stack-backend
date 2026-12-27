@@ -6170,69 +6170,69 @@
     "variables": {
       "kharif_area_in_ha_2017-2018": {
         "type": "float",
-        "description": "percentage of water availability in kharif season of agriculture year 2017-2018"
+        "description": "area of surface water (in hectares) in the kharif season of agriculture year 2017-2018"
       },
       "kharif_area_in_ha_2018-2019": {
         "type": "float",
-        "description": "percentage of water availability in kharif season of agriculture year 2018-2019"
+        "description": "area of surface water (in hectares) in the kharif season of agriculture year 2018-2019"
       },
       "kharif_area_in_ha_2019-2020": {
         "type": "float",
-        "description": "percentage of water availability in kharif season of agriculture year 2019-2020"
+        "description": "area of surface water (in hectares) in the kharif season of agriculture year 2019-2020"
       },
       "kharif_area_in_ha_2020-2021": {
         "type": "float",
-        "description": "percentage of water availability in kharif season of agriculture year 2020-2021"
+        "description": "area of surface water (in hectares) in the kharif season of agriculture year 2020-2021"
       },
       "kharif_area_in_ha_2021-2022": {
         "type": "float",
-        "description": "percentage of water availability in kharif season of agriculture year 2021-2022"
+        "description": "area of surface water (in hectares) in the kharif season of agriculture year 2021-2022"
       },
       "kharif_area_in_ha_2022-2023": {
         "type": "float",
-        "description": "percentage of water availability in kharif season of agriculture year 2022-2023"
+        "description": "area of surface water (in hectares) in the kharif season of agriculture year 2022-2023"
       },
       "kharif_area_in_ha_2023-2024": {
         "type": "float",
-        "description": "percentage of water availability in kharif season of agriculture year 2023-2024"
+        "description": "area of surface water (in hectares) in the kharif season of agriculture year 2023-2024"
       },
       "kharif_area_in_ha_2024-2025": {
         "type": "float",
-        "description": "Percentage of water availability in the Kharif season of agriculture year 2024–2025.",
-        "unit": "%"
+        "description": "area of surface water (in hectares) in the kharif season of agriculture year 2024-2025",
+        "unit": "hectares"
       },
       "rabi_area_in_ha_2017-2018": {
         "type": "float",
-        "description": "percentage of water availability in kharif and rabi season of agriculture year 2017-2018"
+        "description": "area of surface water (in hectares) in both the kharif and rabi seasons of agriculture year 2017-2018"
       },
       "rabi_area_in_ha_2018-2019": {
         "type": "float",
-        "description": "percentage of water availability in kharif and rabi season of agriculture year 2018-2019"
+        "description": "area of surface water (in hectares) in both the kharif and rabi seasons of agriculture year 2018-2019"
       },
       "rabi_area_in_ha_2019-2020": {
         "type": "float",
-        "description": "percentage of water availability in kharif and rabi season of agriculture year 2019-2020"
+        "description": "area of surface water (in hectares) in both the kharif and rabi seasons of agriculture year 2019-2020"
       },
       "rabi_area_in_ha_2020-2021": {
         "type": "float",
-        "description": "percentage of water availability in kharif and rabi season of agriculture year 2020-2021"
+        "description": "area of surface water (in hectares) in both the kharif and rabi seasons of agriculture year 2020-2021"
       },
       "rabi_area_in_ha_2021-2022": {
         "type": "float",
-        "description": "percentage of water availability in kharif and rabi season of agriculture year 2021-2022"
+        "description": "area of surface water (in hectares) in both the kharif and rabi seasons of agriculture year 2021-2022"
       },
       "rabi_area_in_ha_2022-2023": {
         "type": "float",
-        "description": "percentage of water availability in kharif and rabi season of agriculture year 2022-2023"
+        "description": "area of surface water (in hectares) in both the kharif and rabi seasons of agriculture year 2022-2023"
       },
       "rabi_area_in_ha_2023-2024": {
         "type": "float",
-        "description": "percentage of water availability in kharif and rabi season of agriculture year 2023-2024"
+        "description": "area of surface water (in hectares) in both the kharif and rabi seasons of agriculture year 2023-2024"
       },
       "rabi_area_in_ha_2024-2025": {
         "type": "float",
-        "description": "Percentage of water availability in the Kharif and Rabi seasons of agriculture year 2024–2025.",
-        "unit": "%"
+        "description": "area of surface water (in hectares) in both the kharif and rabi seasons of agriculture year 2024-2025",
+        "unit": "hectares"
       },
       "total_area_in_ha_2017-2018": {
         "type": "float",
@@ -6278,36 +6278,36 @@
       },
       "zaid_area_in_ha_2017-2018": {
         "type": "float",
-        "description": "percentage of water availability in kharif, rabi and zaid season of agriculture year 2017-2018"
+        "description": "area of surface water (in hectares) in all three seasons (kharif, rabi and zaid) of agriculture year 2017-2018"
       },
       "zaid_area_in_ha_2018-2019": {
         "type": "float",
-        "description": "percentage of water availability in kharif, rabi and zaid season of agriculture year 2018-2019"
+        "description": "area of surface water (in hectares) in all three seasons (kharif, rabi and zaid) of agriculture year 2018-2019"
       },
       "zaid_area_in_ha_2019-2020": {
         "type": "float",
-        "description": "percentage of water availability in kharif, rabi and zaid season of agriculture year 2019-2020"
+        "description": "area of surface water (in hectares) in all three seasons (kharif, rabi and zaid) of agriculture year 2019-2020"
       },
       "zaid_area_in_ha_2020-2021": {
         "type": "float",
-        "description": "percentage of water availability in kharif, rabi and zaid season of agriculture year 2020-2021"
+        "description": "area of surface water (in hectares) in all three seasons (kharif, rabi and zaid) of agriculture year 2020-2021"
       },
       "zaid_area_in_ha_2021-2022": {
         "type": "float",
-        "description": "percentage of water availability in kharif, rabi and zaid season of agriculture year 2021-2022"
+        "description": "area of surface water (in hectares) in all three seasons (kharif, rabi and zaid) of agriculture year 2021-2022"
       },
       "zaid_area_in_ha_2022-2023": {
         "type": "float",
-        "description": "percentage of water availability in kharif, rabi and zaid season of agriculture year 2022-2023"
+        "description": "area of surface water (in hectares) in all three seasons (kharif, rabi and zaid) of agriculture year 2022-2023"
       },
       "zaid_area_in_ha_2023-2024": {
         "type": "float",
-        "description": "percentage of water availability in kharif, rabi and zaid season of agriculture year 2023-2024"
+        "description": "area of surface water (in hectares) in all three seasons (kharif, rabi and zaid) of agriculture year 2023-2024"
       },
       "zaid_area_in_ha_2024-2025": {
         "type": "float",
-        "description": "Percentage of water availability in the Kharif, Rabi and Zaid seasons of agriculture year 2024–2025.",
-        "unit": "%"
+        "description": "area of surface water (in hectares) in all three seasons (kharif, rabi and zaid) of agriculture year 2024-2025",
+        "unit": "hectares"
       }
     }
   },
