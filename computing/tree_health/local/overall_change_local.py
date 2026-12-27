@@ -162,9 +162,8 @@ def _reproject_to_match(raster_path, meta):
     output = np.full((meta["height"], meta["width"]), BACKGROUND, dtype=np.int16)
     with rasterio.open(raster_path) as src:
         src_data = src.read(1).astype(np.int16)
-        # Collapse transition codes 2..5 into a single change class (2) before
-        # mode resampling so transition subtypes don't split votes against 0/1.
-        src_data[(src_data >= 2) & (src_data <= 5)] = 2
+        # Nearest keeps the total area of scattered change. The most common class
+        # drops change that covers less than half of a coarse pixel.
         reproject(
             source=src_data,
             destination=output,
@@ -174,7 +173,7 @@ def _reproject_to_match(raster_path, meta):
             dst_transform=meta["transform"],
             dst_crs=meta["crs"],
             dst_nodata=BACKGROUND,
-            resampling=Resampling.mode,
+            resampling=Resampling.nearest,
         )
     return output
 
