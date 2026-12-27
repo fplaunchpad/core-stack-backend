@@ -410,6 +410,45 @@ class SwbSeasonalAreaTests(SimpleTestCase):
         self.assertAlmostEqual(row["rabi_area_in_ha_2022-2023"], 3.0)
 
 
+class VillageAssetCountTests(SimpleTestCase):
+    """A town has a polygon for the whole town and one for each ward, with one ID."""
+
+    def test_work_in_overlapping_polygons_counts_once(self):
+        from io import BytesIO
+
+        from stats_generator.utils import fetch_village_asset_count
+
+        villages = gpd.GeoDataFrame(
+            {"vill_ID": [1, 1, 2], "vill_name": ["Town", "Town", "Village"]},
+            geometry=[box(0, 0, 2, 2), box(0, 0, 1, 1), box(2, 0, 4, 2)],
+            crs="EPSG:4326",
+        )
+        works = {
+            "features": [
+                {
+                    "geometry": {"type": "Point", "coordinates": xy},
+                    "properties": {
+                        "Asset ID": n,
+                        "creation_t": "2020-07-05",
+                        "WorkCatego": "Plantation",
+                    },
+                }
+                for n, xy in enumerate([[0.5, 0.5], [0.6, 0.6], [1.5, 1.5], [3, 1]])
+            ]
+        }
+        source = MagicMock()
+        source.village_gdf.return_value = villages
+        source.fetch.return_value = works
+
+        buf = BytesIO()
+        with pd.ExcelWriter(buf, engine="openpyxl") as writer:
+            fetch_village_asset_count("s", "d", "b", writer, None, 2020, 2020, source)
+        buf.seek(0)
+        sheet = pd.read_excel(buf, sheet_name="nrega_assets_village")
+        counts = sheet.set_index("vill_id")["Plantations_count_2020"].to_dict()
+        self.assertEqual(counts, {1: 3, 2: 1})
+
+
 class SheetDependencyAndSelectiveUpdateTests(SimpleTestCase):
     """lulc_vector runs before forest_fringes/tree_overall_vector; --workspace updates in-place."""
 
