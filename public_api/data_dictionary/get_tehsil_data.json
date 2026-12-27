@@ -6312,7 +6312,7 @@
     }
   },
   "terrain": {
-    "description": "Terrain clusters map for India. Classes in the terrain raster map are grouped into five broad categories: plains, broad slopes, steep slopes, valleys and ridges. Percentage area under each category is computed for each microwatershed. Clustering process was applied to microwatersheds across diverse terrain blocks, including: Masalia, Angul, Mandalgarh, Pindwara, Mohanpur. The identified clusters are: \n\n1. Broad sloppy and hilly\n2. Mostly plains\n3. Mostly hills and valleys\n4. Broad plains and slopes\n\nPrecomputed cluster centroids are used to assign terrain clusters to new microwatersheds. Details of methodology can be found in the technical manual and the codebase on [github](https://github.com/core-stack-org/core-stack-backend/tree/main/computing/terrain_descriptor).",
+    "description": "Terrain clusters map for India. Classes in the terrain raster map are grouped into five broad categories: plains, broad slopes, steep slopes, valleys and ridges. Percentage area under each category is computed for each microwatershed. Clustering process was applied to microwatersheds across diverse terrain blocks, including: Masalia, Angul, Mandalgarh, Pindwara, Mohanpur. The identified clusters are: \n\n0. Broad sloppy and hilly\n1. Mostly plains\n2. Mostly hills and valleys\n3. Broad plains and slopes\n\nPrecomputed cluster centroids are used to assign terrain clusters to new microwatersheds. Details of methodology can be found in the technical manual and the codebase on [github](https://github.com/core-stack-org/core-stack-backend/tree/main/computing/terrain_descriptor).",
     "type": "vector",
     "variables": {
       "area_in_ha": {
@@ -6404,7 +6404,7 @@
       },
       "terrain_cluster_id": {
         "type": "integer",
-        "description": "lulc x plain cluster id"
+        "description": "Terrain cluster of the micro-watershed, 0 to 3 as listed under terrain"
       },
       "terrain_description": {
         "type": "string",
@@ -6466,7 +6466,7 @@
       },
       "terrain_cluster_id": {
         "type": "integer",
-        "description": "lulc x plain cluster id"
+        "description": "Terrain cluster of the micro-watershed, 0 to 3 as listed under terrain"
       },
       "terrain_description": {
         "type": "string",

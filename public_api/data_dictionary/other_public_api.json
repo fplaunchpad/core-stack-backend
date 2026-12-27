@@ -378,7 +378,7 @@
       },
       "terraincluster_id": {
         "type": "integer",
-        "description": "Identifier of the terrain cluster assigned to the micro-watershed.",
+        "description": "Terrain cluster assigned to the micro-watershed: 0 = broad sloppy and hilly, 1 = mostly plains, 2 = mostly hills and valleys, 3 = broad plains and slopes.",
         "unit": "id"
       },
       "total_nrega_assets": {
