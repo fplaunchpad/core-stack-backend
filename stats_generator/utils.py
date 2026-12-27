@@ -3212,7 +3212,7 @@ def create_excel_crop_drou(data, output_file, writer, start_year, end_year):
             # Add other properties
             row[f"drysp_unit_4_weeks_{year}"] = value("dryspell_length", "drysp")
             row[f"kharif_cropped_sqkm_{year}"] = value("kharif_cropped_sqkm", "kh_cr")
-            row[f"monsoon_onset_{year}"] = value("monsoon_onset", "m_ons")
+            row[f"monsoon_onset_{year}"] = value("monsoon_onset", "m_ons", None)
             row[f"kharif_cropped_area_percent_{year}"] = value(
                 "percent_of_area_cropped_kharif", "pcr_k"
             )

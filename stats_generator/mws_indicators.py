@@ -315,15 +315,19 @@ def generate_mws_data_for_kyl_filters(
                 precipitation_columns = hydro_annual_mws_data.filter(
                     like="Precipitation"
                 )  # Avg_precipitation
-                total_percipitation_column = precipitation_columns.shape[1]
+                years_with_precipitation = precipitation_columns.count(axis=1).sum()
                 sum_precipitation = precipitation_columns.sum(axis=1).sum()
-                avg_percipitation = round(
-                    sum_precipitation / total_percipitation_column, 4
+                avg_percipitation = (
+                    round(sum_precipitation / years_with_precipitation, 4)
+                    if years_with_precipitation
+                    else -9999
                 )
 
                 rainfall_T = precipitation_columns.squeeze().tolist()
-                result = mk.original_test(rainfall_T)
-                rainfall_trend = TREND_LABEL_TO_STR_CODE.get(result.trend, "-1")
+                rainfall_trend = -9999
+                if years_with_precipitation:
+                    result = mk.original_test(rainfall_T)
+                    rainfall_trend = TREND_LABEL_TO_STR_CODE.get(result.trend, "-1")
                 try:
                     terrain_vector_mws_data = sheets["terrain"][
                         sheets["terrain"]["UID"] == specific_mws_id
@@ -685,7 +689,7 @@ def generate_mws_data_for_kyl_filters(
                         .drop(
                             columns=hydro_annual_mws_data.filter(like="DeltaG").columns
                         )
-                        .dropna()
+                        .dropna(axis=1)
                     )
                     G_Trend = G_Trend.squeeze().tolist()
                     result = mk.original_test(G_Trend)
@@ -857,9 +861,11 @@ def generate_mws_data_for_kyl_filters(
                 runoff_columns = hydro_annual_mws_data.filter(
                     like="RunOff"
                 )  # avg_runoff
-                total_runoff_column = runoff_columns.shape[1]
+                years_with_runoff = runoff_columns.count(axis=1).sum()
                 sum_runoff = runoff_columns.sum(axis=1).sum()
-                avg_runoff = sum_runoff / total_runoff_column
+                avg_runoff = (
+                    sum_runoff / years_with_runoff if years_with_runoff else -9999
+                )
 
                 ############## Nrega Asset ##########################
                 nrega_count = {
