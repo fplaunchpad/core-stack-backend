@@ -478,12 +478,13 @@ def get_gee_dir_path(folder_list, asset_path=GEE_ASSET_PATH):
     return normalize_gee_asset_id(gee_path) + "/"
 
 
-def export_vector_asset_to_gee(fc, description, asset_id):
+def export_vector_asset_to_gee(fc, description, asset_id, overwrite=False):
     try:
         task = ee.batch.Export.table.toAsset(
             collection=fc,
             description=description,
             assetId=asset_id,
+            overwrite=overwrite,
         )
 
         task.start()
