@@ -68,6 +68,7 @@ def _clip_gdf(swb_path: str, roi: BaseGeometry) -> gpd.GeoDataFrame:
 
     clipped = clipped.copy()
     clipped["geometry"] = clipped.geometry.intersection(roi)
-    clipped = clipped[~clipped.geometry.is_empty].reset_index(drop=True)
+    # The intersection of a body that only touches the ROI is a point or a line.
+    clipped = clipped[clipped.geometry.apply(lambda shape: shape.area > 0)].reset_index(drop=True)
     logger.info("Finished SWB clipping: retained_features=%s", len(clipped))
     return clipped
