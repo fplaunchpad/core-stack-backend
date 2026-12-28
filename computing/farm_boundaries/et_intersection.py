@@ -50,6 +50,7 @@ Crop columns (crop1/conf1, crop2/conf2, crop3/conf3):
 
 import calendar
 import logging
+import math
 import os
 import warnings
 from datetime import date
@@ -382,6 +383,21 @@ def _get_aez_zones(state, district, block, min_overlap_frac=AEZ_MIN_OVERLAP_FRAC
 
 # ── local raster reading ───────────────────────────────────────────────────────
 
+def _whole_pixels(transform, bbox):
+    """
+    The smallest box of whole pixels of the raster grid that covers `bbox`.
+    merge() starts its output grid at the corner of the bounds it is given,
+    so the bounds have to lie on lines of the raster grid for each value to
+    keep its place.
+    """
+    minx, miny, maxx, maxy = bbox
+    left, top = ~transform * (minx, maxy)
+    right, bottom = ~transform * (maxx, miny)
+    west, north = transform * (math.floor(left), math.floor(top))
+    east, south = transform * (math.ceil(right), math.ceil(bottom))
+    return west, south, east, north
+
+
 def _read_raster_clipped(raster_paths, bbox):
     """
     Read one or more local COG rasters — one per AEZ zone the tehsil
@@ -424,7 +440,6 @@ def _read_raster_clipped(raster_paths, bbox):
             len(missing_paths), len(raster_paths), sorted(missing_paths),
         )
 
-    minx, miny, maxx, maxy = bbox
     srcs = [rasterio.open(p) for p in existing_paths]
     try:
         # These rasters' outside-zone/invalid pixels are actually stored as
@@ -437,7 +452,7 @@ def _read_raster_clipped(raster_paths, bbox):
         # use its NaN-aware masking branch, so gaps left by one source's
         # NaNs are correctly filled by the next source's real data.
         merged, transform = rasterio.merge.merge(
-            srcs, bounds=(minx, miny, maxx, maxy), nodata=np.nan,
+            srcs, bounds=_whole_pixels(srcs[0].transform, bbox), nodata=np.nan,
         )
     finally:
         for s in srcs:
