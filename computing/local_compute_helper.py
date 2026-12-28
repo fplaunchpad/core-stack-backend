@@ -1527,13 +1527,19 @@ def compute_cropping_intensity(single_area, double_area, triple_area, denominato
     return intensity
 
 
-def get_watershed_areas_in_hectares(watersheds_gdf):
-    if "area_in_ha" in watersheds_gdf.columns:
-        area_in_ha = pd.to_numeric(watersheds_gdf["area_in_ha"], errors="coerce")
-        if area_in_ha.notna().any():
-            return area_in_ha
+def _outline_areas_in_hectares(watersheds_gdf):
     projected = watersheds_gdf.to_crs("EPSG:6933")
     return projected.geometry.area / 10000.0
+
+
+def get_watershed_areas_in_hectares(watersheds_gdf):
+    """The stored area of each watershed, or that of its outline where none is stored."""
+    if "area_in_ha" in watersheds_gdf.columns:
+        area_in_ha = pd.to_numeric(watersheds_gdf["area_in_ha"], errors="coerce")
+        if area_in_ha.notna().all():
+            return area_in_ha
+        return area_in_ha.fillna(_outline_areas_in_hectares(watersheds_gdf))
+    return _outline_areas_in_hectares(watersheds_gdf)
 
 
 def filter_large_watersheds(
