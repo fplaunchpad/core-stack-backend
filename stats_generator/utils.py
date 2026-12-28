@@ -862,6 +862,15 @@ def create_excel_for_tree_in_grassland(geojson_data, writer):
         )
 
 
+def _mean_of_known(values):
+    """
+    Mean of the cells that are not blank; NaN when all are blank. A blank cell
+    of a workbook that is still being written holds an empty text.
+    """
+    known = [v for v in values if v not in (None, "")]
+    return sum(known) / len(known) if known else float("nan")
+
+
 def create_excel_for_forest_fringe(geojson_data, writer):
     logger.debug("inside forest fringe excel generation")
     try:
@@ -888,8 +897,9 @@ def create_excel_for_forest_fringe(geojson_data, writer):
                     logger.warning("Missing lulc columns: %s", missing)
                 lulc_rows = []
                 for row in ws.iter_rows(min_row=2, values_only=True):
-                    tree_forest_sum = sum((row[i] or 0) for i in tree_forest_idxs)
-                    area_under_tree_cover = tree_forest_sum / 3
+                    area_under_tree_cover = _mean_of_known(
+                        row[i] for i in tree_forest_idxs
+                    )
                     lulc_rows.append(
                         {
                             "UID": row[uid_idx],
@@ -2001,8 +2011,9 @@ def create_excel_for_overall_tree_change(data, xlsx_file, writer):
             lulc_rows = []
             for row in ws.iter_rows(min_row=2, values_only=True):
                 # Tree cover
-                tree_forest_sum = sum((row[i] or 0) for i in tree_forest_idxs)
-                area_under_tree_cover = tree_forest_sum / 3
+                area_under_tree_cover = _mean_of_known(
+                    row[i] for i in tree_forest_idxs
+                )
 
                 lulc_rows.append(
                     {
@@ -2029,12 +2040,16 @@ def create_excel_for_overall_tree_change(data, xlsx_file, writer):
         },
         inplace=True,
     )
+    # A share of no tree cover is blank.
+    tree_cover = df["area_under_tree_cover_in_ha"].where(
+        df["area_under_tree_cover_in_ha"] > 0
+    )
     df["degradation_in_percent"] = (
-        df["degradation_area_in_ha"] / df["area_under_tree_cover_in_ha"]
+        df["degradation_area_in_ha"] / tree_cover
     ) * 100
 
     df["improvement_in_percent"] = (
-        df["improvement_area_in_ha"] / df["area_under_tree_cover_in_ha"]
+        df["improvement_area_in_ha"] / tree_cover
     ) * 100
 
     df = df.sort_values(["UID"])
