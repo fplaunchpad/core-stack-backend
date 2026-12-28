@@ -144,6 +144,11 @@ def add_waterbody_type_flag(
     metric_gdf = gdf[["geometry"]].to_crs(metric_crs)
     river_m = river.to_crs(metric_crs) if river is not None else None
     canal_m = canal.to_crs(metric_crs) if canal is not None else None
+    # Lines without a name and a number cannot be reported, so they are not matched.
+    if river_m is not None:
+        river_m = river_m[river_m["rivname"].notna() | river_m["objectid"].notna()]
+    if canal_m is not None:
+        canal_m = canal_m[canal_m["canname"].notna() | canal_m["cancode"].notna()]
 
     river_hit = _nearest_match(metric_gdf, river_m, buffer_m, ["rivname", "objectid", "ripcode"])
     canal_hit = _nearest_match(metric_gdf, canal_m, buffer_m, ["canname", "cancode", "prjname"])
