@@ -223,6 +223,8 @@ def build_final_class_asset(yearly_assets, asset_id, description):
             ind = 1
 
         for fc in fc_list[ind:]:
+            # The last date of a year is the first of the next. Only the next year has
+            # images from this date on, so its value is kept.
             merged = merged.map(
                 lambda f: ee.Feature(
                     f.geometry(),
@@ -230,7 +232,7 @@ def build_final_class_asset(yearly_assets, asset_id, description):
                         ee.Feature(
                             fc.filter(ee.Filter.eq("uid", f.get("uid"))).first()
                         ).toDictionary(),
-                        overwrite=False,
+                        overwrite=True,
                     ),
                 )
             )
