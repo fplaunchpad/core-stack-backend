@@ -2861,7 +2861,7 @@ def create_excel_for_nrega_assets(
             try:
                 date_obj = datetime.strptime(creation_t, date_format)
                 break
-            except ValueError:
+            except (TypeError, ValueError):
                 continue
 
         if date_obj is None:
